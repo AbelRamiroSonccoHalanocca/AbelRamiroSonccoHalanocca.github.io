@@ -18,6 +18,10 @@
 | $\mat{R},\,\mat{T}$ | rotación de ejes globales a locales en un nudo; transformación del elemento, formada por bloques $\mat{R}$ | -- |
 | $\mat{L}^e$ | matriz booleana de ensamblaje: $\vet{u}^e=\mat{L}^e\vet{u}$ | -- |
 | $\mat{B}$ | matriz de compatibilidad, $\vet{d}=\mat{B}\vet{u}$ | -- |
+| $\mat{S},\,\vet{s}$ | matriz diagonal de rigideces $k_e$ de los elementos; fuerzas internas de los elementos | N/m; N |
+| $\vet{r}$ | reacciones en los grados de libertad restringidos | N, N·m |
+| $n_e,\,n_l$ | número de elementos (o de fuerzas internas) y de grados de libertad libres | -- |
+| $g_h,\,g_m$ | grado de hiperestaticidad y número de mecanismos | -- |
 | $\mat{N},\,\vet{d}$ | funciones de forma; deformaciones de los elementos | -- ; m, rad |
 | $\vet{f}_0,\,\vet{f}_{\mathrm{eq}}$ | fuerzas de empotramiento perfecto y nodales equivalentes, $\vet{f}_{\mathrm{eq}}=-\vet{f}_0$ | N, N·m |
 | $\mat{K}_G,\,\lambda$ | rigidez geométrica; factor de carga | N/m; -- |

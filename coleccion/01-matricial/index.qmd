@@ -1,6 +1,25 @@
-# Presentación {.unnumbered}
+# Prefacio {.unnumbered}
 
-Este documento reúne el **Hito 0** (prueba del entorno) y el **Hito 1** (plan del libro). Todavía no contiene capítulos: sirve para aprobar el diseño, la notación y el índice. El prefacio y la guía de uso reemplazarán esta página en el Hito 2.
+Un programa de análisis estructural entrega resultados aunque el modelo esté mal. Este libro enseña lo que ocurre dentro del programa, para que el lector pueda construirlo, comprobarlo y desconfiar de él con fundamento.
 
-- La prueba de diseño muestra las cajas, un esquema TikZ, un gráfico calculado con Python, ecuaciones numeradas y citas.
-- El plan detalla capítulos, dependencias, notación, bibliografía y las decisiones que requieren aprobación.
+Está dirigido a ingenieros civiles que se preparan para una maestría y estudian por su cuenta. Supone estática, resistencia de materiales y cálculo. La matemática restante se repasa en cada capítulo, justo antes de usarla.
+
+## Cómo está organizado cada capítulo {.unnumbered .unlisted}
+
+Cada capítulo parte de un problema real y de una idea física. Después llegan las hipótesis, las demostraciones, el procedimiento de cálculo y los ejemplos, que avanzan en cuatro niveles: básico, intermedio, avanzado e integrador. Al final hay código, errores frecuentes, un formulario, ejercicios y preguntas de sustentación.
+
+## Cómo estudiarlo {.unnumbered .unlisted}
+
+1. Lea la idea física e intente anticipar el resultado antes de ver las ecuaciones.
+2. Reproduzca las demostraciones con el libro cerrado. Si se atasca, busque qué hipótesis no ha usado.
+3. Cubra la solución de cada ejemplo y resuélvalo. Compare también la verificación, no solo el número.
+4. Haga los ejercicios impares y consulte su solución completa en el @sec-soluciones. De los pares se da solo la respuesta.
+5. Responda en voz alta las preguntas de sustentación.
+
+En una primera lectura pueden omitirse las demostraciones, pero no los enunciados de los teoremas ni sus hipótesis.
+
+## Código {.unnumbered .unlisted}
+
+Los programas están en la carpeta `codigo/` y sus comprobaciones en `pruebas/`. Cada ejemplo numérico del libro tiene al menos una prueba automática. Para ejecutarlas se usa `python -m pytest pruebas`.
+
+Las unidades son las del Sistema Internacional. En sistemas de resortes conviene trabajar en kN y mm, porque $\qty{1}{\kN\per\mm}=\qty{1}{\MN\per\m}$.

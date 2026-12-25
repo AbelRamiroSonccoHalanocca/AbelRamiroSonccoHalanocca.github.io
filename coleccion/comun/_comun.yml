@@ -32,7 +32,7 @@ format:
     citecolor: azulosc
     urlcolor: azul
     fig-format: pdf
-    fig-pos: htbp
+    fig-pos: "!htb"
     cite-method: biblatex
     biblatexoptions: [style=apa, backend=biber]
     latex-clean: false

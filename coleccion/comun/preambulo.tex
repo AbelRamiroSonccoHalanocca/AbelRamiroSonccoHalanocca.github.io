@@ -18,6 +18,9 @@
 \definecolor{terracl}{HTML}{FBF1EC}
 \definecolor{griscl}{HTML}{F4F5F6}
 
+\raggedbottom
+\widowpenalty=10000 \clubpenalty=10000
+
 % --- Títulos y cabeceras ---
 \addtokomafont{disposition}{\color{azulosc}}
 \setkomafont{chapter}{\normalfont\sffamily\bfseries\huge\color{azulosc}}
@@ -55,7 +58,7 @@
 
 % --- Cajas ---
 \usepackage[most]{tcolorbox}
-\tcbset{cajabase/.style={breakable,enhanced,parbox=false,sharp corners,boxrule=0pt,
+\tcbset{cajabase/.style={enhanced,parbox=false,sharp corners,boxrule=0pt,
   left=9pt,right=9pt,top=6pt,bottom=6pt,before skip=11pt plus 2pt,after skip=11pt plus 2pt},
   titulada/.style={cajabase,fonttitle=\sffamily\bfseries\small,attach title to upper={\par}}}
 \newtcolorbox{errorfrecuente}[1][Error frecuente]{titulada,colback=white,
@@ -68,7 +71,7 @@
 \tcbset{
   cajadef/.style={cajabase,colback=azulcl,borderline west={3.5pt}{0pt}{azul}},
   cajateo/.style={cajabase,colback=white,colframe=azulosc,boxrule=1pt},
-  cajademo/.style={cajabase,colback=white,borderline west={0.8pt}{0pt}{gris}},
+  cajademo/.style={cajabase,breakable,lines before break=4,colback=white,borderline west={0.8pt}{0pt}{gris}},
   cajaej/.style={cajabase,colback=white,borderline north={1.2pt}{0pt}{terra},
     borderline south={1.2pt}{0pt}{terra}}}
 \AtBeginDocument{%
@@ -76,7 +79,7 @@
   \encajar{definition}{cajadef}\encajar{theorem}{cajateo}\encajar{lemma}{cajateo}%
   \encajar{corollary}{cajateo}\encajar{proposition}{cajateo}%
   \encajar{example}{cajaej}\encajar{proof}{cajademo}%
-  \ifcsname Shaded\endcsname\renewenvironment{Shaded}{\begin{tcolorbox}[cajabase,colback=griscl,
+  \ifcsname Shaded\endcsname\renewenvironment{Shaded}{\begin{tcolorbox}[cajabase,breakable,lines before break=6,colback=griscl,
       top=3pt,bottom=3pt]}{\end{tcolorbox}}\fi
   \ifcsname Highlighting\endcsname
     \RecustomVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,breakanywhere,
@@ -115,3 +118,8 @@
 
 % --- TikZ ---
 \input{../comun/tikz-estructuras.tex}
+% Cierre de un ejemplo resuelto
+\newcommand{\finej}{\par\nobreak\kern7pt{\color{terra}\hrule height 0.6pt}\medskip}
+% Cuadro de fórmulas
+\newcommand{\formula}[2]{\noindent\begin{minipage}[t]{.38\linewidth}\raggedright\small #1\end{minipage}\hfill
+  \begin{minipage}[t]{.57\linewidth}\small$\displaystyle #2$\end{minipage}\par\vspace{5pt}}

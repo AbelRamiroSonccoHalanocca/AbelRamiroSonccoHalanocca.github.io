@@ -13,7 +13,9 @@ book:
   output-file: "analisis-estructural-avanzado"
   chapters:
     - index.qmd
-    - hitos/00-prueba.qmd     # se retira en el Hito 2
-    - hitos/01-plan.qmd       # se retira en el Hito 2
+    - simbolos.qmd
+    - capitulos/01-sistema-discreto.qmd
     - referencias.qmd
+  appendices:
+    - apendices/soluciones.qmd
 bibliography: referencias.bib

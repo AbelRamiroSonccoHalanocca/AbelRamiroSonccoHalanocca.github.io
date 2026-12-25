@@ -1,0 +1,68 @@
+# Respuestas y soluciones {#sec-soluciones}
+
+Se dan las respuestas de todos los ejercicios y la solución completa de los impares.
+
+## Capítulo 1 {.unnumbered}
+
+**@exr-mixto.** Los dos resortes en paralelo suman $60+40=\qty{100}{\kN\per\mm}$. Toda la carga pasa por ellos, luego $u_2=90/100=\qty{0.90}{\mm}$. El tercer resorte lleva $\qty{90}{\kN}$ y se alarga $90/150=\qty{0.60}{\mm}$, así que $u_3=\qty{1.50}{\mm}$. Las fuerzas son $60(0.90)=54$, $40(0.90)=36$ y $\qty{90}{\kN}$. *Comprobación:* $54+36=90$, y la rigidez conjunta, $(1/100+1/150)^{-1}=\qty{60}{\kN\per\mm}$, da $90/60=\qty{1.50}{\mm}$.
+
+**@exr-ensamble.** En kN/mm,
+$$
+\mat{K}=\begin{bmatrix}10&-10&0&0\\-10&60&-20&-30\\0&-20&60&-40\\0&-30&-40&70\end{bmatrix}.
+$$
+$u_2=1.200$, $u_3=1.385$ y $u_4=\qty{1.477}{\mm}$.
+
+**@exr-posicion.** Las rigideces de los tramos son $EA/a$ y $EA/b$, en paralelo. El desplazamiento es
+$$
+u=\frac{P}{EA/a+EA/b}=\frac{P\,ab}{EA\,(a+b)}=\frac{P\,ab}{EA\,L}.
+$$
+El tramo izquierdo toma $(EA/a)u=Pb/L$ en tracción y el derecho $(EA/b)u=Pa/L$ en compresión. Las reacciones son $-Pb/L$ y $-Pa/L$, y su suma con $P$ es cero. Como $a+b=L$, el producto es $ab=L^2/4-(a-L/2)^2$, máximo en $a=L/2$. Entonces $u_{\max}=PL/(4EA)$. La carga se reparte como las reacciones de una viga simplemente apoyada: el extremo más cercano toma más.
+
+**@exr-porticotres.** $k_{col}=\qty{11.45}{\kN\per\mm}$ y $u=\qty{3.49}{\mm}$. La diagonal debe aportar otros $\qty{34.35}{\kN\per\mm}$: $A=\qty{1443}{\mm\squared}$.
+
+**@exr-redapoyo.** Con $u_1=0$ y $u_4=\qty{0.4}{\mm}$, la carga equivalente $-\mat{K}_{lr}\vet{u}_r$ vale $50(0.4)=\qty{20}{\kN}$ en el nudo 2 y $250(0.4)=\qty{100}{\kN}$ en el nudo 3. Con el determinante del @exm-red,
+$$
+u_2=\frac{20(500)+100(100)}{165\,000}=\qty{0.1212}{\mm},\qquad u_3=\frac{350(100)+100(20)}{165\,000}=\qty{0.2242}{\mm}.
+$$
+Las fuerzas son $s_1=200(0.1212)=24.24$, $s_2=100(0.1030)=10.30$, $s_3=150(0.2242)=33.64$, $s_4=250(0.4-0.2242)=43.94$ y $s_5=50(0.4-0.1212)=\qty{13.94}{\kN}$. Las reacciones son $r_1=-(s_1+s_3)=\qty{-57.88}{\kN}$ y $r_4=s_4+s_5=\qty{57.88}{\kN}$. *Comprobación:* en el nudo 2, $s_1-s_2-s_5=0$; en el nudo 3, $s_2+s_3-s_4=0$.
+
+**@exr-conteo.** $n_e=n_l=5$, luego $n_e-n_l=0$. El rango de $\mat{B}_l$ es 4, y $g_h=g_m=1$. El triángulo 1–2–3 tiene un elemento redundante y la cadena 4–5–6 se mueve libremente.
+
+**@exr-cotas.** Se elige un vector $\vet{x}$ con valores $x$ en la posición $i$, $y$ en la $j$ y ceros en las demás. Entonces
+$$
+0\le\vet{x}\T\mat{K}\vet{x}=K_{ii}x^2+2K_{ij}xy+K_{jj}y^2\quad\text{para todo }x,\,y.
+$$
+Si $K_{ii}>0$, se toman $x=-K_{ij}$ e $y=K_{ii}$. Resulta $K_{ii}(K_{ii}K_{jj}-K_{ij}^2)\ge0$, y al dividir entre $K_{ii}$ se obtiene la desigualdad. Si $K_{ii}=0$, se toma $y=-1$ y queda $K_{jj}\ge2K_{ij}x$ para todo $x$, lo que solo es posible si $K_{ij}=0$. Esto prueba también la segunda afirmación. En una red, $K_{ii}$ es la suma de las rigideces que llegan al nudo: si es cero, no llega ningún elemento, el nudo está suelto y no puede acoplarse con otros.
+
+**@exr-nudointerior.**
+$$
+\frac{k_1k_2}{k_1+k_2}\begin{bmatrix}1&-1\\-1&1\end{bmatrix}\begin{bmatrix}u_1\\u_3\end{bmatrix}
+=\begin{bmatrix}f_1\\f_3\end{bmatrix}+\frac{P}{k_1+k_2}\begin{bmatrix}k_1\\k_2\end{bmatrix}.
+$$
+
+**@exr-flexibilidad.** $F_{ij}$ es el desplazamiento del piso $i$ por una fuerza unitaria en el piso $j$. Esa fuerza produce un cortante unitario en los pisos $1$ a $j$ y nulo por encima. La deriva del piso $p$ es $1/k_p$ si $p\le j$ y cero si $p>j$. El desplazamiento del piso $i$ es la suma de las derivas de los pisos $1$ a $i$; solo contribuyen los que cumplen $p\le i$ y $p\le j$, es decir, $p\le\min(i,j)$. Esto demuestra la fórmula, que además es simétrica en $i$ y $j$.
+
+Para el edificio, $1/k_1=0.012500$ y $1/k_2=\qty{0.0052734}{\mm\per\kN}$, luego
+$$
+\mat{F}=\begin{bmatrix}12.500&12.500&12.500&12.500\\12.500&17.773&17.773&17.773\\12.500&17.773&23.047&23.047\\12.500&17.773&23.047&28.320\end{bmatrix}\times10^{-3}\,\unit{\mm\per\kN}.
+$$
+La última fila por las cargas da $u_4=0.0125(100)+0.017773(200)+0.023047(300)+0.028320(400)=\qty{23.05}{\mm}$, como en la @tbl-edificio.
+
+**@exr-diafragma.** $k_d\ge\qty{39}{\kN\per\mm}$, es decir, $1.3\,k_e$.
+
+**@exr-falla.** Sin el elemento 3, $K_{33}$ baja de $500$ a $\qty{350}{\kN\per\mm}$. El determinante es $350(350)-100^2=112\,500$ y
+$$
+u_2=\frac{40(350)+100(130)}{112\,500}=\qty{0.240}{\mm},\qquad u_3=\frac{350(130)+100(40)}{112\,500}=\qty{0.440}{\mm}.
+$$
+Las fuerzas son $s_1=48$, $s_2=20$, $s_4=-110$ y $s_5=\qty{-12}{\kN}$. *Comprobación:* $48-20+12=40$ y $20+110=130$. El elemento 4 sufre el mayor aumento absoluto, de $75$ a $\qty{110}{\kN}$ (47 %). El elemento 2 duplica su fuerza, aunque parte de un valor pequeño. El sistema sobrevive porque era hiperestático de grado 3 y conserva $g_h=2$; que los elementos restantes resistan depende de su capacidad, no de la estabilidad del modelo.
+
+**@exr-punta.** Con $u=C_1\cosh\lambda z+C_2\operatorname{senh}\lambda z$ se imponen $-EA\,u'(L)=k_bu(L)$ y $u(0)=u_0$. $K_0=\qty{376.5}{\MN\per\m}$.
+
+**@exr-paradoja.** Sin la unión, $u_1=50/100=\qty{0.50}{\mm}$ y $u_2=0$. Con ella,
+$$
+\begin{bmatrix}200&-100\\-100&200\end{bmatrix}\begin{bmatrix}u_1\\u_2\end{bmatrix}=\begin{bmatrix}50\\0\end{bmatrix}
+\ \Rightarrow\ u_1=\frac{50(200)}{30\,000}=\qty{0.333}{\mm},\quad u_2=\frac{50(100)}{30\,000}=\qty{0.167}{\mm}.
+$$
+El nudo 2, que no se movía, ahora se desplaza: la unión lo hace participar. No hay contradicción, porque el teorema se refiere a $C=\vet{f}_l\T\vet{u}_l$, que solo cuenta los nudos cargados. Pasa de $50(0.50)=25$ a $50(0.333)=\qty{16.7}{\kN\mm}$. Al reforzar una estructura hay que revisar también las zonas que antes no trabajaban.
+
+**@exr-programa.** Techo: $\qty{23.84}{\mm}$. Mayor deriva: $\qty{2.89}{\mm}$ ($h/1038$), en el piso 3.
