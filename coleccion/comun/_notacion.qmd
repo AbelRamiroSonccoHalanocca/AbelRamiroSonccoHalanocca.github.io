@@ -34,6 +34,9 @@
 | $g_h,\,g_m$ | grado de hiperestaticidad y número de mecanismos | -- |
 | $\mat{N},\,\vet{d}$ | funciones de forma; deformaciones de los elementos | -- ; m, rad |
 | $\vet{f}_0,\,\vet{f}_{\mathrm{eq}}$ | fuerzas de empotramiento perfecto y nodales equivalentes, $\vet{f}_{\mathrm{eq}}=-\vet{f}_0$ | N, N·m |
+| $\xi$ | coordenada relativa, $x/L$ | -- |
+| $\psi$ | inclinación de la cuerda de un elemento, $(v_2-v_1)/L$ | rad |
+| $v_h,\,v_p$ | elástica interpolada desde los nudos; elástica del tramo biempotrado con su carga | m |
 | $\mat{K}_G,\,\lambda$ | rigidez geométrica; factor de carga | N/m; -- |
 | $\Phi$ | parámetro de corte, $12EI/(GA_sL^2)$ | -- |
 | $U,\,U^{*},\,\Pi$ | energía de deformación, complementaria y potencial total | J |

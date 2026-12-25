@@ -1,0 +1,199 @@
+## Implementación en Python {#sec-5-python}
+
+El módulo `viga.py` admite cargas repartidas lineales, puntuales y térmicas, asentamientos, resortes y rótulas.
+
+```python
+{{< include ../codigo/viga.py >}}
+```
+
+La clase sigue el procedimiento de la @sec-5-procedimiento: `equivalentes` es la @eq-5-feq; `extremos` suma los dos estados; `esfuerzos` es la @eq-5-recuperar. Para una carga puntual, las fuerzas equivalentes se obtienen evaluando las funciones de forma, sin fórmula propia. Una rótula añade un número al final de la tabla de destinos.
+
+**Comparación con el cálculo a mano.** El caso conductor, con las cargas y con el asentamiento del @exm-5-asiento:
+
+```{python}
+#| echo: true
+import numpy as np
+from viga import Viga
+
+apoyos = {(1, 0): 0, (1, 1): 0, (2, 0): 0, (3, 0): 0}
+cargas = [[("q", -20, -20)], [("P", -80, 1.5)]]
+c = Viga([0, 6, 9], [18e3, 18e3], apoyos, cargas)
+print("giros (mrad):", np.round(1e3*c.u[[3, 5]], 4))
+print("extremos AB:", np.round(c.extremos(0), 3), " BC:", np.round(c.extremos(1), 3) + 0.0)
+V, M, v = c.esfuerzos(0, 3.0)
+print("centro de AB: M =", round(float(M), 3), " v =", round(1e3*float(v), 3), "mm")
+a = Viga([0, 6, 9], [18e3, 18e3], {**apoyos, (2, 0): -0.010})
+print("asentamiento:", np.round(1e3*a.u[[3, 5]], 4), np.round(a.extremos(0), 3))
+```
+
+**Un control que no usa la solución del sistema.** La @eq-5-recuperar parte del extremo izquierdo. Al llegar al derecho debe encontrar los movimientos calculados, con cualquier carga:
+
+```{python}
+#| echo: true
+z = Viga([0, 2, 5, 9], [2e4, 3e4, 1e4], {(1, 0): 0, (3, 0): -.004, (4, 0): 0},
+         [[("q", -5, -30)], [("P", -40, 1.1), ("k", -2e-4)], [("q", -12, 0)]],
+         resortes={(1, 1): 8e3})
+llegada = [float(z.esfuerzos(e, z.L[e])[2]) for e in range(3)]
+print(np.allclose(llegada, z.u[[2, 4, 6]], atol=1e-12))
+```
+
+**Deducción simbólica.** `sympy` obtiene la matriz por los dos caminos del capítulo y los compara, junto con las fuerzas de empotramiento de una carga lineal:
+
+```{python}
+#| echo: true
+import sympy as sp
+x, L, EI, q1, q2 = sp.symbols("x L EI q1 q2", positive=True)
+u, a = sp.symbols("v1 t1 v2 t2"), sp.symbols("a0:4")
+v = sum(c*x**k for k, c in enumerate(a))
+cond = [v.subs(x, 0) - u[0], v.diff(x).subs(x, 0) - u[1],
+        v.subs(x, L) - u[2], v.diff(x).subs(x, L) - u[3]]
+v = sp.expand(v.subs(sp.solve(cond, a)))
+M, V = EI*v.diff(x, 2), EI*v.diff(x, 3)
+f = [V.subs(x, 0), -M.subs(x, 0), -V.subs(x, L), M.subs(x, L)]
+k1 = sp.Matrix(4, 4, lambda i, j: sp.simplify(f[i].diff(u[j])))        # integración directa
+N = sp.Matrix([v.diff(s) for s in u])                                 # funciones de forma
+k2 = (EI*N.diff(x, 2)*N.diff(x, 2).T).applyfunc(lambda g: sp.integrate(sp.expand(g), (x, 0, L)))
+print("coinciden:", sp.simplify(k1 - k2) == sp.zeros(4), " rango:", k1.rank())
+q = q1 + (q2 - q1)*x/L
+print([sp.factor(sp.integrate(sp.expand(n*q), (x, 0, L))) for n in N])
+```
+
+La última línea contiene las filas uniforme y triangulares de la @tbl-5-empotramiento, con $q_1=q_2=-w$ o con una de las dos nula.
+
+\Needspace{34\baselineskip}
+
+## Errores frecuentes y cómo detectarlos {#sec-5-errores}
+
+| Error | Síntoma | Control |
+|:---------------------------|:-------------------------|:-------------------------|
+| No sumar $\vet{f}_0$ al recuperar | el momento salta en un nudo sin momento aplicado | equilibrio de momentos en cada nudo |
+| Omitir los momentos equivalentes | giros pequeños o de signo opuesto | comparar con un tramo biempotrado |
+| Signo de $\vet{f}_{\mathrm{eq}}$ invertido | la viga sube con carga hacia abajo | dibujar la deformada |
+| Mezclar kN·m² y mm | desplazamientos mil veces distintos | estimar $wL^4/(384EI)$ |
+| Rótula con un solo giro | momento no nulo en la rótula | leer $M$ en la rótula |
+| Cargar siempre todos los tramos | momentos positivos bajos | tabla de efectos unitarios |
+| Unir los valores de los nudos con rectas | falta la parábola del tramo | comprobar $wL^2/8$ entre la cuerda y la curva |
+| Asentamiento con signo contrario | alivio donde debía haber daño | el apoyo que baja gana tracción inferior |
+| Usar $EI$ bruto para la flecha del concreto | flecha subestimada | comparar $M$ con el de fisuración |
+| Cartela modelada con un elemento | rigidez y momento excesivos en ella | duplicar los elementos y comparar |
+
+: Errores, síntomas y controles {#tbl-5-errores tbl-colwidths="[34,33,33]"}
+
+::: {.error-frecuente titulo="Confiar en que la reacción es correcta"}
+Las reacciones pueden sumar la carga total y ser falsas. En el tratamiento (i) del @exm-5-malla, con un elemento, el equilibrio de fuerzas se cumple y el momento en A tiene el signo cambiado. El equilibrio global detecta cargas perdidas, no cargas mal repartidas. El control que sí las detecta es el de la @eq-5-recuperar: llegar al otro extremo.
+:::
+
+\clearpage
+
+## Resumen y formulario {#sec-5-resumen}
+
+**En seis ideas.** (1) Sin carga intermedia, la elástica de una viga es un cúbico; de ahí sale su matriz. (2) Una carga de tramo se trata en dos estados: bloquear y soltar. (3) Las cargas equivalentes hacen el mismo trabajo que las reales, y por eso incluyen momentos. (4) Los movimientos nodales son exactos con un solo elemento por tramo; el interior se completa por equilibrio. (5) El efecto de una carga cambia de signo en cada apoyo y se reduce a un 27 %. (6) La sobrecarga se coloca según el signo de su efecto, no en todas partes.
+
+```{=latex}
+\begin{tcolorbox}[cajabase,colback=white,colframe=azulosc,boxrule=.8pt,title={\sffamily\bfseries\small Formulario del capítulo},colbacktitle=azulosc,coltitle=white]
+\formula{Elástica}{EI\,v^{(4)}=q,\quad M=EI(v''-\kappa_0),\quad V=M'}
+\formula{Funciones de Hermite}{1-3\xi^2+2\xi^3,\ \ L\xi(1-\xi)^2,\ \ 3\xi^2-2\xi^3,\ \ L\xi^2(\xi-1)}
+\formula{Momentos en los extremos}{m_1=\tfrac{EI}L[4\theta_1+2\theta_2-6\psi]+m_{01},\quad\psi=\tfrac{v_2-v_1}L}
+\formula{Fuerzas en los extremos}{f_1=\tfrac{m_1+m_2}{L}+f_1^{\text{simple}},\quad f_2=-\tfrac{m_1+m_2}{L}+f_2^{\text{simple}}}
+\formula{Elemento cargado}{\vet{f}^e=\mat{k}\,\vet{u}^e+\vet{f}_0^e,\quad\vet{f}_{\mathrm{eq}}=-\vet{f}_0=\textstyle\int\mat{N}\T q\dd x}
+\formula{Empotramiento, uniforme}{wL/2,\quad wL^2/12}
+\formula{Empotramiento, puntual}{m_{01}=Pab^2/L^2,\quad m_{02}=-Pa^2b/L^2}
+\formula{Asentamiento, bloqueado}{m_1=m_2=-6EI\psi/L}
+\formula{Temperatura, bloqueado}{m_{01}=-m_{02}=EI\kappa_0,\quad\kappa_0=-\alpha\Delta T/h}
+\formula{Centro del tramo}{v=\tfrac{v_1+v_2}2+\tfrac L8(\theta_1-\theta_2)-\tfrac{wL^4}{384EI}}
+\formula{Momento máximo}{V=0;\quad M=M(0)+f_1^2/(2w)\ \text{ con carga uniforme}}
+\formula{Tres momentos}{M_{i-1}+4M_i+M_{i+1}=\tfrac{6EI}L(\psi_{\text{der}}-\psi_{\text{izq}})\ \text{ (sin carga)}}
+\formula{Atenuación por tramo}{-(2-\sqrt3)=-0.268}
+\end{tcolorbox}
+```
+
+**Conexión con lo que sigue.** El capítulo 6 reúne la barra del capítulo 4 y la viga de este en un solo elemento de seis movimientos, que puede tener cualquier inclinación. Con él se calculan los pórticos.
+
+\clearpage
+
+## Ejercicios propuestos {#sec-5-ejercicios}
+
+Las respuestas, y la solución completa de los impares, están en el @sec-soluciones.
+
+### Conceptuales y de cálculo directo {.unnumbered}
+
+::: {#exr-5-columna}
+Una viga sin carga de $L=\qty{4}{\m}$ y $EI=\qty{20000}{\kN\m\squared}$ tiene $v_1=0$, $\theta_1=\num{1.0e-3}$ rad, $v_2=\qty{-2.0}{\mm}$ y $\theta_2=0$. Halle las cuatro fuerzas en sus extremos y compruebe el equilibrio. ¿Cuánto vale el momento en el centro?
+:::
+
+::: {#exr-5-momento}
+En la punta del voladizo del @exm-5-voladizo se aplica un momento de $\qty{30}{\kN\m}$ antihorario. Halle el descenso y el giro con la matriz inversa del ejemplo.
+:::
+
+::: {#exr-5-puntual}
+Una viga biempotrada de $\qty{6}{\m}$ soporta $P=\qty{90}{\kN}$ a $\qty{2}{\m}$ del extremo izquierdo. Halle los momentos de empotramiento con dos elementos y un nudo bajo la carga. Compárelos con la @tbl-5-empotramiento.
+:::
+
+::: {#exr-5-conductor}
+En el caso conductor, la máquina pesa $\qty{40}{\kN}$ en lugar de $80$. Halle los giros, los momentos en los apoyos y las reacciones. Comente el giro en C.
+:::
+
+::: {#exr-5-parcial}
+Una carga uniforme $w$ ocupa solo la mitad izquierda de un elemento. Deduzca las cuatro fuerzas de empotramiento. Compruebe que, sumadas a las de la mitad derecha, dan la primera fila de la @tbl-5-empotramiento.
+:::
+
+::: {#exr-5-gradiente}
+En el caso conductor, sin cargas, la cara superior de los dos tramos se calienta $\qty{20}{\degreeCelsius}$ más que la inferior. El peralte es $\qty{0.40}{\m}$ y $\alpha=\qty{10e-6}{\per\degreeCelsius}$. Halle $M_A$, $M_B$ y las reacciones.
+:::
+
+### De demostración {.unnumbered}
+
+::: {#exr-5-tres}
+Deduzca la ecuación de los tres momentos para dos tramos de luces $L_i$ y $L_{i+1}$, con cargas uniformes $w_i$ y $w_{i+1}$, igual $EI$ y cuerdas inclinadas $\psi_i$ y $\psi_{i+1}$. Aplíquela a la viga del @exm-5-integrador con $\qty{24}{\kN\per\m}$ en todos los tramos.
+:::
+
+::: {#exr-5-modos}
+Halle los valores y vectores propios de la matriz $\mat{S}$ del @cor-5-natural. Dibuje la deformada y el diagrama de momentos de cada uno y explique por qué uno es tres veces más rígido.
+:::
+
+::: {#exr-5-gauss}
+Demuestre que, con carga uniforme, el momento sin corregir $EIv_h''$ es exacto en dos puntos de cada elemento, a $\frac h2\left(1\pm\frac1{\sqrt3}\right)$ de su extremo. Verifíquelo en el tramo AB del caso conductor.
+:::
+
+::: {#exr-5-influencia}
+Use el teorema de Betti para demostrar que el momento de empotramiento $m_{01}$ debido a una carga unitaria hacia abajo en $x$ es $N_2(x)$. ¿En qué posición es máximo y cuánto vale?
+:::
+
+### De aplicación profesional {.unnumbered}
+
+::: {#exr-5-muro}
+En el muro del @exm-5-muro, con losa, hay además una sobrecarga en el terreno de $\qty{10}{\kPa}$. La cimentación no es un empotramiento perfecto: gira con una rigidez $k_\theta=\qty{50000}{\kN\m\per\radian}$ por metro. Halle los momentos en la base y en el tramo, y compárelos con los de una base sin giro y los de una articulada. ¿Qué recomienda?
+:::
+
+::: {#exr-5-rotulas}
+Una viga de tres tramos iguales $\ell$ con carga uniforme $w$ lleva dos rótulas en el tramo central, a una distancia $c$ de los apoyos interiores. Halle $c$ para que el momento en los apoyos interiores sea igual al máximo del tramo central. ¿Cuál es entonces el momento máximo de los tramos extremos?
+:::
+
+::: {#exr-5-asiento}
+En la viga del @exm-5-integrador, el apoyo C desciende $\qty{10}{\mm}$. Halle los momentos que produce y los nuevos extremos de la envolvente en B, C, BC y CD. ¿Qué valores deben usarse para diseñar?
+:::
+
+::: {#exr-5-cartela}
+Un voladizo de $\qty{3}{\m}$ con $P=\qty{20}{\kN}$ en la punta tiene rigidez $EI(s)=18\,000\,(1+s/L)^3$ en $\unit{\kN\m\squared}$, con $s$ medido desde la punta. Aproxímelo con `viga.py` mediante $1$, $2$, $4$, $8$ y $16$ elementos de $EI$ constante, igual al del centro de cada uno. Compare con el valor exacto y halle el orden del error.
+:::
+
+## Preguntas para sustentación oral {#sec-5-preguntas}
+
+1. ¿Por qué la elástica de una viga sin carga intermedia es exactamente un cúbico?
+2. Explique físicamente cada término de la segunda columna de $\mat{k}$. ¿Por qué el momento transmitido es la mitad?
+3. ¿Qué rango tiene la matriz de la viga y qué movimientos forman su núcleo?
+4. ¿Por qué las cargas nodales equivalentes incluyen momentos si la carga real no los tiene?
+5. ¿En qué paso de la demostración de la exactitud nodal se usa que $EI$ es constante? ¿Qué ocurre si no lo es?
+6. Un programa muestra un salto de momento en un apoyo intermedio. ¿Qué revisaría primero?
+7. ¿Por qué un asentamiento afecta más a una viga rígida que a una flexible?
+8. ¿Cómo se modela una rótula en la tabla de destinos?
+9. ¿Por qué el momento positivo máximo de un tramo no se obtiene cargando todos los tramos?
+10. En una viga de veinte tramos, ¿cuántos hay que modelar para estudiar el efecto de una carga local?
+
+## Lecturas recomendadas {#sec-5-lecturas}
+
+- @mcguire2000: elemento viga, cargas en el tramo y su deducción por trabajos virtuales.
+- @kassimali2022: organización del cálculo de vigas continuas por el método de rigidez.
+- @ghali2017: vigas continuas, tres momentos y asentamientos por ambos métodos.
+- @bathe2014: funciones de Hermite y viga como caso particular de elementos finitos.
+- @przemieniecki1985: matrices de rigidez y cargas térmicas equivalentes.

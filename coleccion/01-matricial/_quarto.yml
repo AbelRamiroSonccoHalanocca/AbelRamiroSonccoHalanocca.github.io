@@ -18,6 +18,7 @@ book:
     - capitulos/02-trabajo-energia.qmd
     - capitulos/03-flexibilidad-rigidez.qmd
     - capitulos/04-armaduras.qmd
+    - capitulos/05-vigas.qmd
     - referencias.qmd
   appendices:
     - apendices/soluciones.qmd

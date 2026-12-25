@@ -322,3 +322,140 @@ Los puntales quedan con $\pm\qty{29.4}{\kN}$, los del apoyo que baja en tracció
 Al duplicar $e$, el valor propio se multiplica por cuatro y el desplazamiento se divide entre cuatro: siguen $e^2$ y $1/e^2$. La razón es que el alargamiento de las barras en el mecanismo perturbado es proporcional a $e$, y la energía, a su cuadrado. Cuanto **mejor** construido está el quiosco, más cerca está del mecanismo.
 
 La prueba simétrica no lo revelaría: con ella, el desplazamiento es de unos $\qty{4}{\mm}$ para todos los valores de $e$. Haría falta cargar un solo nudo, y con la estructura apuntalada.
+
+
+## Capítulo 5 {.unnumbered}
+
+**@exr-5-columna.** Con el @cor-5-natural, $EI/L=\qty{5000}{\kN\m}$ y $\psi=-0.002/4=\num{-0.5e-3}$ rad. Los momentos son
+$$
+\begin{aligned}
+m_1&=5[4(1.0)+2(0)-6(-0.5)]=5(7)=\qty{35}{\kN\m},\\
+m_2&=5[2(1.0)+4(0)-6(-0.5)]=5(5)=\qty{25}{\kN\m}.
+\end{aligned}
+$$
+Las fuerzas, $f_1=(35+25)/4=\qty{15}{\kN}$ y $f_2=\qty{-15}{\kN}$. *Equilibrio:* las fuerzas suman cero y, respecto del extremo izquierdo, $35+25-15(4)=0$.
+
+*Centro.* $M(x)=-m_1+f_1x=-35+15(2)=\qty{-5}{\kN\m}$. El diagrama es una recta de $-35$ a $+25$, y su valor medio es $-5$: es otra comprobación.
+
+**@exr-5-momento.** $v_2=12\,000(30)/(48\times10^6)=\qty{7.5}{\mm}$ hacia arriba y $\theta_2=8000(30)/(48\times10^6)=\num{5.0e-3}$ rad. Son $M_0L^2/(2EI)$ y $M_0L/(EI)$.
+
+**@exr-5-puntual.** Los movimientos libres son $v$ y $\theta$ bajo la carga. Del elemento izquierdo, de longitud $a=2$, interviene el bloque inferior derecho de $\mat{k}$; del derecho, de longitud $b=4$, el superior izquierdo:
+$$
+\mat{K}=EI\begin{bmatrix}\frac{12}{a^3}+\frac{12}{b^3}&-\frac6{a^2}+\frac6{b^2}\\[2pt]-\frac6{a^2}+\frac6{b^2}&\frac4a+\frac4b\end{bmatrix}=EI\begin{bmatrix}1.6875&-1.125\\-1.125&3\end{bmatrix}.
+$$
+El determinante es $5.0625-1.2656=3.7969$, y la carga, $[\,-90\;\;0\,]\T$:
+$$
+v=\frac{3(-90)}{3.7969\,EI}=-\frac{71.11}{EI},\qquad \theta=\frac{1.125(-90)}{3.7969\,EI}=-\frac{26.67}{EI}.
+$$
+Los momentos de los extremos fijos se leen en las filas correspondientes:
+$$
+\begin{aligned}
+m_{01}&=EI\left(-\frac6{a^2}v+\frac2a\theta\right)=1.5(71.11)-26.67=\qty{80}{\kN\m},\\
+m_{02}&=EI\left(\frac6{b^2}v+\frac2b\theta\right)=-0.375(71.11)-0.5(26.67)=\qty{-40}{\kN\m}.
+\end{aligned}
+$$
+La tabla da $Pab^2/L^2=90(2)(16)/36=80$ y $-Pa^2b/L^2=-90(4)(4)/36=-40$. Coinciden. El nudo adicional no era necesario, y $EI$ se cancela.
+
+**@exr-5-conductor.** $\theta_B=\num{1.25e-3}$ rad y $\theta_C=0$. $M_A=-67.5$ y $M_B=\qty{-45}{\kN\m}$. Reacciones: $63.75$, $91.25$ y $\qty{5}{\kN}$. El giro en C es nulo por casualidad: la rotación que transmite el tramo AB cancela la de la máquina. Eso no convierte a C en un empotramiento.
+
+**@exr-5-parcial.** Se integran las funciones de forma entre $\xi=0$ y $\xi=\frac12$:
+$$
+\begin{aligned}
+\int N_1\dd x&=L\left(\tfrac12-\tfrac18+\tfrac1{32}\right)=\tfrac{13}{32}L, &
+\int N_2\dd x&=L^2\left(\tfrac18-\tfrac1{12}+\tfrac1{64}\right)=\tfrac{11}{192}L^2,\\
+\int N_3\dd x&=L\left(\tfrac18-\tfrac1{32}\right)=\tfrac{3}{32}L, &
+\int N_4\dd x&=L^2\left(\tfrac1{64}-\tfrac1{24}\right)=-\tfrac{5}{192}L^2 .
+\end{aligned}
+$$
+Con carga hacia abajo, $f_{01}=\frac{13}{32}wL$, $m_{01}=\frac{11}{192}wL^2$, $f_{02}=\frac3{32}wL$ y $m_{02}=-\frac5{192}wL^2$. *Controles:* las fuerzas suman $\frac{16}{32}wL$, la carga total.
+
+La mitad derecha es la imagen especular: $f_{01}=\frac3{32}wL$ y $m_{01}=\frac5{192}wL^2$. Las sumas son $\frac{16}{32}wL=\frac{wL}2$ y $\frac{16}{192}wL^2=\frac{wL^2}{12}$.
+
+**@exr-5-gradiente.** $\kappa_0=\qty{-5e-4}{\per\m}$ y $EI\kappa_0=\qty{-9}{\kN\m}$. En B las cargas equivalentes se cancelan; en C queda $-9$. $\theta_B=0.15$ y $\theta_C=\num{-0.45e-3}$ rad. $M_A=+8.1$ y $M_B=\qty{+10.8}{\kN\m}$, con tracción inferior. Reacciones: $0.45$, $-4.05$ y $\qty{3.6}{\kN}$, que suman cero.
+
+**@exr-5-tres.** El giro de un extremo es la suma de tres contribuciones: la cuerda, la carga sobre el tramo como viga simple y los momentos de los extremos. La carga uniforme hacia abajo gira los extremos de una viga simple $wL^3/(24EI)$: horario a la izquierda y antihorario a la derecha. La contribución de los momentos se dedujo en la @sec-5-atenuacion. En el apoyo $i$, desde la izquierda y desde la derecha:
+$$
+\begin{aligned}
+\theta_i&=\psi_i+\frac{w_iL_i^3}{24EI}+\frac{L_i}{6EI}(M_{i-1}+2M_i),\\
+\theta_i&=\psi_{i+1}-\frac{w_{i+1}L_{i+1}^3}{24EI}-\frac{L_{i+1}}{6EI}(2M_i+M_{i+1}).
+\end{aligned}
+$$
+Se igualan y se multiplica por $6EI$:
+$$
+M_{i-1}L_i+2M_i(L_i+L_{i+1})+M_{i+1}L_{i+1}=-\frac{w_iL_i^3+w_{i+1}L_{i+1}^3}4+6EI(\psi_{i+1}-\psi_i).
+$$
+*Aplicación.* En B, con $M_A=0$ y, por simetría, $M_C=M_B$:
+$$
+2M_B(14)+8M_B=-\frac{24(216+512)}4=-4368\quad\Rightarrow\quad M_B=-\frac{4368}{36}=\qty{-121.3}{\kN\m}.
+$$
+Es el valor del ejemplo, con una sola ecuación. Para vigas continuas a mano, el método de los tres momentos sigue siendo el más corto.
+
+**@exr-5-modos.** Los valores propios son $2EI/L$, con vector $[\,1\;\;-1\,]\T$, y $6EI/L$, con vector $[\,1\;\;1\,]\T$. En el primero, los extremos giran en sentidos opuestos, el momento es constante y la elástica es un arco sin inflexión. En el segundo giran en el mismo sentido, el momento varía de $-$ a $+$ y hay una inflexión en el centro. Cada mitad se comporta como una viga más corta, y por eso es más rígida.
+
+**@exr-5-gauss.** Por el @cor-5-crudo, la diferencia entre el momento exacto y el no corregido es $M_0$. Se anula cuando
+$$
+-\frac{wh^2}{12}+\frac{wx(h-x)}2=0\quad\Rightarrow\quad x^2-hx+\frac{h^2}6=0\quad\Rightarrow\quad x=\frac h2\left(1\pm\sqrt{1-\tfrac46}\right)=\frac h2\left(1\pm\frac1{\sqrt3}\right).
+$$
+*Tramo AB.* $h=6$ da $x=1.268$ y $\qty{4.732}{\m}$. El momento no corregido es la recta de $-3$ a $6$, $-3+1.5x$, que en el primer punto vale $-1.10$. El exacto es $-63+61.5(1.268)-10(1.268)^2=-63+77.98-16.08=\qty{-1.10}{\kN\m}$.
+
+*Interpretación.* Son los puntos de la cuadratura de Gauss de dos puntos. Los programas de elementos finitos calculan los esfuerzos en puntos de este tipo porque allí el error es menor. El signo del error cambia al pasar por ellos: el valor sin corregir es demasiado alto junto a los nudos y demasiado bajo en el centro.
+
+**@exr-5-influencia.** Se aplica Betti a la viga con el giro izquierdo unitario, cuya elástica es $N_2$, y a la viga biempotrada con la carga. El trabajo de las fuerzas del segundo estado en los movimientos del primero, $m_{01}(1)-1\cdot N_2(x)$, es igual al de las del primero en los movimientos del segundo, que es cero porque sus extremos no se mueven. El máximo de $x(1-x/L)^2$ está en $x=L/3$ y vale $4L/27$.
+
+**@exr-5-muro.** *Empuje.* La sobrecarga añade $K_0(10)=\qty{5}{\kPa}$ en toda la altura: la presión va de $41$ en la base a $\qty{5}{\kPa}$ en la cabeza. Se superponen la fila uniforme y la triangular de la @tbl-5-empotramiento:
+$$
+\begin{aligned}
+m_{01}&=\frac{5(16)}{12}+\frac{36(16)}{20}=6.67+28.8=\qty{35.47}{\kN\m},\\
+m_{02}&=-\frac{5(16)}{12}-\frac{36(16)}{30}=\qty{-25.87}{\kN\m}.
+\end{aligned}
+$$
+*Sistema.* Ahora giran la base y la cabeza. $EI/H=\qty{8138}{\kN\m}$, y la cimentación añade $k_\theta$ a la diagonal:
+$$
+\begin{bmatrix}32\,552+50\,000&16\,276\\16\,276&32\,552\end{bmatrix}\begin{bmatrix}\theta_1\\\theta_2\end{bmatrix}=\begin{bmatrix}-35.47\\25.87\end{bmatrix}
+\;\Rightarrow\;\theta_1=\num{-0.650e-3},\quad\theta_2=\num{1.120e-3}\text{ rad}.
+$$
+*Base.* El momento es el del resorte: $k_\theta|\theta_1|=50\,000(0.650\times10^{-3})=\qty{32.5}{\kN\m}$. *Cabeza:* la carga total es $20+72=\qty{92}{\kN}$, con momento $20(2)+72(4/3)=\qty{136}{\kN\m}$ respecto de la base. La reacción de la losa es $(136-32.5)/4=\qty{25.9}{\kN}$. *Tramo:* a una distancia $y$ de la cabeza, $V=25.9-5y-4.5y^2=0$ da $y=\qty{1.905}{\m}$ y $M=25.9y-2.5y^2-1.5y^3=\qty{29.8}{\kN\m}$.
+
+| Base | $M$ base | $M$ tramo | Reacción de la losa |
+|:------------------------|:-----:|:-----:|:-----:|
+| sin giro | 48.4 | 22.6 | 21.9 |
+| $k_\theta=50\,000$ | 32.5 | 29.8 | 25.9 |
+| articulada | 0 | 46.8 | 34.0 |
+
+: Efecto del giro de la base, en kN·m y kN por metro {#tbl-5-muro}
+
+*Recomendación.* La rigidez del suelo se conoce con poca precisión. Suponer un empotramiento perfecto protege la base y deja corto el tramo; suponer una articulación hace lo contrario. Se diseña la cara exterior de la base con el primer caso y la cara interior del tramo con una estimación baja de $k_\theta$. La envolvente cuesta poco acero y elimina la duda.
+
+**@exr-5-rotulas.** El trozo central mide $\ell-2c$ y tiene $M=w(\ell-2c)^2/8$; en los apoyos, $|M|=wc(\ell-c)/2$. Su suma es siempre $w\ell^2/8$, luego cada uno vale $w\ell^2/16$ y $\ell-2c=\ell/\sqrt2$: $c=0.1464\,\ell$. En los tramos extremos, $r=\left(\frac12-\frac1{16}\right)w\ell$ y $M_{\max}=r^2/(2w)=0.0957\,w\ell^2$. Gobiernan ellos; para igualar los tres habría que acortarlos.
+
+**@exr-5-asiento.** *Bloquear.* $\psi_{BC}=-10/8=-1.25$ y $\psi_{CD}=10/6=1.6667$, en $10^{-3}$. Los momentos $-6(EI/L)\psi$ son $+56.25$ en los dos extremos de BC y $-100$ en los de CD, en $\unit{\kN\m}$.
+
+*Soltar.* Las cargas nodales son $0$, $-56.25$, $-(56.25-100)=43.75$ y $+100$. Con la matriz del ejemplo se obtiene, en $10^{-3}$ rad,
+$$
+\theta_A=0.4861,\quad\theta_B=-0.9722,\quad\theta_C=0.1389,\quad\theta_D=2.4306 .
+$$
+*Control de la segunda fila:* $20(0.4861)+70(-0.9722)+15(0.1389)=-56.25$.
+
+*Sumar.* $M_B=10[2(0.4861)+4(-0.9722)]=\qty{-29.17}{\kN\m}$ y $M_C=7.5[2(-0.9722)+4(0.1389)]+56.25=\qty{+45.83}{\kN\m}$. Es la imagen especular del resultado del @exm-3-continua, donde bajaba B.
+
+*Envolvente.* El asentamiento se suma a todos los casos:
+
+- *Apoyo B:* $-128.5-29.2=\qty{-157.7}{\kN\m}$.
+- *Apoyo C:* $-128.5+45.8=\qty{-82.7}{\kN\m}$.
+- *Tramo BC,* solo con sobrecarga en BC: los momentos en los apoyos son $-132.5$ y $-57.5$. El cortante en B es $96+75/8=\qty{105.4}{\kN}$ y $M_{\max}=-132.5+105.4^2/48=\qty{98.8}{\kN\m}$.
+- *Tramo CD,* con sobrecarga en AB y CD: $M_C=-78.67+45.83=-32.8$, $r_D=72-32.8/6=66.5$ y $M_{\max}=66.5^2/48=\qty{92.2}{\kN\m}$.
+
+*Diseño.* Un asentamiento puede ocurrir o no, y tarda en producirse. Se toma en cada sección el peor valor de las dos envolventes: $-157.7$ en B, pero $-128.5$ en C, donde el asentamiento alivia. Nunca se descuenta el alivio.
+
+\Needspace{14\baselineskip}
+
+**@exr-5-cartela.** El valor exacto es $\frac{PL^3}{EI_0}\left(\ln2-\frac58\right)=\qty{2.0444}{\mm}$, con $EI_0=\qty{18000}{\kN\m\squared}$.
+
+| Elementos | 1 | 2 | 4 | 8 | 16 |
+|:---------------|:---:|:---:|:---:|:---:|:---:|
+| Descenso (mm) | 2.963 | 2.273 | 2.099 | 2.058 | 2.048 |
+| Error (%) | 44.9 | 11.2 | 2.69 | 0.66 | 0.16 |
+
+: Voladizo de sección variable con elementos prismáticos {#tbl-5-cartela}
+
+El error se divide entre cuatro al duplicar los elementos: es de segundo orden. Resulta por **exceso**, sin contradecir el @thm-2-ritz. Aquí no se aproxima la deformada, que es exacta para cada viga escalonada, sino la propia viga.
