@@ -1,9 +1,11 @@
 # Cómo continuar esta colección en otra sesión o cuenta
 
 ## Primer mensaje sugerido
-> Lee `coleccion/CONTINUAR.md` y `coleccion/01-matricial/PROGRESO.md`, y después el capítulo piloto. No rehagas lo aprobado. Termina el capítulo 9 (Hito 10) y detente.
+> Lee `coleccion/ENCARGO.md`, `coleccion/CONTINUAR.md` y `coleccion/01-matricial/PROGRESO.md`, y después el capítulo piloto. No rehagas lo aprobado. Los hitos 0 a 9 ya están hechos. Termina el capítulo 9 (Hito 10) y detente.
 
 ## El encargo, en resumen
+El texto original completo, con la lista de los 33 cursos, está en `ENCARGO.md`. Los hitos 0 a 9 ya están hechos: su apartado «EMPIEZA» ya se cumplió. Después el usuario pidió más detalle, porque los primeros capítulos le parecieron cortos.
+
 - Colección de libros de maestría en ingeniería estructural, en español, **un curso a la vez y por hitos**. Curso actual: Análisis Estructural Avanzado (Matricial), 14 capítulos. No pasar a otro curso sin orden expresa.
 - Lector: ingeniero civil que estudia solo. Repasar cada herramienta antes de usarla y explicar el porqué. No resumir en exceso ni rellenar.
 - Herramientas: Quarto book, un `.qmd` por capítulo, LuaLaTeX, Python y TikZ. Si algo no se puede instalar, avisar; no cambiar de herramienta en silencio.
