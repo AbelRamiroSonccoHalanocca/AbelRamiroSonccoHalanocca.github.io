@@ -19,6 +19,7 @@ book:
     - capitulos/03-flexibilidad-rigidez.qmd
     - capitulos/04-armaduras.qmd
     - capitulos/05-vigas.qmd
+    - capitulos/06-porticos.qmd
     - referencias.qmd
   appendices:
     - apendices/soluciones.qmd

@@ -37,6 +37,11 @@
 | $\xi$ | coordenada relativa, $x/L$ | -- |
 | $\psi$ | inclinación de la cuerda de un elemento, $(v_2-v_1)/L$ | rad |
 | $v_h,\,v_p$ | elástica interpolada desde los nudos; elástica del tramo biempotrado con su carga | m |
+| $a,\,b,\,g,\,i$ | coeficientes de la barra de pórtico: $EA/L$, $12EI/L^3$, $6EI/L^2$ y $EI/L$ | N/m, N/m, N, N·m |
+| $\rho$ | relación de rigideces de viga y columna, $(EI_v/L)/(EI_c/h)$ | -- |
+| $n_r,\,\eta$ | giros añadidos por rótulas; factor de las rigideces axiales | -- |
+| $L_h,\,w_h,\,p$ | proyección horizontal; carga vertical por metro de proyección; carga axial repartida | m, N/m, N/m |
+| $\mat{Z}_u$ | base de los movimientos sin alargamiento de barras | -- |
 | $\mat{K}_G,\,\lambda$ | rigidez geométrica; factor de carga | N/m; -- |
 | $\Phi$ | parámetro de corte, $12EI/(GA_sL^2)$ | -- |
 | $U,\,U^{*},\,\Pi$ | energía de deformación, complementaria y potencial total | J |

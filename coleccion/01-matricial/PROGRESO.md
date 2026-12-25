@@ -7,8 +7,9 @@
 - [x] Hito 3. Capítulo 2, trabajo y energía: aprobado
 - [x] Hito 4. Capítulo 3, flexibilidad y rigidez: **entregado**
 - [x] Hito 5. Capítulo 4, armaduras planas y espaciales: aprobado
-- [x] Hito 6. Capítulo 5, vigas: **entregado**
-- [ ] Hitos 7 a 15. Capítulos 6 a 14 (siguiente: 6, pórticos planos), uno por hito
+- [x] Hito 6. Capítulo 5, vigas: aprobado
+- [x] Hito 7. Capítulo 6, pórticos planos: **entregado**
+- [ ] Hitos 8 a 15. Capítulos 7 a 14 (siguiente: 7, parrillas y pórticos espaciales), uno por hito
 - [x] Hito 4b. Capítulos 1 y 2 ampliados al nivel de detalle del 3, a petición del usuario: **entregado**
 - [ ] Penúltimo hito. Apéndices, soluciones, formulario e índice alfabético
 - [ ] Hito final. Revisión integral y PDF definitivo
@@ -59,6 +60,15 @@
 - Código: `viga.py` (rigidez_viga, hermite, equivalentes, clase Viga con extremos y esfuerzos). Pruebas: `test_05_*.py`.
 - Compromisos: elemento de seis GDL (cap. 6); corte, rótulas por condensación, sección variable y Winkler (cap. 8); cargas parciales y móviles (cap. 12); rigidez geométrica (cap. 13).
 
+## Contenido del capítulo 6
+- 1 lema, 7 teoremas y 2 corolarios. 9 ejemplos (3, 3, 2 y 1), 14 ejercicios, 10 preguntas.
+- Idea conductora: el nudo reparte; una barra de pórtico es una barra más una viga, y el momento da la vuelta a la esquina.
+- Caso conductor: pórtico de 6 x 4 m, bases empotradas, EI = 24 000 kN·m² en todas las barras, EA = 1.2e6 kN, w = 32 kN/m y H = 45 kN. Inextensible: u = 8 mm, giros -1.5 (H) y ∓3.0 mrad (w); momentos 54, 36, 72 y 72 kN·m.
+- Integrador: tres pisos, vanos de 6 y 4 m, w = 30 kN/m y fuerzas de 40, 60 y 80 kN; deriva superior 14.77 mm. Reutilizable en los caps. 10, 13 y 14.
+- Código: `portico.py` (rigidez_local, transformacion, clase Portico con extremos, esfuerzos, rótulas e inextensible), `edificios.py` (marco regular) y `dibujo.py` (diagramas). Pruebas: `test_06_*.py`.
+- Barras numeradas desde 1 en `Portico.extremos(e)`; en `Viga.extremos(e)` se numeran desde 0.
+- Compromisos: brazos rígidos y uniones semirrígidas (cap. 8); condensación y rigidez lateral de pórticos (cap. 10); P-Δ y pandeo (cap. 13); combinaciones, fisuración y límites de deriva (cap. 14).
+
 ## Extensión y detalle (petición del usuario en el Hito 4)
 Los capítulos 1 y 2 le parecieron cortos o resumidos. Desde el 3: explicación en palabras antes y después de cada resultado, un caso numérico corto junto a cada teorema, cuentas intermedias visibles y soluciones de impares sin saltos. No rellenar.
 
@@ -82,7 +92,7 @@ Los capítulos 1 y 2 le parecieron cortos o resumidos. Desde el 3: explicación 
 ## Notación
 Fuente única: `comun/_notacion.qmd`. Macros en `comun/preambulo.tex` (`\mat`, `\vet`, `\loc`, `\T`, `\dv`, `\dvn`).
 
-Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R. En el Hito 5: n (vector unitario), g, n_n, λ_i y q_i. En el Hito 6: ξ, ψ, v_h y v_p. En el Hito 4b: U en negrita (factor de Cholesky; R queda para la rotación), P_v y θ (P-Δ), ε0 y κ0 (deformaciones impuestas). En el Hito 4: C, d0, G0, G, x, F_x, Z y r_e.
+Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R. En el Hito 5: n (vector unitario), g, n_n, λ_i y q_i. En el Hito 6: ξ, ψ, v_h y v_p. En el Hito 7: a, b, g, i, ρ, η, n_r, L_h, w_h, p y Z_u (g = 6EI/L² solo en el cap. 6). En el Hito 4b: U en negrita (factor de Cholesky; R queda para la rotación), P_v y θ (P-Δ), ε0 y κ0 (deformaciones impuestas). En el Hito 4: C, d0, G0, G, x, F_x, Z y r_e.
 
 ## Por decidir
 Autoría de la portada (sin nombre por ahora).

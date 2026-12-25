@@ -1,0 +1,616 @@
+# Pórticos planos {#sec-porticos}
+
+```{python}
+#| include: false
+import sys
+sys.path[:0] = ["codigo", "../comun"]
+import estilo_libro as estilo
+estilo.activar()
+import matplotlib.pyplot as plt, numpy as np
+from portico import Portico
+from dibujo import dibujar
+XY, BARRAS = [(0, 0), (0, 4), (6, 4), (6, 0)], [(1, 2), (2, 3), (4, 3)]
+fijos = lambda *n: {(a, d): 0 for a in n for d in range(3)}
+```
+
+## Un problema real: la columna que nadie calculó {#sec-6-motivo}
+
+Un pórtico de acero cubre un paso de vehículos (@fig-6-motivo). La viga mide $\qty{6}{\m}$ y las columnas, $\qty{4}{\m}$. Todas las barras tienen $EI=\qty{24000}{\kN\m\squared}$ y están soldadas entre sí. La cubierta pesa $w=\qty{32}{\kN\per\m}$, y el viento equivale a una fuerza $H=\qty{45}{\kN}$ en la cabeza de una columna.
+
+::: {#fig-6-motivo fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.92]
+  \pic at(0,0){empotrado};\pic at(6,0){empotrado};
+  \draw[barra](0,0)--(0,4)--(6,4)--(6,0);
+  \foreach\x/\y/\n/\p in{0/0/A/above left,0/4/B/below right,6/4/C/below left,6/0/D/above right}{\node[nudo]at(\x,\y){};\node[\p,font=\small,inner sep=5pt]at(\x,\y){\n};}
+  \cargaunif{0}{6}{4}{.75}{$w=32$ kN/m}
+  \draw[carga,line width=1.2pt](-1.3,4)node[left]{$H=45$ kN}--(-.1,4);
+  \draw[cota](0,-.7)--node[fill=white,font=\small]{6 m}(6,-.7);\draw[cota](7.1,0)--node[fill=white,font=\small]{4 m}(7.1,4);
+\end{tikzpicture}
+```
+El pórtico del problema. Será el caso conductor del capítulo.
+:::
+
+Con la carga vertical solamente, tres personas entregan estos momentos, en valor absoluto y en $\unit{\kN\m}$:
+
+| Persona | Hipótesis | Esquina de la viga | Centro de la viga | Base de la columna |
+|:---|:---------------------|:---:|:---:|:---:|
+| 1 | viga simple sobre columnas comprimidas | 0 | 144 | 0 |
+| 2 | viga biempotrada y columnas comprimidas | 96 | 48 | 0 |
+| 3 | pórtico | 72 | 72 | 36 |
+
+: Tres cálculos para la carga vertical {#tbl-6-motivo tbl-colwidths="[11,41,17,15,16]"}
+
+La primera ignora que la unión está soldada. La segunda la reconoce, pero no pregunta **quién** sostiene el extremo de la viga. Si la viga entrega $\qty{96}{\kN\m}$ al nudo B, algo debe devolverlos, y lo único que hay allí es la columna. Un nudo no puede absorber momento: solo lo transmite.
+
+La columna se flexiona, por tanto, aunque la carga sea vertical y esté centrada. Al flexionarse gira, y por eso la viga no llega a los 96. Además, las bases se empujan hacia fuera, contra la cimentación, con $\qty{27}{\kN}$. Ninguna de las dos primeras respuestas menciona esa fuerza.
+
+En un pórtico cada barra trabaja a la vez como la barra del capítulo 4 y como la viga del 5, y una entrega a la otra lo que no puede sostener sola. Este capítulo reúne los dos elementos en uno, lo orienta en cualquier dirección y contesta tres preguntas prácticas: cómo se escribe esa matriz, cuándo puede ignorarse el acortamiento de las barras y qué distingue una viga «rígida» de una «flexible».
+
+\Needspace{12\baselineskip}
+
+## Objetivos y conocimientos previos {#sec-6-objetivos}
+
+Al terminar el capítulo, el lector podrá:
+
+1. Formar la matriz de $6\times6$ de una barra de pórtico con cualquier inclinación.
+2. Llevar a los nudos cargas verticales, inclinadas, por metro de barra o de proyección.
+3. Contar la hiperestaticidad y reconocer un pórtico inestable.
+4. Resolver a mano pórticos pequeños suponiendo barras inextensibles, y saber cuándo esa hipótesis engaña.
+5. Dibujar diagramas de $N$, $V$ y $M$ y comprobarlos nudo a nudo y piso a piso.
+6. Predecir la rigidez lateral de un pórtico a partir de la relación entre viga y columna.
+
+Se usan la barra articulada y su rotación (@thm-4-rigidez), el elemento viga y las fuerzas de empotramiento (@thm-5-rigidez y @tbl-5-empotramiento), y el conteo del @thm-conteo.
+
+## Matemática necesaria {#sec-6-matematica}
+
+### Suma directa y matrices por bloques {#sec-6-bloques}
+
+Un movimiento de la barra tiene seis componentes. Dos son axiales y cuatro, de flexión. Todo vector se separa de una sola manera en una parte de cada clase. Cuando esto ocurre se dice que el espacio es [suma directa]{.indice} de los dos subespacios, y se escribe $\mathcal{V}=\mathcal{V}_a\oplus\mathcal{V}_f$.
+
+La utilidad aparece cuando una matriz respeta la separación. Si las fuerzas axiales dependen solo de los movimientos axiales, y las de flexión solo de los de flexión, al agrupar las componentes la matriz queda con dos bloques en la diagonal y ceros fuera.
+
+::: {#lem-6-bloques}
+## Matrices diagonales por bloques
+
+Sea $\mat{A}=\begin{bmatrix}\mat{A}_a&\mat{0}\\\mat{0}&\mat{A}_f\end{bmatrix}$, con bloques simétricos. Entonces:
+
+(a) $\rango\mat{A}=\rango\mat{A}_a+\rango\mat{A}_f$, y el núcleo de $\mat{A}$ es la suma directa de los núcleos de los bloques;
+
+(b) $\mat{A}$ es semidefinida positiva si y solo si lo son los dos bloques.
+:::
+
+::: {.proof}
+*Parte (a).* Con $\vet{z}=(\vet{z}_a,\vet{z}_f)$, el producto es $\mat{A}\vet{z}=(\mat{A}_a\vet{z}_a,\,\mat{A}_f\vet{z}_f)$. Es nulo solo si lo son las dos componentes, así que $\vet{z}$ está en el núcleo exactamente cuando $\vet{z}_a\in\nucleo\mat{A}_a$ y $\vet{z}_f\in\nucleo\mat{A}_f$. Las dimensiones se suman. Como el rango es el número de columnas menos la dimensión del núcleo, los rangos también se suman.
+
+*Parte (b).* La forma cuadrática es $\vet{z}\T\mat{A}\vet{z}=\vet{z}_a\T\mat{A}_a\vet{z}_a+\vet{z}_f\T\mat{A}_f\vet{z}_f$. Si los dos bloques son semidefinidos positivos, la suma no es negativa. En sentido contrario, basta tomar $\vet{z}_f=\vet{0}$ para que quede solo el primer bloque, y $\vet{z}_a=\vet{0}$ para el segundo.
+:::
+
+Reordenar las componentes no altera nada de lo anterior: es permutar filas y columnas a la vez, es decir, numerar los mismos movimientos de otro modo.
+
+*Ejemplo numérico.* Si $\mat{A}_a=\begin{bmatrix}1&-1\\-1&1\end{bmatrix}$, de rango 1, y $\mat{A}_f$ es la matriz de la viga, de rango 2, la matriz conjunta de $6\times6$ tiene rango 3 y un núcleo de dimensión 3. Son los tres movimientos rígidos del plano.
+
+### Girar los ejes sin tocar el giro {#sec-6-rotacion}
+
+En el plano, el desplazamiento de un nudo es un vector $(u,v)$ y su giro $\theta$ es un número. Al cambiar de ejes, las componentes del vector se mezclan; el giro es el mismo, porque su eje es perpendicular al dibujo. Con $c=\cos\alpha$ y $s=\operatorname{sen}\alpha$,
+$$
+\begin{bmatrix}\loc{u}\\\loc{v}\\\loc{\theta}\end{bmatrix}=\mat{R}\begin{bmatrix}u\\v\\\theta\end{bmatrix},\qquad \mat{R}=\begin{bmatrix}c&s&0\\-s&c&0\\0&0&1\end{bmatrix}.
+$$ {#eq-6-r}
+Las filas de $\mat{R}$ son vectores unitarios y perpendiculares entre sí, luego $\mat{R}$ es ortogonal y $\mat{R}^{-1}=\mat{R}\T$ (@lem-4-ortogonal).
+
+*Ejemplo numérico.* Una barra sube con $c=0.6$ y $s=0.8$. Un nudo se mueve $(1.0,-0.5)$ mm. En ejes de la barra, $\loc{u}=0.6-0.4=\qty{0.2}{\mm}$ y $\loc{v}=-0.8-0.3=\qty{-1.1}{\mm}$. La longitud no cambia: $1.0^2+0.5^2=0.2^2+1.1^2=1.25$.
+
+## La idea física antes de las ecuaciones {#sec-6-idea}
+
+### Dos oficios en una misma barra {#sec-6-oficios}
+
+Una barra recta puede trabajar de dos maneras. **Estirándose**, es muy rígida: todas sus fibras colaboran por igual. **Doblándose**, es muy flexible: solo colaboran bien las fibras alejadas del eje. La relación entre las dos rigideces es enorme. Para una sección rectangular de peralte $h_s$, donde $I/A=h_s^2/12$,
+$$
+\frac{EA/L}{12EI/L^3}=\frac{L^2A}{12I}=\left(\frac{L}{h_s}\right)^2 .
+$$ {#eq-6-relacion}
+Con $L/h_s=12$ la barra es 144 veces más rígida estirándose que doblándose.
+
+De ahí sale el comportamiento de los pórticos (@fig-6-idea). Ante la carga vertical, las columnas apenas se acortan. Las esquinas no se mueven: **giran**. Ante la fuerza lateral, la viga apenas se acorta y las dos cabezas de columna se desplazan lo mismo: el pórtico se **ladea**. Los movimientos que importan son los que doblan barras, porque son los baratos.
+
+```{python}
+#| label: fig-6-idea
+#| fig-pos: H
+#| fig-cap: "Deformadas del caso conductor, ampliadas 120 veces. (a) Con carga vertical las esquinas giran en sentidos opuestos. (b) Con carga lateral giran en el mismo sentido y el pórtico se ladea. En las esquinas se conserva el ángulo recto."
+P = lambda c, n, **k: Portico(XY, BARRAS, 1.2e6, 24e3, fijos(1, 4), c, n, **k)
+fig, ax = plt.subplots(1, 2, figsize=(estilo.ANCHO, 2.1))
+dibujar(ax[0], P({2: [("h", 32)]}, {}), "def", 120, "(a) carga vertical")
+dibujar(ax[1], P({}, {(2, 0): 45}), "def", 120, "(b) carga lateral")
+for x in np.linspace(.3, 5.7, 8):
+    ax[0].annotate("", (x, 4.1), (x, 4.9), arrowprops=dict(arrowstyle="-|>", color=estilo.TERRA, lw=.9))
+ax[1].annotate("", (-.1, 4), (-1.7, 4), arrowprops=dict(arrowstyle="-|>", color=estilo.TERRA, lw=1.3))
+for a in ax:
+    a.set_ylim(-.3, 5.1)
+    for x in (0, 6): a.plot([x - .4, x + .4], [0, 0], color=estilo.AZULOSC, ls="-", lw=2.5)
+plt.show()
+```
+
+### El nudo como mensajero {#sec-6-mensajero}
+
+Un nudo rígido obliga a todas las barras que llegan a él a compartir tres movimientos: $u$, $v$ y $\theta$. A cambio, reparte entre ellas tres equilibrios. En una esquina a $90^\circ$ esto produce un cruce de papeles que conviene tener presente:
+
+- el **cortante** de la viga se convierte en **fuerza axial** de la columna;
+- el **cortante** de la columna se convierte en **fuerza axial** de la viga;
+- el **momento** pasa entero de una a otra.
+
+::: {.idea-clave titulo="El momento da la vuelta a la esquina"}
+En una esquina de dos barras sin momento aplicado, los momentos de ambas son iguales y traccionan la misma cara: o los dos la exterior, o los dos la interior. Si un diagrama no cumple esto, está mal.
+:::
+
+## El elemento en sus propios ejes {#sec-6-local}
+
+El eje $\loc{x}$ va del nudo 1 al nudo 2 de la barra, y $\loc{y}$, a $90^\circ$ en sentido antihorario (@fig-6-ejes). Los seis movimientos se ordenan por nudos:
+$$
+\loc{\vet{u}}^e=[\,\loc{u}_1\;\;\loc{v}_1\;\;\theta_1\;\;\loc{u}_2\;\;\loc{v}_2\;\;\theta_2\,]\T .
+$$
+
+::: {#fig-6-ejes fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.95]
+  \begin{scope}[rotate=35]
+    \draw[barra](0,0)--(6,0);
+    \draw[eje](6.0,0)--(8.1,0)node[right]{$\bar x$};\draw[eje](0,0)--(0,2.3)node[above]{$\bar y$};
+    \draw[despl](0,0)--(1.2,0)node[pos=1,below right=0pt]{$\bar u_1$};\draw[despl](0,0)--(0,1.2)node[pos=.8,left]{$\bar v_1$};
+    \draw[despl](6,0)--(7.2,0)node[pos=1,below right=0pt]{$\bar u_2$};\draw[despl](6,0)--(6,1.2)node[pos=.95,left]{$\bar v_2$};
+    \node[nudo]at(0,0){};\node[nudo]at(6,0){};
+  \end{scope}
+  \draw[despl](-.3,-.55)arc(-120:-10:.65)node[below right=-1pt]{$\theta_1$};
+  \begin{scope}[shift={(35:6)}]\draw[despl](-.1,-.6)arc(-100:0:.6)node[below right=-2pt]{$\theta_2$};\end{scope}
+  \draw[eje](-3.6,0)--(-2.2,0)node[right]{$x$};\draw[eje](-3.6,0)--(-3.6,1.4)node[above]{$y$};
+  \draw[gris,line width=.4pt](0,0)--(3.2,0);\draw[gris,line width=.5pt](2.3,0)arc(0:35:2.3);\node[gris]at(17:2.6){$\alpha$};
+\end{tikzpicture}
+```
+Ejes y movimientos positivos de una barra de pórtico. El ángulo $\alpha$ se mide desde el eje global $x$.
+:::
+
+::: {#thm-6-local}
+## Matriz local de la barra de pórtico
+
+Si $\loc{x}$ pasa por los centroides de una barra recta y prismática, y los desplazamientos son pequeños, la deformación axial y la de flexión no interactúan, y $\loc{\vet{f}}^e=\loc{\mat{k}}\,\loc{\vet{u}}^e$ con
+$$
+\loc{\mat{k}}=\begin{bmatrix}
+a&0&0&-a&0&0\\
+0&b&g&0&-b&g\\
+0&g&4i&0&-g&2i\\
+-a&0&0&a&0&0\\
+0&-b&-g&0&b&-g\\
+0&g&2i&0&-g&4i
+\end{bmatrix},\qquad
+\begin{aligned}a&=\frac{EA}L, & b&=\frac{12EI}{L^3},\\ g&=\frac{6EI}{L^2}, & i&=\frac{EI}L.\end{aligned}
+$$ {#eq-6-klocal}
+:::
+
+::: {.proof}
+Una fibra a distancia $\loc{y}$ del eje se alarga por dos causas: el alargamiento del eje, $\varepsilon_c=\loc{u}'$, y la curvatura (@sec-5-momento). Por tanto, $\varepsilon=\loc{u}'-\loc{y}\,\loc{v}''$. Los esfuerzos internos son
+$$
+\begin{aligned}
+N&=\int E\varepsilon\dd A=EA\,\loc{u}'-E\Big(\int\loc{y}\dd A\Big)\loc{v}'',\\
+M&=-\int E\varepsilon\,\loc{y}\dd A=-E\Big(\int\loc{y}\dd A\Big)\loc{u}'+EI\,\loc{v}''.
+\end{aligned}
+$$ {#eq-6-acople}
+La integral $\int\loc{y}\dd A$ es el momento estático de la sección, nulo cuando el eje pasa por el centroide. Quedan $N=EA\,\loc{u}'$ y $M=EI\,\loc{v}''$: cada esfuerzo depende de una sola función.
+
+Falta comprobar que el equilibrio tampoco las mezcla. En la geometría sin deformar, el de una rebanada da $N'=0$ y $M''=0$ si no hay carga: son ecuaciones separadas. La primera es la de la barra del capítulo 1, con fuerzas $\pm a(\loc{u}_2-\loc{u}_1)$. La segunda es la de la viga, y sus fuerzas son las del @thm-5-rigidez. Al colocar cada coeficiente en la fila y la columna de su movimiento se obtiene la @eq-6-klocal.
+:::
+
+La demostración señala las dos puertas por las que entra la interacción. Una es el **eje mal colocado**: si la línea del modelo no pasa por el centroide, estirar la barra la dobla (@exr-6-excentrica). La otra es la **geometría deformada**: una fuerza $N$ que actúa sobre una barra ya curvada produce momento $N\,\loc{v}$. Ese es el origen del pandeo, que se estudia en el capítulo 13.
+
+::: {#cor-6-propiedades}
+## Propiedades de la matriz local
+
+$\loc{\mat{k}}$ es simétrica, semidefinida positiva y de rango tres. Su núcleo son los movimientos rígidos del plano. Además, $\loc{\mat{k}}=\mat{B}\T\mat{S}\mat{B}$, con las tres deformaciones
+$$
+\vet{d}=\mat{B}\loc{\vet{u}}^e=\begin{bmatrix}\loc{u}_2-\loc{u}_1\\\theta_1-\psi\\\theta_2-\psi\end{bmatrix},\qquad
+\mat{S}=\begin{bmatrix}a&0&0\\0&4i&2i\\0&2i&4i\end{bmatrix},\qquad \psi=\frac{\loc{v}_2-\loc{v}_1}{L}.
+$$ {#eq-6-natural}
+:::
+
+::: {.proof}
+Al agrupar los movimientos 1 y 4 por un lado y 2, 3, 5 y 6 por otro, la matriz es diagonal por bloques. El primer bloque es $a\begin{bmatrix}1&-1\\-1&1\end{bmatrix}$, de rango uno, cuyo núcleo son los $\loc{u}_1=\loc{u}_2$. El segundo es la matriz de la viga, de rango dos, con las traslaciones transversales y las rotaciones rígidas como núcleo (@cor-5-natural). El @lem-6-bloques suma rangos y núcleos: $1+2=3$. La factorización se obtiene reuniendo las de los dos bloques.
+:::
+
+En este capítulo, $g$ es el coeficiente $6EI/L^2$, no el número de movimientos por nudo, que aquí es siempre tres.
+
+Una barra de pórtico tiene, pues, **tres** fuerzas internas independientes: $N$, $m_1$ y $m_2$. Los cortantes de los extremos salen de los momentos por equilibrio.
+
+**Orden de magnitud.** El caso conductor tiene $EA=\qty{1.2e6}{\kN}$. En una columna, $a=1.2\times10^6/4=\qty{300000}{\kN\per\m}$ y $b=12(24\,000)/64=\qty{4500}{\kN\per\m}$. El cociente es 67.
+
+## Rotación a ejes globales {#sec-6-global}
+
+Para sumar barras de distinta orientación hay que expresar todas las fuerzas en los mismos ejes. La @eq-6-r se aplica a cada nudo de la barra:
+$$
+\loc{\vet{u}}^e=\mat{T}\vet{u}^e,\qquad \mat{T}=\begin{bmatrix}\mat{R}&\mat{0}\\\mat{0}&\mat{R}\end{bmatrix}.
+$$ {#eq-6-t}
+
+::: {#thm-6-global}
+## Matriz global de la barra de pórtico
+
+En ejes globales, $\vet{f}^e=\mat{k}\,\vet{u}^e+\vet{f}_0^e$, con
+$$
+\mat{k}=\mat{T}\T\loc{\mat{k}}\,\mat{T},\qquad \vet{f}_0^e=\mat{T}\T\loc{\vet{f}}_0^e .
+$$ {#eq-6-kglobal}
+Con $D_{xx}=ac^2+bs^2$, $D_{yy}=as^2+bc^2$ y $D_{xy}=(a-b)\,cs$, la matriz es
+$$
+\mat{k}=\begin{bmatrix}
+D_{xx}&D_{xy}&-gs&-D_{xx}&-D_{xy}&-gs\\
+D_{xy}&D_{yy}&gc&-D_{xy}&-D_{yy}&gc\\
+-gs&gc&4i&gs&-gc&2i\\
+-D_{xx}&-D_{xy}&gs&D_{xx}&D_{xy}&gs\\
+-D_{xy}&-D_{yy}&-gc&D_{xy}&D_{yy}&-gc\\
+-gs&gc&2i&gs&-gc&4i
+\end{bmatrix}.
+$$ {#eq-6-kexplicita}
+Conserva la simetría, el signo y el rango tres.
+:::
+
+::: {.proof}
+$\mat{T}$ está formada por bloques ortogonales en la diagonal, luego $\mat{T}\T\mat{T}=\mat{I}$. Las fuerzas se transforman como los desplazamientos: las componentes $(f_x,f_y)$ son un vector y el momento no cambia, así que $\loc{\vet{f}}^e=\mat{T}\vet{f}^e$. Se parte de $\loc{\vet{f}}^e=\loc{\mat{k}}\,\loc{\vet{u}}^e+\loc{\vet{f}}_0^e$, se sustituye y se multiplica por $\mat{T}\T$:
+$$
+\vet{f}^e=\mat{T}\T\loc{\mat{k}}\,\mat{T}\,\vet{u}^e+\mat{T}\T\loc{\vet{f}}_0^e .
+$$
+
+*Forma explícita.* Basta calcular tres bloques de $3\times3$. El primero es
+$$
+\mat{R}\T\begin{bmatrix}a&0&0\\0&b&g\\0&g&4i\end{bmatrix}\mat{R}
+=\begin{bmatrix}c&-s&0\\s&c&0\\0&0&1\end{bmatrix}\begin{bmatrix}ac&as&0\\-bs&bc&g\\-gs&gc&4i\end{bmatrix}
+=\begin{bmatrix}ac^2+bs^2&(a-b)cs&-gs\\(a-b)cs&as^2+bc^2&gc\\-gs&gc&4i\end{bmatrix}.
+$$
+El bloque que relaciona los nudos 1 y 2 parte de $\begin{bmatrix}-a&0&0\\0&-b&g\\0&-g&2i\end{bmatrix}$ y se calcula igual: cambian de signo los cuatro términos de fuerza y desplazamiento, la última columna queda $(-gs,\,gc,\,2i)$ y la última fila, $(gs,-gc,\,2i)$. En el del nudo 2, la @eq-6-klocal tiene $-g$ en lugar de $g$: cambian solo esos signos.
+
+*Propiedades.* ${\vet{u}^e}\T\mat{k}\vet{u}^e=\loc{\vet{u}}^{e\,\mathsf{T}}\loc{\mat{k}}\,\loc{\vet{u}}^e\ge0$. Como $\mat{T}$ es invertible, los núcleos de $\mat{k}$ y $\loc{\mat{k}}$ tienen la misma dimensión.
+:::
+
+Vale la pena leer la matriz. Los cuatro términos $D$ son los de la armadura del capítulo 4, $\frac{EA}L\,\vet{n}\vet{n}\T$, más una rigidez $b$ en la dirección **perpendicular**. Una barra articulada no se opone a moverse de lado; una barra de pórtico sí, aunque poco.
+
+**Casos que se usan a diario.** En una viga horizontal, $c=1$ y $s=0$: la matriz global es la local. En una columna vertical recorrida hacia arriba, $c=0$ y $s=1$: el término horizontal es $b$, el vertical es $a$, y el acoplamiento entre $u$ y $\theta$ es $-g$ abajo y $+g$ arriba.
+
+::: {.nota-diseno titulo="El ángulo no hace falta"}
+Los cosenos se calculan con las coordenadas: $c=(x_2-x_1)/L$, $s=(y_2-y_1)/L$. Obtener $\alpha$ con la tangente y volver a calcular el seno y el coseno añade errores y falla en las columnas, donde la tangente no existe. Tampoco importa qué extremo se llame 1. Al invertir la barra cambian los signos de $c$ y de $s$, y los diagramas se leen desde el otro lado, pero $\mat{K}$ es la misma.
+:::
+
+## Cargas en barras inclinadas {#sec-6-cargas}
+
+Las fuerzas de empotramiento se calculan en ejes locales y se giran con $\mat{T}\T$. La carga se separa en una componente transversal $q$, que usa la @tbl-5-empotramiento, y una axial $p$. La axial uniforme se reparte por mitades, porque las funciones de forma axiales son rectas: $\int_0^L(1-\xi)\,p\dd\loc{x}=\int_0^L\xi\,p\dd\loc{x}=pL/2$.
+
+La dificultad está en los enunciados. Una carga vertical sobre un techo inclinado puede medirse de dos maneras:
+
+- **por metro de barra**, como el peso propio, $w_b$;
+- **por metro de proyección horizontal**, como la nieve o la sobrecarga de uso, $w_h$.
+
+En un tramo inclinado, un metro horizontal contiene $1/c$ metros de barra. La fuerza total es la misma si $w_h=w_b/c$. Las componentes locales, por metro de barra, son
+$$
+q=-w_b\,c=-w_h\,c^2,\qquad p=-w_b\,s=-w_h\,cs .
+$$ {#eq-6-componentes}
+
+::: {#thm-6-proyeccion}
+## La viga inclinada y su proyección
+
+Una barra inclinada de proyección horizontal $L_h$ soporta cargas verticales.
+
+(a) Sus momentos son los de una viga **horizontal** de luz $L_h$ con las mismas cargas y los mismos momentos en los extremos.
+
+(b) Si está biempotrada y lleva una carga uniforme $w_h$ por metro horizontal, los momentos de empotramiento son $w_hL_h^2/12$, sin importar la inclinación.
+:::
+
+::: {.proof}
+*Parte (a).* Se separa la barra. Sus extremos reciben fuerzas y momentos, y la recta que los une es la propia barra. Se descompone la fuerza del extremo 1 en una vertical, $F_v$, y otra **en la dirección de la barra**, $F_b$. Esta última pasa por todas las secciones y no produce momento en ninguna. En una sección situada a una distancia horizontal $x$ del extremo, el momento es
+$$
+M=M(0)+F_v\,x-\sum P_j(x-x_j),
+$$
+con las cargas $P_j$ que quedan antes de la sección. Son los mismos términos que en la viga horizontal. Que $F_v$ también coincide se comprueba en el otro extremo: el equilibrio de momentos respecto de él da $M(L_h)=M(0)+F_vL_h-\sum P_j(L_h-x_j)$, una ecuación con los mismos datos y una sola incógnita.
+
+*Parte (b).* La carga transversal es $w_hc^2$ y la longitud, $L_h/c$. La @tbl-5-empotramiento da $(w_hc^2)(L_h/c)^2/12=w_hL_h^2/12$.
+:::
+
+El teorema ahorra trabajo y evita un error habitual: usar la longitud inclinada con la carga por metro horizontal. Las fuerzas axiales, en cambio, sí dependen de la inclinación y de cómo está apoyada la barra (@exm-6-inclinada).
+
+*Ejemplo numérico.* Un tramo con $L_h=\qty{6}{\m}$ y desnivel de $\qty{2.5}{\m}$ mide $\qty{6.5}{\m}$. Con $w_h=\qty{10}{\kN\per\m}$, el momento de empotramiento es $10(36)/12=\qty{30}{\kN\m}$. Con la carga completa sobre la longitud inclinada se obtendría $10(42.25)/12=35.2$: un 17 % de más.
+
+**Temperatura.** Un aumento uniforme $\Delta T$ impone el alargamiento $\varepsilon_0=\alpha\Delta T$. En la barra bloqueada produce compresión $EA\varepsilon_0$, y las fuerzas equivalentes son $\mp EA\varepsilon_0$ en los extremos 1 y 2. Un gradiente se trata como en la @sec-5-temperatura.
+
+## Ensamblaje, estabilidad y conteo {#sec-6-ensamblaje}
+
+El ensamblaje es el del @thm-4-ensamblaje, con tres movimientos por nudo. Los destinos del nudo $n$ son $3n-2$, $3n-1$ y $3n$. Un apoyo empotrado restringe los tres; uno articulado, dos; uno móvil, uno. Una rótula añade un giro propio a una de las barras, como en la @sec-5-ensamblaje.
+
+En el capítulo 4 la estabilidad era una pregunta difícil: un anillo podía ser estable con cinco lados e inestable con seis. En los pórticos la respuesta es sencilla.
+
+::: {#thm-6-rigidos}
+## Estabilidad y conteo de un pórtico
+
+(a) Un pórtico sin rótulas cuyas barras forman una sola pieza no tiene mecanismos internos: sin apoyos, el núcleo de $\mat{K}$ tiene dimensión tres.
+
+(b) Es estable si los apoyos impiden los tres movimientos rígidos del plano.
+
+(c) Con $n_e$ barras, $n_n$ nudos, $r$ restricciones de apoyo y $n_r$ giros añadidos por rótulas,
+$$
+g_h-g_m=3n_e+r-3n_n-n_r .
+$$ {#eq-6-conteo}
+:::
+
+::: {.proof}
+*Parte (a).* Sea $\vet{u}$ un movimiento sin energía. La energía es la suma de las de las barras, ninguna negativa, luego todas son nulas. Por el @cor-6-propiedades, cada barra se mueve como un cuerpo rígido. Un movimiento rígido del plano queda determinado por el desplazamiento y el giro de **un solo punto**. Dos barras que se unen rígidamente comparten nudo y, con él, esos tres valores: tienen el mismo movimiento rígido. Como todas las barras están conectadas, se pasa de una a otra y todas tienen el mismo. Los movimientos posibles son tres.
+
+*Parte (b).* Un movimiento sin energía es rígido, por (a). Si los apoyos los impiden, solo queda $\vet{u}=\vet{0}$ y $\mat{K}_{ll}$ es definida positiva.
+
+*Parte (c).* Cada barra tiene tres fuerzas internas. Los movimientos libres son $n_l=3n_n+n_r-r$. El @thm-conteo, con $3n_e$ fuerzas internas, da $g_h-g_m=3n_e-n_l$.
+:::
+
+La diferencia con la armadura está en una frase de la demostración: el nudo rígido comparte también el **giro**. En una articulación, dos barras comparten el punto pero no el giro, y cada una puede rotar por su cuenta.
+
+*Caso conductor.* $n_e=3$, $n_n=4$, $r=6$: $g_h=9+6-12=3$. Con bases articuladas, $r=4$ y $g_h=1$. Con una rótula más en la viga, $g_h=0$: es el pórtico **triarticulado**, isostático. Una cuarta rótula lo convierte en mecanismo.
+
+## Barras inextensibles {#sec-6-axial}
+
+### Una hipótesis que reduce el problema {#sec-6-hipaxial}
+
+El caso conductor tiene seis movimientos libres. La experiencia de la @fig-6-idea sugiere que la mayoría sobra: si las barras no cambian de longitud, B y C no suben ni bajan, y se desplazan lo mismo en horizontal. Quedan **tres**: $u$, $\theta_B$ y $\theta_C$.
+
+¿Es legítimo? No basta con decir que $EA$ es grande. Si se pone $EA=\infty$ en la matriz no hay nada que calcular, y si se pone un número enorme, el sistema pierde cifras (@sec-3-condicion). Lo correcto es demostrar que la solución **tiende** a la del modelo restringido y saber con qué rapidez.
+
+Se escribe $\mat{K}=\mat{K}_f+\eta\,\mat{K}_a$. El primer término reúne la flexión; el segundo, los alargamientos, $\mat{K}_a=\mat{B}_a\T\mat{S}_a\mat{B}_a$. El factor $\eta$ multiplica todas las rigideces axiales. Los movimientos inextensibles son los que cumplen $\mat{B}_a\vet{u}=\vet{0}$. Sea $\mat{Z}_u$ una matriz cuyas columnas son una base de ellos: $\vet{u}=\mat{Z}_u\vet{q}$.
+
+::: {#thm-6-axial}
+## Límite inextensible
+
+Sea estable el pórtico. Cuando $\eta\to\infty$:
+
+(a) la solución de $(\mat{K}_f+\eta\mat{K}_a)\vet{u}=\vet{f}$ tiende a $\vet{u}_\infty=\mat{Z}_u\vet{q}$, donde
+$$
+\big(\mat{Z}_u\T\mat{K}_f\mat{Z}_u\big)\vet{q}=\mat{Z}_u\T\vet{f};
+$$ {#eq-6-inextensible}
+
+(b) la diferencia $\vet{u}-\vet{u}_\infty$ disminuye como $1/\eta$;
+
+(c) las fuerzas axiales tienden a valores **finitos**, que se obtienen por equilibrio.
+:::
+
+::: {.proof}
+Se completa la base: $\vet{u}=\mat{Z}_u\vet{q}+\mat{Y}\vet{p}$, con las columnas de $\mat{Y}$ perpendiculares a las de $\mat{Z}_u$. Como $\mat{K}_a\mat{Z}_u=\mat{0}$, al proyectar la ecuación sobre $\mat{Z}_u$ y sobre $\mat{Y}$ queda
+$$
+\begin{aligned}
+\mat{A}_{zz}\vet{q}+\mat{A}_{zy}\vet{p}&=\vet{f}_z,\\
+\mat{A}_{yz}\vet{q}+(\mat{A}_{yy}+\eta\mat{D})\,\vet{p}&=\vet{f}_y,
+\end{aligned}
+$$
+donde $\mat{A}$ son los bloques de $\mat{K}_f$ y $\mat{D}=\mat{Y}\T\mat{K}_a\mat{Y}$.
+
+*Dos matrices definidas positivas.* $\mat{D}$ lo es: si $\vet{p}\T\mat{D}\vet{p}=0$, entonces $\mat{B}_a\mat{Y}\vet{p}=\vet{0}$, y $\mat{Y}\vet{p}$ sería inextensible y perpendicular a todos los inextensibles, es decir, nulo. También lo es $\mat{A}_{zz}$: si $\vet{q}\T\mat{A}_{zz}\vet{q}=0$, el movimiento $\mat{Z}_u\vet{q}$ no tiene energía de flexión ni axial, y en un pórtico estable solo puede ser nulo.
+
+*Cota de $\vet{p}$.* De la primera ecuación, $\vet{q}=\mat{A}_{zz}^{-1}(\vet{f}_z-\mat{A}_{zy}\vet{p})$. Al sustituir en la segunda,
+$$
+\big(\mat{C}_y+\eta\mat{D}\big)\vet{p}=\vet{g}_y,\qquad \mat{C}_y=\mat{A}_{yy}-\mat{A}_{yz}\mat{A}_{zz}^{-1}\mat{A}_{zy},\quad \vet{g}_y=\vet{f}_y-\mat{A}_{yz}\mat{A}_{zz}^{-1}\vet{f}_z .
+$$
+$\mat{C}_y$ es semidefinida positiva, porque $\vet{p}\T\mat{C}_y\vet{p}$ es la energía doble de $\mat{K}_f$ en el movimiento con ese $\vet{p}$ y $\vet{q}=-\mat{A}_{zz}^{-1}\mat{A}_{zy}\vet{p}$. Se multiplica por $\vet{p}\T$. Si $\lambda_D>0$ es el menor valor propio de $\mat{D}$,
+$$
+\eta\,\lambda_D\|\vet{p}\|^2\le\vet{p}\T\vet{g}_y\le\|\vet{p}\|\,\|\vet{g}_y\|
+\quad\Rightarrow\quad \|\vet{p}\|\le\frac{\|\vet{g}_y\|}{\eta\,\lambda_D}.
+$$
+
+*Conclusión.* $\vet{p}\to\vet{0}$ como $1/\eta$, y la primera ecuación tiende a $\mat{A}_{zz}\vet{q}=\vet{f}_z$, que es la @eq-6-inextensible. La diferencia en $\vet{q}$ es $-\mat{A}_{zz}^{-1}\mat{A}_{zy}\vet{p}$, del mismo orden. Las fuerzas axiales provienen de $\eta\mat{D}\vet{p}=\vet{g}_y-\mat{C}_y\vet{p}$, que tiende a $\vet{g}_y$: el alargamiento se anula, la rigidez crece y el **producto** permanece finito.
+:::
+
+La parte (c) resuelve una confusión frecuente. Despreciar la deformación axial no es despreciar la fuerza axial. Una columna que no se acorta sostiene igualmente el edificio; su fuerza se halla por equilibrio de nudos, no por $EA\,\Delta/L$.
+
+*Caso conductor.* La fuerza axial de las columnas con $w$ es $96$ kN. El acortamiento, $96(4)/1.2\times10^6=\qty{0.32}{\mm}$, es veinticinco veces menor que el desplazamiento lateral de $\qty{8}{\mm}$ que se calculará enseguida.
+
+::: {#cor-6-desplazables}
+## Cuántos desplazamientos quedan
+
+Los desplazamientos nodales de un pórtico inextensible son los **mecanismos de la armadura** que se obtiene al articular todos sus nudos y apoyos. A ellos se añaden los giros libres de los nudos.
+:::
+
+::: {.proof}
+La condición $\mat{B}_a\vet{u}=\vet{0}$ dice que ninguna barra se alarga. El alargamiento, $\vet{n}\T(\vet{u}_j-\vet{u}_i)$, no contiene los giros, así que estos quedan libres. Sobre los desplazamientos es la definición de mecanismo de una armadura (@def-3-autotension).
+:::
+
+Articulado, el caso conductor es un cuadrilátero con un mecanismo: el ladeo. Un pórtico con una diagonal no tiene ninguno, y se llama **intraslacional**: con carga vertical u horizontal, sus nudos solo giran. Un edificio de tres pisos tiene tres mecanismos, uno por planta.
+
+### La ecuación de los desplazamientos {#sec-6-mecanismo}
+
+Los giros se hallan con el equilibrio de momentos de cada nudo. Para los desplazamientos inextensibles falta una ecuación por mecanismo. Proyectar fuerzas obliga a introducir las axiales, que son incógnitas. Los trabajos virtuales las evitan.
+
+::: {#thm-6-mecanismo}
+## Ecuación del mecanismo
+
+En un pórtico en equilibrio se aplica un movimiento virtual en el que cada barra permanece recta y gira $\delta\psi_e$ sin cambiar de longitud. Entonces
+$$
+-\sum_e(m_1+m_2)_e\,\delta\psi_e=\delta W,
+$$ {#eq-6-mecanismo}
+donde $m_1$ y $m_2$ son los momentos totales de los extremos de cada barra y $\delta W$ es el trabajo de las cargas, las de nudo y las de tramo, sobre las barras rectas.
+:::
+
+::: {.proof}
+Cada barra, separada, está en equilibrio bajo las fuerzas de sus extremos y sus cargas de tramo. En un movimiento rígido, el trabajo total de un sistema en equilibrio es nulo:
+$$
+\vet{F}_1\cdot\delta\vet{u}_1+\vet{F}_2\cdot\delta\vet{u}_2+(m_1+m_2)\,\delta\psi_e+\delta W_e^{\text{tramo}}=0 .
+$$
+Se suman todas las barras. En cada nudo, las fuerzas que entrega a las barras suman la carga exterior aplicada en él, de modo que los dos primeros términos dan el trabajo $\delta W^{\text{nudos}}$. Queda $\delta W^{\text{nudos}}+\delta W^{\text{tramo}}+\sum(m_1+m_2)_e\delta\psi_e=0$. Las fuerzas axiales están incluidas en los productos y no aportan nada por separado, porque ninguna barra se alarga.
+:::
+
+En un pórtico de columnas verticales de altura $h$ que se ladea $\delta u$, cada columna gira $\delta\psi=-\delta u/h$. La ecuación queda
+$$
+\sum_{\text{columnas}}\frac{m_1+m_2}{h}=V_{\text{piso}} ,
+$$ {#eq-6-piso}
+es decir, los cortantes de las columnas equilibran el [cortante de piso]{.indice}. La forma general sirve también donde no hay pisos, como en una nave a dos aguas (@exm-6-aguas).
+
+## El caso conductor, resuelto {#sec-6-caso}
+
+**Rigideces.** En las columnas, $i_c=24\,000/4=\qty{6000}{\kN\m}$; en la viga, $i_v=24\,000/6=\qty{4000}{\kN\m}$. Los movimientos son $u$, positivo hacia la derecha, $\theta_B$ y $\theta_C$. En una columna, la cuerda gira $\psi=-u/h$, y el @cor-5-natural da
+$$
+m_{\text{base}}=i_c\Big(2\theta+\frac{6u}h\Big)+m_0,\qquad m_{\text{cabeza}}=i_c\Big(4\theta+\frac{6u}h\Big)+m_0 .
+$$ {#eq-6-columna}
+
+**Ecuaciones.** La primera es la @eq-6-piso; las otras, el equilibrio de momentos en B y en C:
+$$
+\begin{bmatrix}24i_c/h^2&6i_c/h&6i_c/h\\6i_c/h&4i_c+4i_v&2i_v\\6i_c/h&2i_v&4i_c+4i_v\end{bmatrix}\begin{bmatrix}u\\\theta_B\\\theta_C\end{bmatrix}
+=\begin{bmatrix}9000&9000&9000\\9000&40\,000&8000\\9000&8000&40\,000\end{bmatrix}\begin{bmatrix}u\\\theta_B\\\theta_C\end{bmatrix}=\vet{f}.
+$$ {#eq-6-k3}
+La matriz es simétrica, aunque cada fila tenga unidades distintas.
+
+**Carga lateral.** $\vet{f}=[\,45\;\;0\;\;0\,]\T$. Por simetría de la matriz, $\theta_B=\theta_C=\theta$. La segunda fila da $9000u+48\,000\theta=0$, es decir, $\theta=-0.1875u$. La primera, $9000u(1-0.375)=45$:
+$$
+u=\qty{8.0}{\mm},\qquad \theta=\num{-1.5e-3}\text{ rad}.
+$$ {#eq-6-ladeo}
+Los momentos nodales de cada columna son $6000(-3+12)\times10^{-3}=\qty{54}{\kN\m}$ en la base y $6000(-6+12)\times10^{-3}=\qty{36}{\kN\m}$ en la cabeza. *Control de piso:* $2(54+36)/4=\qty{45}{\kN}$. *Control de nudo:* la viga entrega $4000(6)(-1.5\times10^{-3})=-36$, y $36-36=0$.
+
+**Carga vertical.** El momento de empotramiento es $32(36)/12=\qty{96}{\kN\m}$: $+96$ en B y $-96$ en C. Las cargas equivalentes son $\vet{f}=[\,0\;\;-96\;\;96\,]\T$. Por simetría, $u=0$ y $\theta_C=-\theta_B$. La segunda fila da $(40\,000-8000)\theta_B=-96$:
+$$
+\theta_B=\num{-3.0e-3}\text{ rad},\qquad \theta_C=\num{+3.0e-3}\text{ rad}.
+$$
+La columna AB recibe $6000(4)(-0.003)=\qty{-72}{\kN\m}$ en la cabeza y la mitad, $-36$, en la base. La viga, $4000(4-2)(-0.003)+96=\qty{+72}{\kN\m}$: el nudo cierra. En el centro de la viga, $wL^2/8-72=144-72=\qty{72}{\kN\m}$. Son los números de la tercera persona.
+
+**Fuerzas axiales, por equilibrio de nudos.** Con $w$, el cortante de la viga, $96$ kN, comprime cada columna. El cortante de la columna, $(72+36)/4=\qty{27}{\kN}$, comprime la viga: es el [empuje]{.indice entrada="empuje horizontal"} contra la cimentación. Con $H$, el cortante de la viga es $(36+36)/6=\qty{12}{\kN}$: descarga la columna AB y carga la DC en esa cantidad.
+
+**Las dos cargas a la vez.** Se suman (@tbl-6-caso). Los momentos nodales $m$ se traducen al diagrama con $M(0)=-m_1$ y $M(L)=m_2$.
+
+| Resultado | $w$ | $H$ | $w+H$ | Con $EA$ real |
+|:-----------------------------------|:----:|:----:|:----:|:----:|
+| $u$ en B (mm) | 0 | 8.00 | 8.00 | 8.14 |
+| $\theta_B$ ($10^{-3}$ rad) | −3.00 | −1.50 | −4.50 | −4.55 |
+| Momento nodal en la base A (kN·m) | −36 | 54 | 18 | 18.8 |
+| Momento nodal en la base D (kN·m) | 36 | 54 | 90 | 89.4 |
+| Momento de la columna en B (kN·m) | −72 | 36 | −36 | −35.8 |
+| Momento de la columna en C (kN·m) | 72 | 36 | 108 | 107.7 |
+| Axial de AB (kN) | −96 | 12 | −84 | −84.0 |
+| Axial de DC (kN) | −96 | −12 | −108 | −108.0 |
+
+: Caso conductor con barras inextensibles, y comparación con $EA=\qty{1.2e6}{\kN}$ {#tbl-6-caso tbl-colwidths="[44,13,13,13,17]"}
+
+La última columna procede del programa, con los seis movimientos. Los momentos grandes cambian menos de un 1 %. El mayor cambio relativo está en la base A, un 4 %, porque allí se restan dos números parecidos.
+
+```{python}
+#| label: fig-6-diagramas
+#| fig-pos: H
+#| fig-cap: "Caso conductor con las dos cargas. El momento, en kN·m, se dibuja del lado traccionado. El axial y el cortante, en kN, llevan signo: el axial es negativo en compresión."
+p = P({2: [("h", 32)]}, {(2, 0): 45}, inextensible=True)
+fig, ax = plt.subplots(2, 2, figsize=(estilo.ANCHO, 4.3))
+dibujar(ax[0, 0], p, "M", .013, "Momento $M$", [(1, 0, 12, 6), (1, 4, -14, -8), (2, 0, 14, 8), (2, 3, 0, -9), (2, 6, 14, 6), (3, 0, -14, 4), (3, 4, 14, -8)])
+dibujar(ax[0, 1], p, "def", 100, "Deformada")
+dibujar(ax[1, 0], p, "V", .011, "Cortante $V$", [(1, 2, -14, 0), (2, 0, -4, 8), (2, 6, -26, -2), (3, 2, -13, -8)], 1)
+dibujar(ax[1, 1], p, "N", .008, "Axial $N$", [(1, 2, 13, 0), (2, 3, 0, -8), (3, 2, 17, 0)], 1)
+plt.show()
+```
+
+## Diagramas y equilibrio de nudos {#sec-6-diagramas}
+
+Los esfuerzos dentro de una barra se obtienen como en el capítulo 5, en ejes **locales**. Primero se giran los movimientos, $\loc{\vet{u}}^e=\mat{T}\vet{u}^e$; después, $\loc{\vet{f}}^e=\loc{\mat{k}}\,\loc{\vet{u}}^e+\loc{\vet{f}}_0^e$. A $V$ y $M$ de la @eq-5-recuperar se añade
+$$
+N(\loc{x})=-\loc{f}_{x1}-\int_0^{\loc{x}}p\dd t .
+$$ {#eq-6-n}
+
+El dibujo se comprueba con cuatro controles que no necesitan el programa.
+
+1. **Nudo.** Las fuerzas de las barras sobre cada nudo, en ejes globales, equilibran la carga. En una esquina de dos barras, el momento da la vuelta. En la @fig-6-diagramas, B tiene 36 en las dos barras y C tiene 108, siempre por la cara exterior.
+2. **Piso.** Los cortantes de las columnas suman la fuerza lateral situada por encima: $-4.5+49.5=\qty{45}{\kN}$.
+3. **Tramo.** Entre la cuerda que une los momentos extremos y la curva hay $wL^2/8$ en el centro. En la viga, los extremos son $-36$ y $-108$, con media $-72$: el centro vale $144-72=\qty{72}{\kN\m}$.
+4. **Deformada.** Las esquinas conservan su ángulo. Donde $M=0$ la curvatura cambia de sentido.
+
+El momento máximo de la viga no está en el centro. El cortante se anula a $84/32=\qty{2.625}{\m}$ de B, donde $M=-36+84^2/64=\qty{74.3}{\kN\m}$. Es casi el de la carga vertical sola. El viento cambia poco el centro de la viga; lo que cambia es la esquina C, que pasa de $72$ a $\qty{108}{\kN\m}$, un 50 % más.
+
+::: {.error-frecuente titulo="Error frecuente: proyectar el momento"}
+Al pasar de la viga a la columna se proyectan las fuerzas, no los momentos. En una unión a $45^\circ$, el cortante y el axial de una barra se combinan para dar los de la otra; el momento pasa completo. Multiplicarlo por el coseno es un error clásico en los nudos inclinados.
+:::
+
+## De la viga flexible a la viga rígida {#sec-6-vigacolumna}
+
+En el capítulo 1 los edificios tenían vigas infinitamente rígidas, y la rigidez de un piso era la suma de $12EI/h^3$. ¿Cuánto se acerca a la realidad? El pórtico simple lo contesta con una sola variable, la relación $\rho=i_v/i_c$ entre las rigideces de viga y de columna.
+
+::: {#thm-6-vigacolumna}
+## Rigidez lateral de un pórtico simple
+
+Un pórtico inextensible de altura $h$, con dos columnas iguales de rigidez $EI_c$ empotradas en la base y una viga de relación $\rho=\dfrac{EI_v/L}{EI_c/h}$, tiene rigidez lateral
+$$
+k=\frac{12EI_c}{h^3}\cdot\frac{1+6\rho}{2+3\rho}.
+$$ {#eq-6-rigidezlateral}
+Crece siempre con $\rho$, desde $\dfrac{6EI_c}{h^3}$ con la viga infinitamente flexible hasta $\dfrac{24EI_c}{h^3}$ con la viga rígida. El punto de momento nulo de las columnas está a una altura
+$$
+y_0=h\,\frac{1+3\rho}{1+6\rho}.
+$$ {#eq-6-inflexion}
+:::
+
+::: {.proof}
+Se resuelve la @eq-6-k3 con letras. Con carga lateral, $\theta_B=\theta_C=\theta$. La segunda fila es $6i_cu/h+(4i_c+6i_v)\theta=0$, luego
+$$
+\theta=-\frac{3}{2+3\rho}\cdot\frac uh .
+$$
+La primera fila, $\frac{24i_c}{h^2}u+\frac{12i_c}h\theta=H$, queda
+$$
+H=\frac{12i_c}{h^2}\,u\left[2-\frac3{2+3\rho}\right]=\frac{12i_c}{h^2}\,u\,\frac{1+6\rho}{2+3\rho},
+$$
+y $i_c=EI_c/h$ da la @eq-6-rigidezlateral.
+
+*Límites.* Con $\rho=0$ la fracción vale $\frac12$. Cuando $\rho\to\infty$, tiende a $\frac63=2$. *Crecimiento:* su derivada es
+$$
+\frac{6(2+3\rho)-3(1+6\rho)}{(2+3\rho)^2}=\frac{9}{(2+3\rho)^2}>0 .
+$$
+
+*Inflexión.* El diagrama de la columna es recto y se anula a una altura $y_0=h\,m_{\text{base}}/(m_{\text{base}}+m_{\text{cabeza}})$. Con la @eq-6-columna,
+$$
+\frac{y_0}h=\frac{2\theta+6u/h}{6\theta+12u/h}=\frac{6-\frac6{2+3\rho}}{12-\frac{18}{2+3\rho}}=\frac{6+18\rho}{6+36\rho}=\frac{1+3\rho}{1+6\rho}. 
+$$
+:::
+
+*Caso conductor.* $\rho=4000/6000=\frac23$. La fracción vale $(1+4)/(2+2)=1.25$ y $k=4500(1.25)=\qty{5625}{\kN\per\m}$: con $H=45$, $u=\qty{8}{\mm}$. La inflexión está a $\frac35h=\qty{2.4}{\m}$, y $54/90=0.6$.
+
+**Los dos límites tienen dibujo.** Con la viga muy flexible, las columnas son dos voladizos que solo comparten el desplazamiento: $2\cdot3EI_c/h^3$. Con la viga rígida, las cabezas no giran y las columnas trabajan biempotradas: $2\cdot12EI_c/h^3$. Entre una y otra hay un factor **cuatro**, y todo él depende de una pieza que no recibe la fuerza lateral.
+
+```{python}
+#| label: fig-6-rigidez
+#| fig-pos: H
+#| fig-cap: "Rigidez lateral de un pórtico simple, relativa a la de viga rígida, según la relación viga-columna. El círculo es el caso conductor. Las bases articuladas se deducen en el @exr-6-articulado."
+r = np.logspace(-2, 2, 300); fig, a = plt.subplots(figsize=(estilo.ANCHO, 2.6))
+a.semilogx(r, (1 + 6*r)/(2 + 3*r)/2, label="bases empotradas")
+a.semilogx(r, r/(1 + 2*r)/2, label="bases articuladas")
+a.plot(2/3, .625, "o", ms=7, mfc="white", mec=estilo.AZUL, mew=1.6)
+for y, t in ((1, "viga rígida, bases empotradas"), (.25, "")):
+    a.axhline(y, color=estilo.GRIS, ls=":", lw=1); a.text(.0115, y + .02, t, fontsize=8.5, color=estilo.GRIS)
+a.set(xlabel=r"$\rho=(EI_v/L)/(EI_c/h)$", ylabel="$k\\,h^3/(24EI_c)$", xlim=(.01, 100), ylim=(0, 1.12)); a.legend(fontsize=9, loc=(.03, .55)); plt.show()
+```
+
+La @fig-6-rigidez tiene una lectura para el proyecto. Con $\rho$ entre $0.1$ y $3$, donde caen muchos pórticos corrientes, la curva es empinada: ni la hipótesis de viga rígida ni la de viga flexible valen. Hay que calcular el pórtico. Más allá de $\rho=5$, reforzar la viga apenas sirve, y conviene reforzar las columnas.
+
+## Interpretación física y límites de validez {#sec-6-limites}
+
+**Quién se lleva el momento.** En un nudo, cada barra toma momento en proporción a su rigidez al giro, $4EI/L$ o $3EI/L$. Reforzar una columna para «ayudarla» también le atrae momento. El caso extremo es la columna corta: su rigidez lateral crece con $1/h^3$ y puede llevarse casi todo el cortante de un piso (@exm-6-corta).
+
+**La deformación axial cuenta en edificios esbeltos.** La hipótesis inextensible es excelente en pórticos de pocos pisos. En los altos, las columnas de barlovento se alargan y las de sotavento se acortan: el edificio entero se flexiona como un voladizo, y ese desplazamiento crece con la **cuarta** potencia de la altura (@exm-6-esbelto).
+
+**Nudos de tamaño real.** El modelo une ejes que se cortan en un punto. Un nudo de concreto de $\qtyproduct{0.40 x 0.50}{\m}$ no se deforma como una barra: es casi rígido. Esto acorta la luz flexible y aumenta la rigidez. El capítulo 8 introduce los brazos rígidos.
+
+**Uniones reales.** Una unión atornillada de alma se parece más a una articulación; una soldada de alas, a un empotramiento. La mayoría está entre ambas. El @thm-6-vigacolumna sirve para acotar: se calculan los dos extremos.
+
+**Fuerza axial y flexión.** La teoría es de primer orden: la axial no altera la flexión. Con cargas verticales grandes y desplazamientos laterales apreciables aparece el efecto P-$\Delta$, estimado en el capítulo 1 y resuelto en el 13.
+
+\Needspace{17\baselineskip}
+
+| Hipótesis | Si falla | Cómo se advierte | Qué hacer |
+|:------------------|:-------------------|:------------------|:------------------|
+| Eje en el centroide | momentos ocultos | losa sobre la viga, cartelas | acoplar con la @eq-6-acople |
+| Barras inextensibles | deriva subestimada | altura mayor que 5 anchos | usar los seis movimientos |
+| Nudos puntuales | rigidez subestimada | columnas anchas, muros | brazos rígidos (cap. 8) |
+| Nudos rígidos | deriva subestimada | uniones de acero sencillas | resorte de giro (cap. 8) |
+| Bases empotradas | momentos mal repartidos | suelo blando, zapata pequeña | resortes en la base |
+| Primer orden | se omite el P-$\Delta$ | $P_vu/(Vh)$ mayor que 0.05 | segundo orden (cap. 13) |
+
+: Límites del modelo de pórtico plano {#tbl-6-limites tbl-colwidths="[23,25,26,26]"}
+
+Los valores de la tercera columna son órdenes de magnitud para decidir cuándo mirar con más cuidado. No son límites de una norma.
+
+## Procedimiento de cálculo {#sec-6-procedimiento}
+
+1. **Modelar.** Nudos en las uniones, los apoyos, los quiebres y los extremos. Asignar $EA$ y $EI$ a cada barra. *Control:* $g_h$ con la @eq-6-conteo.
+2. **Numerar** tres movimientos por nudo y un giro más por rótula.
+3. **Barra a barra:** $L$, $c$ y $s$ con las coordenadas; $\loc{\mat{k}}$, $\mat{T}$ y $\mat{k}=\mat{T}\T\loc{\mat{k}}\mat{T}$. *Control:* un movimiento rígido no produce fuerzas.
+4. **Cargas de tramo:** convertirlas a ejes locales con la @eq-6-componentes; hallar $\loc{\vet{f}}_0$ y girarla. *Control:* la suma en ejes globales es la carga total.
+5. **Ensamblar y resolver** $\mat{K}_{ll}\vet{u}_l=\vet{f}_l+\vet{f}_{\mathrm{eq},l}-\mat{K}_{lr}\vet{u}_r$.
+6. **Recuperar** en ejes locales $\loc{\vet{f}}^e=\loc{\mat{k}}\mat{T}\vet{u}^e+\loc{\vet{f}}_0^e$ y dibujar los diagramas.
+7. **Comprobar** nudos, pisos, tramos y equilibrio global.
+8. **A mano:** barras inextensibles, giros por equilibrio de nudos y un desplazamiento por mecanismo con la @eq-6-mecanismo. Es el mejor control de un programa.
+
+{{< include _06-ejemplos.qmd >}}
+
+{{< include _06-cierre.qmd >}}

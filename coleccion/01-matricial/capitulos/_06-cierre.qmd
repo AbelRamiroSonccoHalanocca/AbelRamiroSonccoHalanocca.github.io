@@ -1,0 +1,195 @@
+## Implementación en Python {#sec-6-python}
+
+El módulo `portico.py` reutiliza la matriz y las fuerzas equivalentes de `viga.py` y añade la parte axial, la rotación y las cargas en ejes globales.
+
+```python
+{{< include ../codigo/portico.py >}}
+```
+
+La función `rigidez_local` coloca los dos bloques de la demostración del @thm-6-local. `a_locales` aplica la @eq-6-componentes. Con `inextensible=True` se anula $EA$ y se imponen las condiciones $\mat{B}_a\vet{u}=\vet{0}$ con multiplicadores, que son precisamente las fuerzas axiales del @thm-6-axial (c).
+
+**Comparación con el cálculo a mano.** El caso conductor, con y sin deformación axial:
+
+```{python}
+#| echo: true
+import numpy as np
+from portico import Portico
+
+xy = [(0, 0), (0, 4), (6, 4), (6, 0)]
+barras = [(1, 2), (2, 3), (4, 3)]
+apoyos = {(a, d): 0 for a in (1, 4) for d in range(3)}
+datos = dict(cargas={2: [("h", 32)]}, nodales={(2, 0): 45})
+for rigida in (True, False):
+    p = Portico(xy, barras, 1.2e6, 24e3, apoyos, inextensible=rigida, **datos)
+    print("inextensible" if rigida else "completo", " u (mm, mrad) en B:", np.round(1e3*p.u[3:6], 3) + 0.0)
+    print("  momentos nodales de AB, BC, DC:",
+          [np.round(p.extremos(e)[[2, 5]], 1).tolist() for e in (1, 2, 3)])
+```
+
+**El límite inextensible, a prueba.** El @thm-6-axial (b) afirma que el error es proporcional a $1/\eta$. Se multiplica $EA$ por 10 varias veces:
+
+```{python}
+#| echo: true
+exacto = Portico(xy, barras, 1.2e6, 24e3, apoyos, inextensible=True, **datos)
+for eta in (1, 10, 100, 1000):
+    p = Portico(xy, barras, eta*1.2e6, 24e3, apoyos, **datos)
+    print(f"eta = {eta:5d}   error máximo = {1e3*abs(p.u - exacto.u).max():.5f} mm")
+```
+
+**Comprobación simbólica.** `sympy` verifica la @eq-6-kexplicita y resuelve el pórtico simple con letras:
+
+```{python}
+#| echo: true
+import sympy as sp
+a, b, g, i, c, s = sp.symbols("a b g i c s")
+kl = sp.Matrix([[a, 0, 0, -a, 0, 0], [0, b, g, 0, -b, g], [0, g, 4*i, 0, -g, 2*i],
+                [-a, 0, 0, a, 0, 0], [0, -b, -g, 0, b, -g], [0, g, 2*i, 0, -g, 4*i]])
+R = sp.Matrix([[c, s, 0], [-s, c, 0], [0, 0, 1]])
+T = sp.diag(R, R)
+k = (T.T*kl*T).applyfunc(sp.expand)
+print("k13, k16, k34 =", k[0, 2], k[0, 5], k[2, 3], "  simétrica:", k == k.T)
+
+ic, h, rho, H = sp.symbols("i_c h rho H", positive=True)
+u, t = sp.symbols("u theta", real=True)
+sol = sp.solve([24*ic/h**2*u + 12*ic/h*t - H, 6*ic/h*u + (4 + 6*rho)*ic*t], [u, t])
+kl = sp.factor(H/sol[u])
+print("rigidez lateral:", kl, "  límites:", sp.limit(kl, rho, 0), "y", sp.limit(kl, rho, sp.oo))
+```
+
+\Needspace{34\baselineskip}
+
+## Errores frecuentes y cómo detectarlos {#sec-6-errores}
+
+| Error | Síntoma | Control |
+|:---------------------------|:-------------------------|:-------------------------|
+| Usar $\mat{T}$ donde va $\mat{T}\T$ | fuerzas en un movimiento rígido | girar la barra $10^{-3}$ rad |
+| Rotar el giro o el momento | $\mat{k}$ no simétrica | $\theta$ no cambia de ejes |
+| Carga por metro horizontal aplicada por metro de barra | carga total distinta | sumar las fuerzas verticales |
+| Leer $N$ y $V$ en ejes globales | axial y cortante intercambiados | en una columna, $N$ es vertical |
+| Olvidar $\vet{f}_0$ en la barra cargada | el nudo no cierra | equilibrio de cada nudo |
+| Hipótesis inextensible en un edificio alto | deriva baja | estimación del @exm-6-esbelto |
+| Vigas rígidas por costumbre | deriva a la mitad | calcular $\rho$ |
+| Columna calculada solo con axial | falta $M$ en la columna exterior | el momento da la vuelta a la esquina |
+| Omitir el empuje en la base | cimentación sin fuerza horizontal | suma horizontal de reacciones |
+| Rótula en todas las barras de un nudo | giro del nudo sin rigidez, matriz singular | liberar una barra menos de las que llegan |
+
+: Errores, síntomas y controles {#tbl-6-errores tbl-colwidths="[36,32,32]"}
+
+::: {.error-frecuente titulo="Un equilibrio global perfecto no basta"}
+Las reacciones suman las cargas siempre que las matrices de barra sean correctas, aunque $EI$, las alturas o los apoyos estén mal introducidos. El equilibrio global no ve los datos equivocados. Un cálculo manual independiente, aunque sea grueso, sí: la rigidez de piso, el reparto por pórticos y la estimación de la deriva.
+:::
+
+\clearpage
+
+## Resumen y formulario {#sec-6-resumen}
+
+**En seis ideas.** (1) Una barra de pórtico es una barra más una viga; en sus ejes, las dos no se mezclan. (2) Girar los ejes mezcla $u$ y $v$, nunca $\theta$. (3) Los nudos rígidos hacen estable cualquier pórtico bien apoyado. (4) Con barras inextensibles quedan los giros y un desplazamiento por mecanismo; las axiales salen por equilibrio. (5) La rigidez lateral depende tanto de la viga como de la columna. (6) Todo diagrama se comprueba por nudos, pisos y tramos.
+
+```{=latex}
+\begin{tcolorbox}[cajabase,colback=white,colframe=azulosc,boxrule=.8pt,title={\sffamily\bfseries\small Formulario del capítulo},colbacktitle=azulosc,coltitle=white]
+\formula{Coeficientes}{a=\tfrac{EA}L,\quad b=\tfrac{12EI}{L^3},\quad g=\tfrac{6EI}{L^2},\quad i=\tfrac{EI}L}
+\formula{Barra en ejes globales}{\mat{k}=\mat{T}\T\loc{\mat{k}}\mat{T},\quad\vet{f}_0=\mat{T}\T\loc{\vet{f}}_0}
+\formula{Términos de rigidez}{D_{xx}=ac^2+bs^2,\ \ D_{yy}=as^2+bc^2,\ \ D_{xy}=(a-b)cs}
+\formula{Carga vertical en barra inclinada}{q=-w_hc^2,\quad p=-w_hcs,\quad m_{01}=w_hL_h^2/12}
+\formula{Conteo}{g_h-g_m=3n_e+r-3n_n-n_r}
+\formula{Momentos en los extremos}{m_1=i\,(4\theta_1+2\theta_2-6\psi)+m_{01}}
+\formula{Extremo 1 articulado}{m_2=3i\,(\theta_2-\psi)+m_{02}-m_{01}/2}
+\formula{Ecuación del mecanismo}{-\textstyle\sum(m_1+m_2)\,\delta\psi=\delta W}
+\formula{Ecuación de piso}{\textstyle\sum(m_1+m_2)/h=V_{\text{piso}}}
+\formula{Pórtico simple, bases empotradas}{k=\tfrac{12EI_c}{h^3}\cdot\tfrac{1+6\rho}{2+3\rho},\quad\rho=\tfrac{EI_v/L}{EI_c/h}}
+\formula{Pórtico simple, bases articuladas}{k=\tfrac{12EI_c}{h^3}\cdot\tfrac{\rho}{1+2\rho}}
+\formula{Altura de la inflexión}{y_0=h\,\tfrac{1+3\rho}{1+6\rho}}
+\formula{Efecto axial en la altura}{(EI)_{eq}=EA\,B^2/2\ \text{ (dos columnas)}}
+\end{tcolorbox}
+```
+
+**Conexión con lo que sigue.** El capítulo 7 saca la barra del plano. Aparecen la torsión, la flexión en dos direcciones y un problema nuevo: con el eje de la barra ya no basta para saber cómo está orientada su sección.
+
+\clearpage
+
+## Ejercicios propuestos {#sec-6-ejercicios}
+
+Las respuestas, y la solución completa de los impares, están en el @sec-soluciones.
+
+### Conceptuales y de cálculo directo {.unnumbered}
+
+::: {#exr-6-columna}
+Escriba la matriz global de una columna vertical recorrida de abajo arriba. Con ella y con los desplazamientos de la @eq-6-ladeo, halle las fuerzas en los dos extremos de la columna AB del caso conductor bajo $H$.
+:::
+
+::: {#exr-6-cargas}
+En el caso conductor, $w$ baja a $\qty{16}{\kN\per\m}$ y $H$ sube a $\qty{90}{\kN}$. Halle los movimientos, los momentos en los extremos de las columnas y sus cortantes.
+:::
+
+::: {#exr-6-fuerzas}
+El nudo 1 de la barra del @exm-6-barra no se mueve. El nudo 2 se desplaza $(1.0,-0.5)$ mm y gira $\num{1.0e-3}$ rad. Halle las fuerzas en ejes locales y en ejes globales del nudo 2. Compruebe el equilibrio.
+:::
+
+::: {#exr-6-conteo}
+Halle $g_h$ en (a) el caso conductor con una rótula en el centro de la viga; (b) el mismo, con las bases además articuladas; (c) el pórtico del @exm-6-integrador; (d) ese pórtico con las tres bases articuladas.
+:::
+
+::: {#exr-6-techo}
+Una viga inclinada $30^\circ$, biempotrada, tiene $\qty{6}{\m}$ de proyección horizontal. Pesa $\qty{3}{\kN}$ por metro de barra y soporta $\qty{5}{\kN}$ de nieve por metro horizontal. Halle los momentos de empotramiento por los dos caminos del @thm-6-proyeccion y las fuerzas axiales en los extremos.
+:::
+
+::: {#exr-6-combinado}
+En el pórtico del @exm-6-bases actúan a la vez $w$ y $H$. Halle los momentos en las esquinas, las reacciones y el máximo momento positivo de la viga.
+:::
+
+### De demostración {.unnumbered}
+
+::: {#exr-6-articulado}
+Demuestre que la rigidez lateral de un pórtico simple con bases articuladas es $k=\dfrac{12EI_c}{h^3}\cdot\dfrac{\rho}{1+2\rho}$. Interprete los límites $\rho\to0$ y $\rho\to\infty$, y halle el cociente con la rigidez de bases empotradas.
+:::
+
+::: {#exr-6-excentrica}
+La línea del modelo pasa a una distancia $e$ por debajo del centroide de la barra, en los dos extremos. Demuestre que la matriz referida a esa línea es $\mat{E}\T\loc{\mat{k}}\mat{E}$ y halle $\mat{E}$. ¿Cuánto vale el término de giro del extremo 1? ¿Qué término nuevo acopla la axial con el giro?
+:::
+
+::: {#exr-6-piso}
+Deduzca la @eq-6-piso cortando el piso por las cabezas y los pies de las columnas, sin trabajos virtuales. Amplíela a columnas de alturas distintas y a una columna con carga horizontal uniforme $q$. Compruébela en el segundo piso del @exm-6-integrador, caso S.
+:::
+
+::: {#exr-6-calor}
+Todas las barras de un pórtico se calientan por igual. Demuestre que, si los apoyos no impiden la dilatación, no hay esfuerzos. Deduzca que, en un pórtico de bases empotradas, el efecto equivale a acercar las bases, y aplíquelo al caso conductor con $\qty{30}{\degreeCelsius}$.
+:::
+
+### De aplicación profesional {.unnumbered}
+
+::: {#exr-6-arriostre}
+Al caso conductor se le añade una diagonal articulada de A a C, de acero, con $EA=\qty{100000}{\kN}$. Actúa solo $H=\qty{45}{\kN}$. Con barras inextensibles, salvo la diagonal, halle el desplazamiento, la fuerza de la diagonal y el momento en las bases. Compare con el programa.
+:::
+
+::: {#exr-6-asiento}
+La base D del caso conductor desciende $\qty{10}{\mm}$, sin cargas. Halle el desplazamiento lateral, los giros y los momentos.
+:::
+
+::: {#exr-6-baseintegrador}
+Las zapatas del @exm-6-integrador son pequeñas y se decide calcular también el pórtico con bases articuladas. Con `edificios.py`, compare los desplazamientos del caso S y los momentos de la combinación G + S en las columnas y vigas del primer piso. ¿Qué elementos quedarían del lado inseguro con el modelo empotrado?
+:::
+
+::: {#exr-6-tirante}
+En la nave del @exm-6-aguas, con $EA=\qty{1.2e6}{\kN}$ en las barras, se coloca un tirante entre los aleros, con $EA=\qty{100000}{\kN}$. Con `portico.py`, halle su fuerza, el descenso de la cumbrera, el empuje en la base y los momentos. Compare también con una viga horizontal de $\qty{12}{\m}$ y la misma $EI$ que los faldones.
+:::
+
+## Preguntas para sustentación oral {#sec-6-preguntas}
+
+1. ¿Por qué la matriz de una barra de pórtico tiene rango tres y no cuatro?
+2. ¿Qué condición geométrica desacopla la axial de la flexión? Dé un caso real en que no se cumpla.
+3. ¿Por qué el momento no se proyecta al cambiar de ejes?
+4. Explique por qué una armadura puede tener mecanismos internos y un pórtico sin rótulas, no.
+5. Despreciar la deformación axial, ¿significa despreciar la fuerza axial?
+6. ¿Qué ocurre con la deriva si se duplica la inercia de las vigas? ¿Y la de las columnas?
+7. ¿Por qué una columna corta atrae más cortante que una larga?
+8. ¿Cómo reconocería en un diagrama de momentos que un nudo no está en equilibrio?
+9. ¿Por qué el desplazamiento por deformación axial crece más rápido con la altura que el de flexión?
+10. ¿En qué secciones de un pórtico de concreto hace falta acero inferior en los apoyos, y qué carga lo exige?
+
+## Lecturas recomendadas {#sec-6-lecturas}
+
+- @mcguire2000: elemento de pórtico, rotación y cargas en barras inclinadas.
+- @kassimali2022: organización del cálculo de pórticos planos por el método de rigidez.
+- @weaver1990: cargas en los tramos, rótulas y programación de estructuras de barras.
+- @ghali2017: pórticos con y sin desplazamiento lateral; simplificación por barras inextensibles.
+- @livesley1975: transformaciones y estructura de las ecuaciones de equilibrio.

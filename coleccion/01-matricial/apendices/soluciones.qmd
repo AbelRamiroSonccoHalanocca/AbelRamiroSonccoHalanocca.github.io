@@ -459,3 +459,117 @@ $$
 : Voladizo de sección variable con elementos prismáticos {#tbl-5-cartela}
 
 El error se divide entre cuatro al duplicar los elementos: es de segundo orden. Resulta por **exceso**, sin contradecir el @thm-2-ritz. Aquí no se aproxima la deformada, que es exacta para cada viga escalonada, sino la propia viga.
+
+## Capítulo 6 {.unnumbered}
+
+**@exr-6-columna.** Con $c=0$ y $s=1$, la @eq-6-kexplicita queda
+$$
+\mat{k}=\begin{bmatrix}
+b&0&-g&-b&0&-g\\0&a&0&0&-a&0\\-g&0&4i&g&0&2i\\
+-b&0&g&b&0&g\\0&-a&0&0&a&0\\-g&0&2i&g&0&4i\end{bmatrix}.
+$$
+En la columna AB, $b=\qty{4500}{\kN\per\m}$, $g=6(24\,000)/16=\qty{9000}{\kN}$ e $i=\qty{6000}{\kN\m}$. El único extremo que se mueve es B, con $u=\qty{0.008}{\m}$ y $\theta=\num{-0.0015}$ rad. Se usan las columnas 4 y 6:
+$$
+\begin{aligned}
+f_{xA}&=-4500(0.008)-9000(-0.0015)=\qty{-22.5}{\kN},\\
+m_A&=9000(0.008)+12\,000(-0.0015)=72-18=\qty{54}{\kN\m},\\
+f_{xB}&=36-13.5=\qty{22.5}{\kN},\\
+m_B&=72+24\,000(-0.0015)=\qty{36}{\kN\m}.
+\end{aligned}
+$$
+La base empuja la columna hacia la izquierda, contra $H$. *Equilibrio de momentos respecto de A:* $54+36-22.5(4)=0$. Las fuerzas verticales resultan nulas porque con barras inextensibles la axial no se obtiene de los desplazamientos: por equilibrio vale $\qty{12}{\kN}$ de tracción.
+
+**@exr-6-cargas.** $u=\qty{16}{\mm}$, $\theta_B=\num{-4.5e-3}$ y $\theta_C=\num{-1.5e-3}$ rad. Momentos nodales de base y cabeza: $90$ y $\qty{36}{\kN\m}$ en AB; $126$ y $\qty{108}{\kN\m}$ en DC. Cortantes: $31.5$ y $\qty{58.5}{\kN}$, que suman 90.
+
+**@exr-6-fuerzas.** *Movimientos locales* (@sec-6-rotacion): $\loc{u}_2=\qty{0.2}{\mm}$, $\loc{v}_2=\qty{-1.1}{\mm}$ y $\theta_2=\num{e-3}$ rad. Con $a=240\,000$, $b=2304$, $g=5760$ e $i=4800$:
+$$
+\begin{aligned}
+N&=240\,000(0.2\times10^{-3})=\qty{48.0}{\kN},\\
+\loc{f}_{y1}&=-b\loc{v}_2+g\theta_2=2.534+5.760=\qty{8.294}{\kN}=-\loc{f}_{y2},\\
+m_1&=-g\loc{v}_2+2i\theta_2=6.336+9.600=\qty{15.94}{\kN\m},\\
+m_2&=-g\loc{v}_2+4i\theta_2=6.336+19.200=\qty{25.54}{\kN\m}.
+\end{aligned}
+$$
+*Ejes globales,* con $\vet{f}=\mat{T}\T\loc{\vet{f}}$:
+$$
+f_{x2}=0.6(48)-0.8(-8.294)=\qty{35.4}{\kN},\qquad f_{y2}=0.8(48)+0.6(-8.294)=\qty{33.4}{\kN},
+$$
+y el momento no cambia. *Equilibrio:* $m_1+m_2=41.47=8.294(5)$. *Con las fuerzas globales,* el momento respecto del nudo 1 es $3(33.42)-4(35.44)+15.94+25.54=0.0$.
+
+**@exr-6-conteo.** (a) 2. (b) 0: pórtico triarticulado. (c) 18. (d) 15.
+
+**@exr-6-techo.** $c=0.8660$, $s=0.5$ y $L=6/0.8660=\qty{6.928}{\m}$. *Por proyección:* el peso propio equivale a $3/0.8660=\qty{3.464}{\kN}$ por metro horizontal. En total, $w_h=\qty{8.464}{\kN\per\m}$ y
+$$
+m_{01}=\frac{8.464(36)}{12}=\qty{25.4}{\kN\m}.
+$$
+*Por componentes:* $q=-8.464(0.75)=\qty{-6.348}{\kN\per\m}$ y $6.348(6.928)^2/12=\qty{25.4}{\kN\m}$. *Axiales:* $p=-8.464(0.8660)(0.5)=\qty{-3.665}{\kN\per\m}$. Con los extremos fijos, cada uno toma la mitad: $3.665(6.928)/2=\qty{12.7}{\kN}$. El extremo inferior queda comprimido y el superior, traccionado.
+
+*Control:* la fuerza vertical en un extremo es $\frac{qL}2c+\frac{pL}2s=21.99(0.866)+12.70(0.5)=\qty{25.4}{\kN}$, la mitad de $8.464(6)=50.8$.
+
+**@exr-6-combinado.** Se suman los dos casos de la @tbl-6-bases, con signo. Momentos nodales de la columna en B: $-66.46+90=\qty{23.5}{\kN\m}$; en C, $66.46+90=\qty{156.5}{\kN\m}$. Reacciones en A: $5.9$ kN hacia la izquierda y $96-30=\qty{66}{\kN}$ hacia arriba; en D, $39.1$ kN hacia la izquierda y $\qty{126}{\kN}$ hacia arriba. En la viga, la esquina B queda traccionada por dentro, $M_B=+23.5$, y $V=0$ a $66/32=\qty{2.06}{\m}$: $M_{\max}=23.5+66^2/64=\qty{91.6}{\kN\m}$.
+
+**@exr-6-articulado.** Con la base articulada, el momento en la cabeza es $m=3i_c(\theta-\psi)$, con $\psi=-u/h$ (@exm-6-bases). Los dos giros son iguales y la viga entrega $6i_v\theta$ en cada extremo. *Nudo:*
+$$
+3i_c\Big(\theta+\frac uh\Big)+6\rho\,i_c\,\theta=0\quad\Rightarrow\quad\theta=-\frac{1}{1+2\rho}\cdot\frac uh .
+$$
+*Piso:* las bases no aportan momento y
+$$
+H=\frac2h\,3i_c\Big(\theta+\frac uh\Big)=\frac{6i_c}{h^2}\,u\left[1-\frac1{1+2\rho}\right]=\frac{12i_c}{h^2}\cdot\frac{\rho}{1+2\rho}\,u .
+$$
+*Límites.* Con $\rho\to0$, $k\to0$: sin viga que las sujete, las columnas articuladas en la base son un **mecanismo**. Con $\rho\to\infty$, $k\to6EI_c/h^3$: dos voladizos invertidos, empotrados en la viga. *Cociente:*
+$$
+\frac{k_{emp}}{k_{art}}=\frac{(1+6\rho)(1+2\rho)}{\rho\,(2+3\rho)}.
+$$
+Con $\rho=\frac23$ vale $5\left(\frac73\right)\big/\left(\frac83\right)=4.375$, y $35/8=4.375$. Cuando $\rho\to\infty$ tiende a $4$. Además, $\dfrac{1+8\rho+12\rho^2}{2\rho+3\rho^2}-4=\dfrac{1}{2\rho+3\rho^2}>0$: empotrar las bases multiplica la rigidez lateral **siempre por más de cuatro**.
+
+**@exr-6-excentrica.** El centroide está $e$ por encima de la línea: $\loc{u}_c=\loc{u}-e\,\theta$, $\loc{v}_c=\loc{v}$. Entonces $\mat{E}$ tiene en cada nudo el bloque $\begin{bmatrix}1&0&-e\\0&1&0\\0&0&1\end{bmatrix}$. La energía, $\frac12\loc{\vet{u}}_c\T\loc{\mat{k}}\loc{\vet{u}}_c$, da $\mat{E}\T\loc{\mat{k}}\mat{E}$. El término de giro es $4i+ae^2$, y el acoplamiento entre $\loc{u}_1$ y $\theta_1$, $-ae$.
+
+**@exr-6-piso.** *Equilibrio.* Cada columna, separada, está en equilibrio. Sus cortantes de cabeza y pie, sin carga intermedia, son iguales y opuestos y forman un par que equilibra los momentos: $V_eh_e=(m_1+m_2)_e$. Un corte horizontal deja por encima una parte del edificio cuyas únicas fuerzas horizontales son las cargas y los cortantes de las columnas. Por tanto, $\sum V_e=V_{\text{piso}}$ y
+$$
+\sum_e\frac{(m_1+m_2)_e}{h_e}=V_{\text{piso}} .
+$$
+Con alturas distintas, cada columna se divide por **la suya**, siempre que todas tengan la cabeza al mismo desplazamiento.
+
+*Columna con carga $q$ hacia la derecha.* Los momentos respecto del pie dan un cortante en la cabeza $V_{\text{cab}}=(m_1+m_2)/h-qh/2$, donde $V_{\text{cab}}$ es la fuerza que la planta superior ejerce sobre la columna. Al sumar,
+$$
+\sum_e\frac{(m_1+m_2)_e}{h_e}=V_{\text{cargas de arriba}}+\sum_e\frac{q_eh_e}2 .
+$$
+La mitad de la carga de tramo se comporta como si actuara en la cabeza. Es lo que da la @eq-6-mecanismo: la barra recta que se ladea desplaza la carga, en promedio, la mitad que la cabeza.
+
+*Comprobación.* En el segundo piso del @exm-6-integrador, los momentos de pie y cabeza son $37.9+56.2$, $97.1+103.0$ y $55.9+70.0$. Suman $\qty{420}{\kN\m}$, y $420/3=\qty{140}{\kN}=60+80$.
+
+**@exr-6-calor.** El campo $\vet{u}=\alpha\Delta T\,\vet{x}$, sin giros, alarga cada barra exactamente $\alpha\Delta T L$ y no curva ninguna. Si los apoyos lo permiten, es la solución y no hay esfuerzos. Con bases fijas, hay que devolver cada base a su lugar: equivale a un desplazamiento impuesto $-\alpha\Delta T\,\vet{x}$ en los apoyos. En el caso conductor las bases se acercan $\qty{2.16}{\mm}$. Los momentos son los del @exm-6-dilatacion, $-6.08$ en la base y $\qty{-2.43}{\kN\m}$ en la cabeza: las columnas crecen por igual y no añaden nada.
+
+**@exr-6-arriostre.** *Rigideces en paralelo.* El pórtico aporta $k_p=\qty{5.625}{\kN\per\mm}$ (@sec-6-vigacolumna). La diagonal mide $\sqrt{36+16}=\qty{7.211}{\m}$ y tiene $c=0.8321$:
+$$
+k_d=\frac{100\,000}{7211}(0.6923)=\qty{9.60}{\kN\per\mm}.
+$$
+*Desplazamiento:* $u=45/(5.625+9.600)=\qty{2.96}{\mm}$, frente a 8.0. *Diagonal:* toma $9.60(2.956)=\qty{28.4}{\kN}$ en horizontal y su fuerza es $28.4/0.8321=\qty{34.1}{\kN}$ de tracción. *Bases:* los momentos disminuyen en la misma proporción que $u$: $54(2.956/8)=\qty{19.9}{\kN\m}$.
+
+*Programa,* con $EA$ real en todas las barras: $u=3.15$ en B y $\qty{2.96}{\mm}$ en C; diagonal, $\qty{33.6}{\kN}$; bases, $21.0$ y $\qty{20.0}{\kN\m}$. B se mueve más que C porque la viga, que ahora lleva $\qty{36}{\kN}$, se acorta $\qty{0.18}{\mm}$. En un pórtico arriostrado la hipótesis inextensible es menos exacta, porque los desplazamientos de flexión con los que se compara son menores.
+
+*Interpretación.* La diagonal reduce los momentos a algo más de un tercio, pero introduce fuerzas verticales de $28.4(4/6)=\qty{18.9}{\kN}$ en las columnas y en la cimentación, que antes no existían.
+
+**@exr-6-asiento.** $u=\qty{2.67}{\mm}$ hacia la derecha, $\theta_B=\theta_C=\num{-1.333e-3}$ rad. Los momentos nodales de las columnas son $\qty{+8}{\kN\m}$ en las bases y $\qty{-8}{\kN\m}$ en las cabezas; los de la viga, $+8$ en ambos extremos. Las columnas no tienen cortante. Las reacciones verticales son $\pm8(2)/6=\qty{2.67}{\kN}$.
+
+**@exr-6-baseintegrador.** Se ejecuta `marco(..., bases="articuladas")` con los datos del ejemplo.
+
+| Resultado | Empotradas | Articuladas |
+|:----------------------------------------------|:------:|:------:|
+| Desplazamiento del piso 1, caso S (mm) | 6.3 | 23.9 |
+| Desplazamiento superior, caso S (mm) | 14.8 | 34.2 |
+| Deriva / altura del piso 1 | 1/557 | 1/146 |
+| Columna B, cabeza del piso 1, G + S (kN·m) | 123.4 | 257.8 |
+| Viga AB, piso 1, en B, G + S (kN·m) | −178.2 | −241.8 |
+| Viga BC, piso 1, en C, G + S (kN·m) | −165.6 | −266.4 |
+
+: Pórtico de tres pisos con dos modelos de base {#tbl-6-basesolucion tbl-colwidths="[56,22,22]"}
+
+*Control.* En el caso S, los momentos de cabeza del primer piso son $182.7$, $244.8$ y $\qty{202.5}{\kN\m}$: suman $\qty{630}{\kN\m}=180(3.5)$. Es la misma suma que con bases empotradas, pero ahora la aportan solo las cabezas.
+
+*Qué queda inseguro.* Con el modelo empotrado se subestiman las cabezas de las columnas del primer piso, que reciben hasta el doble, y las vigas de ese piso, hasta un 61 % más. Además, la deriva se concentra abajo: el primer piso aporta el 70 % del desplazamiento superior y se comporta como un **piso blando**.
+
+*Decisión.* Ninguno de los dos modelos es la verdad. Se diseña el pie de las columnas y la zapata con el modelo empotrado, y las cabezas, las vigas del primer piso y la deriva con el articulado, o se justifica un resorte de giro con datos del suelo. Las vigas de cimentación acercan el comportamiento al primer modelo.
+
+**@exr-6-tirante.** Tirante: $\qty{37.5}{\kN}$ de tracción. La cumbrera baja $\qty{6.5}{\mm}$ en lugar de $12.2$ (valor con deformación axial). El empuje en la base pasa de $32.4$ a $\qty{18.9}{\kN}$; el momento en la base, de $57.5$ a $31.9$; en el alero, de $72.2$ a $\qty{43.6}{\kN\m}$. En la cumbrera el momento cambia de signo, de $+26.8$ a $\qty{-4.7}{\kN\m}$, y el máximo del faldón es $\qty{22.9}{\kN\m}$. Con la viga horizontal, $24\,000\theta+6500\theta=-120$ y la esquina recibe $\qty{94.4}{\kN\m}$; el centro, $\qty{85.6}{\kN\m}$.
+
