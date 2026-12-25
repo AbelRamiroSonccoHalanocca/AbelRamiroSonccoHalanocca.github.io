@@ -4,13 +4,13 @@ Se dan las respuestas de todos los ejercicios y la solución completa de los imp
 
 ## Capítulo 1 {.unnumbered}
 
-**@exr-mixto.** Los dos resortes en paralelo suman $60+40=\qty{100}{\kN\per\mm}$. Toda la carga pasa por ellos, luego $u_2=90/100=\qty{0.90}{\mm}$. El tercer resorte lleva $\qty{90}{\kN}$ y se alarga $90/150=\qty{0.60}{\mm}$, así que $u_3=\qty{1.50}{\mm}$. Las fuerzas son $60(0.90)=54$, $40(0.90)=36$ y $\qty{90}{\kN}$. *Comprobación:* $54+36=90$, y la rigidez conjunta, $(1/100+1/150)^{-1}=\qty{60}{\kN\per\mm}$, da $90/60=\qty{1.50}{\mm}$.
+**@exr-mixto.** Los dos resortes en paralelo suman $60+40=\qty{100}{\kN\per\mm}$. En el nudo 2 no hay carga, así que los $\qty{90}{\kN}$ del nudo 3 pasan enteros por el tercer resorte y después por los otros dos. Luego $u_2=90/100=\qty{0.90}{\mm}$. El tercer resorte lleva $\qty{90}{\kN}$ y se alarga $90/150=\qty{0.60}{\mm}$, así que $u_3=\qty{1.50}{\mm}$. Las fuerzas son $60(0.90)=54$, $40(0.90)=36$ y $\qty{90}{\kN}$. *Comprobación:* $54+36=90$, y la rigidez conjunta, $(1/100+1/150)^{-1}=\qty{60}{\kN\per\mm}$, da $90/60=\qty{1.50}{\mm}$.
 
 **@exr-ensamble.** En kN/mm,
 $$
 \mat{K}=\begin{bmatrix}10&-10&0&0\\-10&60&-20&-30\\0&-20&60&-40\\0&-30&-40&70\end{bmatrix}.
 $$
-$u_2=1.200$, $u_3=1.385$ y $u_4=\qty{1.477}{\mm}$.
+Todas las filas suman cero. El elemento 1–2 es el único que llega al apoyo y lleva los $\qty{12}{\kN}$, de modo que $u_2=12/10=\qty{1.200}{\mm}$. Con ese valor, las filas 3 y 4 dan $60u_3-40u_4=24$ y $-40u_3+70u_4=48$, y resulta $u_3=1.385$ y $u_4=\qty{1.477}{\mm}$.
 
 **@exr-posicion.** Las rigideces de los tramos son $EA/a$ y $EA/b$, en paralelo. El desplazamiento es
 $$
@@ -18,15 +18,15 @@ u=\frac{P}{EA/a+EA/b}=\frac{P\,ab}{EA\,(a+b)}=\frac{P\,ab}{EA\,L}.
 $$
 El tramo izquierdo toma $(EA/a)u=Pb/L$ en tracción y el derecho $(EA/b)u=Pa/L$ en compresión. Las reacciones son $-Pb/L$ y $-Pa/L$, y su suma con $P$ es cero. Como $a+b=L$, el producto es $ab=L^2/4-(a-L/2)^2$, máximo en $a=L/2$. Entonces $u_{\max}=PL/(4EA)$. La carga se reparte como las reacciones de una viga simplemente apoyada: el extremo más cercano toma más.
 
-**@exr-porticotres.** $k_{col}=\qty{11.45}{\kN\per\mm}$ y $u=\qty{3.49}{\mm}$. La diagonal debe aportar otros $\qty{34.35}{\kN\per\mm}$: $A=\qty{1443}{\mm\squared}$.
+**@exr-porticotres.** $I=0.35^4/12=\qty{1.2505e-3}{\m\tothe{4}}$ y $k_{col}=12EI/h^3=\qty{11.45}{\kN\per\mm}$. Las tres columnas suman $\qty{34.35}{\kN\per\mm}$ y $u=120/34.35=\qty{3.49}{\mm}$. Para reducirlo a la mitad hay que duplicar la rigidez: la diagonal debe aportar otros $\qty{34.35}{\kN\per\mm}$. Con $L_d=\sqrt{4^2+3.2^2}=\qty{5.122}{\m}$ y $\cos^2\alpha=16/26.24=0.6098$, $A=34.35(5122)/[200(0.6098)]=\qty{1443}{\mm\squared}$.
 
-**@exr-redapoyo.** Con $u_1=0$ y $u_4=\qty{0.4}{\mm}$, la carga equivalente $-\mat{K}_{lr}\vet{u}_r$ vale $50(0.4)=\qty{20}{\kN}$ en el nudo 2 y $250(0.4)=\qty{100}{\kN}$ en el nudo 3. Con el determinante del @exm-red,
+**@exr-redapoyo.** No hay cargas en los nudos libres, y todo el movimiento procede del apoyo. Con $u_1=0$ y $u_4=\qty{0.4}{\mm}$, la carga equivalente $-\mat{K}_{lr}\vet{u}_r$ vale $50(0.4)=\qty{20}{\kN}$ en el nudo 2 y $250(0.4)=\qty{100}{\kN}$ en el nudo 3. Con el determinante del @exm-red,
 $$
 u_2=\frac{20(500)+100(100)}{165\,000}=\qty{0.1212}{\mm},\qquad u_3=\frac{350(100)+100(20)}{165\,000}=\qty{0.2242}{\mm}.
 $$
-Las fuerzas son $s_1=200(0.1212)=24.24$, $s_2=100(0.1030)=10.30$, $s_3=150(0.2242)=33.64$, $s_4=250(0.4-0.2242)=43.94$ y $s_5=50(0.4-0.1212)=\qty{13.94}{\kN}$. Las reacciones son $r_1=-(s_1+s_3)=\qty{-57.88}{\kN}$ y $r_4=s_4+s_5=\qty{57.88}{\kN}$. *Comprobación:* en el nudo 2, $s_1-s_2-s_5=0$; en el nudo 3, $s_2+s_3-s_4=0$.
+Las fuerzas, calculadas con los desplazamientos sin redondear, son $s_1=200(0.1212)=24.24$, $s_2=100(0.1030)=10.30$, $s_3=150(0.2242)=33.64$, $s_4=250(0.4-0.2242)=43.94$ y $s_5=50(0.4-0.1212)=\qty{13.94}{\kN}$. Las reacciones son $r_1=-(s_1+s_3)=\qty{-57.88}{\kN}$ y $r_4=s_4+s_5=\qty{57.88}{\kN}$. *Comprobación:* en el nudo 2, $s_1-s_2-s_5=0$; en el nudo 3, $s_2+s_3-s_4=0$.
 
-**@exr-conteo.** $n_e=n_l=5$, luego $n_e-n_l=0$. El rango de $\mat{B}_l$ es 4, y $g_h=g_m=1$. El triángulo 1–2–3 tiene un elemento redundante y la cadena 4–5–6 se mueve libremente.
+**@exr-conteo.** $n_e=n_l=5$, luego $n_e-n_l=0$. En el triángulo 1–2–3, una fila de $\mat{B}_l$ es combinación de las otras dos; en la cadena, las dos son independientes. El rango es $2+2=4$, y $g_h=g_m=5-4=1$. El conteo da cero porque la barra que sobra en una parte se resta del movimiento libre de la otra. El triángulo 1–2–3 tiene un elemento redundante y la cadena 4–5–6 se mueve libremente.
 
 **@exr-cotas.** Se elige un vector $\vet{x}$ con valores $x$ en la posición $i$, $y$ en la $j$ y ceros en las demás. Entonces
 $$
@@ -34,7 +34,7 @@ $$
 $$
 Si $K_{ii}>0$, se toman $x=-K_{ij}$ e $y=K_{ii}$. Resulta $K_{ii}(K_{ii}K_{jj}-K_{ij}^2)\ge0$, y al dividir entre $K_{ii}$ se obtiene la desigualdad. Si $K_{ii}=0$, se toma $y=-1$ y queda $K_{jj}\ge2K_{ij}x$ para todo $x$, lo que solo es posible si $K_{ij}=0$. Esto prueba también la segunda afirmación. En una red, $K_{ii}$ es la suma de las rigideces que llegan al nudo: si es cero, no llega ningún elemento, el nudo está suelto y no puede acoplarse con otros.
 
-**@exr-nudointerior.**
+**@exr-nudointerior.** El equilibrio del nudo 2, $(k_1+k_2)u_2=P+k_1u_1+k_2u_3$, permite despejar $u_2$. Al llevarlo a las ecuaciones de los nudos 1 y 3,
 $$
 \frac{k_1k_2}{k_1+k_2}\begin{bmatrix}1&-1\\-1&1\end{bmatrix}\begin{bmatrix}u_1\\u_3\end{bmatrix}
 =\begin{bmatrix}f_1\\f_3\end{bmatrix}+\frac{P}{k_1+k_2}\begin{bmatrix}k_1\\k_2\end{bmatrix}.
@@ -48,7 +48,7 @@ $$
 $$
 La última fila por las cargas da $u_4=0.0125(100)+0.017773(200)+0.023047(300)+0.028320(400)=\qty{23.05}{\mm}$, como en la @tbl-edificio.
 
-**@exr-diafragma.** $k_d\ge\qty{39}{\kN\per\mm}$, es decir, $1.3\,k_e$.
+**@exr-diafragma.** Con losa rígida, cada pórtico extremo toma $300(30)/75=\qty{120}{\kN}$; se exige $V_e\ge\qty{114}{\kN}$. La @eq-diafragma da $30\cdot\dfrac{300(15+4k_d)}{4(450+75k_d)}=114$, de donde $k_d\ge\qty{39}{\kN\per\mm}$, es decir, $1.3\,k_e$.
 
 **@exr-falla.** Sin el elemento 3, $K_{33}$ baja de $500$ a $\qty{350}{\kN\per\mm}$. El determinante es $350(350)-100^2=112\,500$ y
 $$
@@ -56,7 +56,11 @@ u_2=\frac{40(350)+100(130)}{112\,500}=\qty{0.240}{\mm},\qquad u_3=\frac{350(130)
 $$
 Las fuerzas son $s_1=48$, $s_2=20$, $s_4=-110$ y $s_5=\qty{-12}{\kN}$. *Comprobación:* $48-20+12=40$ y $20+110=130$. El elemento 4 sufre el mayor aumento absoluto, de $75$ a $\qty{110}{\kN}$ (47 %). El elemento 2 duplica su fuerza, aunque parte de un valor pequeño. El sistema sobrevive porque era hiperestático de grado 3 y conserva $g_h=2$; que los elementos restantes resistan depende de su capacidad, no de la estabilidad del modelo.
 
-**@exr-punta.** Con $u=C_1\cosh\lambda z+C_2\operatorname{senh}\lambda z$ se imponen $-EA\,u'(L)=k_bu(L)$ y $u(0)=u_0$. $K_0=\qty{376.5}{\MN\per\m}$.
+**@exr-punta.** Con $u=C_1\cosh\lambda z+C_2\operatorname{senh}\lambda z$ y $C_1=u_0$, la condición de la punta, $-EA\,u'(L)=k_bu(L)$, se divide entre $EA\lambda\cosh\lambda L$ y da
+$$
+-(u_0\tanh\lambda L+C_2)=\beta(u_0+C_2\tanh\lambda L)\quad\Rightarrow\quad C_2=-u_0\,\frac{\tanh\lambda L+\beta}{1+\beta\tanh\lambda L}.
+$$
+La fuerza de la cabeza es $-EA\,u'(0)=-EA\lambda C_2$, y al dividirla entre $u_0$ resulta la expresión pedida. Con $\beta=200/400=0.5$ y $\tanh1.2=0.83365$, $K_0=400(1.33365)/1.41683=\qty{376.5}{\MN\per\m}$.
 
 **@exr-paradoja.** Sin la unión, $u_1=50/100=\qty{0.50}{\mm}$ y $u_2=0$. Con ella,
 $$
@@ -75,7 +79,11 @@ $$
 $$
 *Comprobación:* la elástica $v=\frac w{24EI}(x^4-4Lx^3+6L^2x^2)$, con $x$ desde el empotramiento, cumple $v(0)=v'(0)=0$, $v''(L)=v'''(L)=0$ y $EI\dd^4v/\dd x^4=w$; en $x=L$ da los mismos valores.
 
-**@exr-2-puntual.** $\Delta=\dfrac{Pa^2b^2}{3EIL}$.
+**@exr-2-puntual.** Las reacciones son $Pb/L$ y $Pa/L$. A la izquierda de la carga, $M=\frac{Pb}Lx$; a la derecha, medido desde el otro apoyo, $M=\frac{Pa}Lx'$. La energía es
+$$
+U=\frac{P^2}{2EIL^2}\left(b^2\,\frac{a^3}3+a^2\,\frac{b^3}3\right)=\frac{P^2a^2b^2}{6EIL},\qquad \Delta=\dv{U}{P}=\frac{Pa^2b^2}{3EIL},
+$$
+porque $a+b=L$. Con $a=b=L/2$ se recupera $PL^3/(48EI)$.
 
 **@exr-2-tabla.** Con $\xi=x/L$ y $\dd x=L\dd\xi$, la parábola simétrica es $4b\,\xi(1-\xi)$ y el triángulo, $a\xi$:
 $$
@@ -84,7 +92,7 @@ $$
 $$
 La parábola con vértice en el extremo nulo es $b\,\xi^2$, y $\int_0^1ab\,\xi^3\dd\xi=\frac14ab$. Cada resultado se multiplica por $L$.
 
-**@exr-2-tirante.** $\Delta=\qty{3.42}{\mm}$; se reduce un 28 %.
+**@exr-2-tirante.** La estructura es isostática y las fuerzas no cambian. Solo se reduce a la mitad el aporte del tirante: $\Delta=2.667/2+2.083=\qty{3.42}{\mm}$. La reducción es $1.333/4.75=28$ %, no la mitad.
 
 **@exr-2-giro.** Un momento unitario horario en A produce $M_1=1$ en ambas piezas, con tracción en el mismo lado que $P$:
 $$
@@ -92,7 +100,7 @@ $$
 $$
 *Comprobación:* el primer término es el giro de un voladizo de luz $\ell$ y el segundo, el de la columna con momento constante $P\ell$.
 
-**@exr-2-resorte.** $R=\dfrac{3wL}8\,\dfrac1{1+3EI/(kL^3)}$. Tiende a $0$ y a $\frac38wL$.
+**@exr-2-resorte.** El extremo baja lo que se acorta el resorte, $R/k$, en sentido contrario a $R$: $\partial U/\partial R=-R/k$. Con la integral del ejemplo, $\frac1{EI}\left(\frac{RL^3}3-\frac{wL^4}8\right)=-\frac Rk$, y al despejar, $R=\dfrac{3wL}8\,\dfrac1{1+3EI/(kL^3)}$. Tiende a $0$ y a $\frac38wL$.
 
 **@exr-2-influencia.** En el voladizo se consideran dos sistemas. El sistema $a$ es la carga $P$ hacia abajo en $x=a$ junto con $R$ hacia arriba en $L$; en él, el extremo no se mueve. El sistema $b$ es una fuerza unitaria hacia abajo en $L$, que produce descensos $g(x)$. El trabajo de $b$ en los desplazamientos de $a$ es $1\cdot0=0$. Por Betti, el de $a$ en los de $b$ también lo es:
 $$
@@ -100,11 +108,11 @@ P\,g(a)-R\,g(L)=0\quad\Rightarrow\quad R=P\,\frac{g(a)}{g(L)}.
 $$
 Falta $g$. En el sistema $b$, $EIg''=L-x$ con $g(0)=g'(0)=0$; al integrar dos veces, $g=x^2(3L-x)/(6EI)$ y $g(L)=L^3/(3EI)$. Se obtiene $R=Pa^2(3L-a)/(2L^3)$. *Comprobación:* con $a=L$ resulta $R=P$, y al integrar con $P=w\dd a$ entre $0$ y $L$ se recupera $\frac{w}{2L^3}\left(L^4-\frac{L^4}4\right)=\frac38wL$. La reacción se lee en la forma deformada: es la idea de las líneas de influencia del capítulo 12.
 
-**@exr-2-temperatura.** $\qty{3.2}{\mm}$, hacia abajo, porque la cara superior se alarga más.
+**@exr-2-temperatura.** La curvatura impuesta es $\kappa_0=10^{-5}(20)/0.50=\qty{4e-4}{\per\m}$, con la cara superior convexa. No hay esfuerzos, porque el voladizo es isostático. Una fuerza unitaria hacia abajo en la punta tracciona también la cara superior, con $M_1=s$: ambas curvaturas tienen el mismo sentido, y $\Delta=\int_0^L\kappa_0\,s\dd s=\frac12\kappa_0L^2=\frac12(\num{4e-4})(16)=\qty{3.2}{\mm}$ hacia abajo. La cara superior se alarga más y empuja la punta hacia el otro lado.
 
 **@exr-2-cubico.** $U=\int_0^dcd^3\dd d=\frac14cd^4$ y $U^{*}=sd-U=\frac34cd^4$. Parte (a): $\dd U/\dd d=cd^3=s$. Para la (b), $d=(s/c)^{1/3}$ da $U^{*}=\frac34c^{-1/3}s^{4/3}$ y $\dd U^{*}/\dd s=c^{-1/3}s^{1/3}=d$. En cambio, $U=\frac14c^{-1/3}s^{4/3}$ y $\dd U/\dd s=\frac13d$: un error del 67 % por defecto.
 
-**@exr-2-ritzuno.** $v=w\,x^2(L-x)/(48EI)$. En el centro, $wL^4/(384EI)$, la mitad del exacto. El trabajo de la carga es el 55.6 % del exacto: una sola función es insuficiente.
+**@exr-2-ritzuno.** La función cumple $\varphi(0)=\varphi'(0)=\varphi(L)=0$ y $\varphi''=2L-6x$. Entonces $K=EI\int_0^L(2L-6x)^2\dd x=4EIL^3$ y $f=w\int_0^L(Lx^2-x^3)\dd x=wL^4/12$. El coeficiente es $f/K=wL/(48EI)$ y $v=wL\,x^2(L-x)/(48EI)$. En el centro, $wL^4/(384EI)$, la mitad del exacto. El trabajo de la carga es el 55.6 % del exacto: una sola función es insuficiente.
 
 **@exr-2-hessiana.** Por el @thm-2-castigliano (a), $f_i=\partial U/\partial u_i$. Entonces
 $$
@@ -112,7 +120,11 @@ $$
 $$
 ya que el orden de derivación no importa si las segundas derivadas son continuas. En el caso lineal, $U=\frac12\vet{u}\T\mat{K}_{ll}\vet{u}$. Su gradiente es $\mat{K}_{ll}\vet{u}$ y su segunda derivada, $\mat{K}_{ll}$. Si los errores de medición no explican la asimetría, las fuerzas no derivan de una energía: hay disipación, como fricción o plasticidad, o cargas que cambian con el movimiento.
 
-**@exr-2-muro.** $H/\ell_w=0.866$; para el 5 %, $H/\ell_w=3.77$.
+**@exr-2-muro.** Con $I=A\ell_w^2/12$ y $A_s=\frac56A$, el cociente entre flexión y corte en la @eq-2-muro es
+$$
+\frac{H^3/(3EI)}{H/(GA_s)}=\frac{H^2GA_s}{3EI}=\frac{10}3\,\frac GE\left(\frac H{\ell_w}\right)^2=\frac43\left(\frac H{\ell_w}\right)^2 .
+$$
+Es igual a uno si $H/\ell_w=\sqrt{3/4}=0.866$. Si el corte aporta el 5 %, el cociente es $95/5=19$ y $H/\ell_w=\sqrt{19(3)/4}=3.77$.
 
 **@exr-2-continua.** Se retira el apoyo central. La viga de luz $2L$ baja en el centro $\frac{5w(2L)^4}{384EI}=\frac{5wL^4}{24EI}$ por la carga y sube $\frac{R(2L)^3}{48EI}=\frac{RL^3}{6EI}$ por la reacción. La diferencia debe ser $\delta$:
 $$

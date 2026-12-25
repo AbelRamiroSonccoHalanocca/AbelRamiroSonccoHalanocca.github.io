@@ -125,3 +125,15 @@ def test_integrador():
     assert A == ap(4354, abs=1)
     vb, vc = 2*1600e-6*5, A*1e-6*85**.5
     cerca([vb, vc, vc/vb], [.016, .0401, 2.51], .006)
+
+
+def test_pilote_extrapolado():
+    K3, K6 = (1/discreto(n, 4000., 12., 40.)[0] for n in (3, 6))
+    K = K6 - (K3 - K6)/3
+    assert K6 == pytest.approx(334.88, abs=5e-3) and K == pytest.approx(333.48, abs=5e-3)
+    assert K/rigidez_exacta(4000., 12., 40.) - 1 == pytest.approx(6e-5, abs=1e-5)
+
+
+def test_esfuerzos_escalonada_y_vertical_de_la_diagonal():
+    assert 200e3*.3/1200 == pytest.approx(50) and 200e3*.3/800 == pytest.approx(75)
+    assert 60*12.8/27.8/.8*.6 == pytest.approx(20.7, abs=.05)

@@ -23,6 +23,9 @@
 | $\mat{G}_0,\,\mat{G}$ | fuerzas de la estructura primaria por cargas unitarias; base de autotensiones | -- |
 | $\vet{x},\,\mat{F}_x$ | fuerzas redundantes y su matriz de flexibilidad, $\mat{G}\T\mat{C}\mat{G}$ | N; m/N |
 | $\mat{Z},\,r_e$ | fuerzas por deformaciones impuestas unitarias, con signo cambiado; redundancia del elemento $e$ | N/m; -- |
+| $\mat{U}$ | factor triangular superior de Cholesky, $\mat{K}_{ll}=\mat{U}\T\mat{U}$ | -- |
+| $P_v,\,\theta$ | en el efecto P-$\Delta$: carga vertical del piso y coeficiente $P_v/(kh)$ | N, -- |
+| $\varepsilon_0,\,\kappa_0$ | deformación axial y curvatura impuestas (temperatura) | --, 1/m |
 | $\vet{r}$ | reacciones en los grados de libertad restringidos | N, N·m |
 | $n_e,\,n_l$ | número de elementos (o de fuerzas internas) y de grados de libertad libres | -- |
 | $g_h,\,g_m$ | grado de hiperestaticidad y número de mecanismos | -- |

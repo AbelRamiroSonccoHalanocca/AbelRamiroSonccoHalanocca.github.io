@@ -7,7 +7,7 @@
 - [x] Hito 3. Capítulo 2, trabajo y energía: aprobado
 - [x] Hito 4. Capítulo 3, flexibilidad y rigidez: **entregado**
 - [ ] Hitos 5 a 15. Capítulos 4 a 14 (siguiente: 4, armaduras planas y espaciales), uno por hito
-- [ ] Propuesta pendiente de respuesta: ampliar los capítulos 1 y 2 con el nivel de detalle del 3
+- [x] Hito 4b. Capítulos 1 y 2 ampliados al nivel de detalle del 3, a petición del usuario: **entregado**
 - [ ] Penúltimo hito. Apéndices, soluciones, formulario e índice alfabético
 - [ ] Hito final. Revisión integral y PDF definitivo
 
@@ -17,7 +17,8 @@
 3. Leer el capítulo piloto antes de escribir el siguiente: `capitulos/01-sistema-discreto.qmd` (teoría), `_01-ejemplos.qmd` y `_01-cierre.qmd` (código a lecturas).
 
 ## Contenido del capítulo 1
-- Un GDL por nudo. 2 lemas, 6 teoremas y 1 corolario, todos demostrados.
+- Un GDL por nudo. 3 lemas (el tercero, Cholesky), 6 teoremas y 1 corolario, todos demostrados.
+- Caso conductor (`#sec-conductor`): soporte de dos niveles, k = 40, 20 y 10 kN/mm, f2 = 20, f3 = 40 kN; u = 1 y 2 mm, s = 40, 20 y 20 kN.
 - 9 ejemplos (3 básicos, 3 intermedios, 2 avanzados, 1 integrador), 14 ejercicios y 10 preguntas.
 - Código: `matricial.py` (núcleo que crecerá con el libro), `edificio.py` y `pilote.py`.
 - Pruebas: `test_01_teoria.py`, `test_01_ejemplos.py` y `test_01_ejercicios.py`.
@@ -25,10 +26,13 @@
 
 ## Contenido del capítulo 2
 - Etiquetas con prefijo `2-` (`#thm-2-ritz`, `#exm-2-viga`...). Usar `N-` en cada capítulo N.
-- 2 lemas, 7 teoremas y 1 corolario. 9 ejemplos (3, 3, 2 y 1), 14 ejercicios, 10 preguntas.
+- 2 lemas, 7 teoremas y 2 corolarios (el segundo, carga unitaria con temperatura y asentamientos). 9 ejemplos (3, 3, 2 y 1), 14 ejercicios, 10 preguntas.
 - Código: `energia.py` (integrar, carga_unitaria, ritz). Pruebas: `test_02_*.py`.
 - En los ejemplos con descensos, v es positivo hacia abajo y se avisa; la teoría usa el convenio general.
 - Compromisos: elemento viga desde Ritz (cap. 5), líneas de influencia por Betti (cap. 12).
+
+- Casos conductores: el soporte del cap. 1 y un voladizo de L = 3 m, EI = 18 000 kN·m², P = 20 kN (punta 10 mm).
+- Errata corregida en la ampliación: a la respuesta del ejercicio de Ritz con una función le faltaba el factor L.
 
 ## Contenido del capítulo 3
 - 3 lemas, 7 teoremas y 2 corolarios. 9 ejemplos (3, 3, 2 y 1), 15 ejercicios, 10 preguntas.
@@ -60,7 +64,7 @@ Los capítulos 1 y 2 le parecieron cortos o resumidos. Desde el 3: explicación 
 ## Notación
 Fuente única: `comun/_notacion.qmd`. Macros en `comun/preambulo.tex` (`\mat`, `\vet`, `\loc`, `\T`, `\dv`, `\dvn`).
 
-Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R. En el Hito 4: C, d0, G0, G, x, F_x, Z y r_e.
+Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R. En el Hito 4b: U en negrita (factor de Cholesky; R queda para la rotación), P_v y θ (P-Δ), ε0 y κ0 (deformaciones impuestas). En el Hito 4: C, d0, G0, G, x, F_x, Z y r_e.
 
 ## Por decidir
 Autoría de la portada (sin nombre por ahora).

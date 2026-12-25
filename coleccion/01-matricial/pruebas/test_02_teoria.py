@@ -72,3 +72,61 @@ def test_ritz_cota_y_ortogonalidad():
         v = ritz(base[:n], E, Lz, q)[1]
         assert U(exacta) - U(v) == pytest.approx(U(exacta - v), abs=1e-12)
         assert previo <= C(v) <= C(exacta)*(1 + 1e-12); previo = C(v)
+
+
+# --- Casos conductores: soporte de dos niveles (cap. 1) y voladizo L=3 m, P=20 kN, EI=18000 kN·m² ---
+KC, FC = np.array([[60., -20], [-20, 30]]), np.array([20., 40])
+SC = np.array([40., 20, 20]); BC = np.array([[1., 0], [-1, 1], [0, 1]])
+
+
+def test_soporte_trabajos_y_energia():
+    for du in ([1, 0], [0, 1], [1, 1], [3, -2]):
+        assert np.dot(du, FC) == np.dot(BC @ du, SC)
+    P = lambda *u: np.array(u) @ KC @ u/2 - FC @ u
+    assert [round(P(*u), 2) for u in ((0, 0), (1, 1), (1.5, 3.5), (1, 2), (1.1, 2))] == [0, -35, -23.75, -50, -49.7]
+    f2, f3, r = sp.symbols("f2 f3 x")
+    U = (30*f2**2 + 40*f2*f3 + 60*f3**2)/sp.Integer(2800)
+    v = {f2: 20, f3: 40}
+    assert [U.diff(f2).subs(v), U.diff(f3).subs(v), U.subs(v)] == [1, 2, 50]
+    W = (60 - r)**2/80 + (40 - r)**2/40 + r**2/20
+    assert sp.solve(W.diff(r), r) == [20] and [W.subs(r, k) for k in (0, 10, 20, 30, 40)] == [85, sp.Rational(235, 4), 50, sp.Rational(235, 4), 85]
+    F = np.linalg.inv(KC)
+    a, c = np.array([20, 0]), np.array([0, 40])
+    assert a @ F @ c == pytest.approx(c @ F @ a) == pytest.approx(11.43, abs=5e-3)
+
+
+def test_voladizo_conductor():
+    P, s = sp.symbols("P s", positive=True)
+    M = -P*(L - x); v = P*(3*L*x**2 - x**3)/(6*EI)                       # descenso
+    assert sp.simplify(-EI*v.diff(x, 2) - M) == 0
+    n = {P: 20, L: 3, EI: 18000}
+    assert v.subs(x, L).subs(n) == sp.Rational(1, 100) and v.diff(x).subs(x, L).subs(n) == sp.Rational(1, 200)
+    assert v.subs(x, L/2).subs(n)*1000 == sp.Rational(25, 8) and sp.simplify(v.subs(x, L/2) - 5*P*L**3/48/EI) == 0
+    assert sp.simplify(I(P*(s - L/2)*s, (s, L/2, L))/EI - 5*P*L**3/48/EI) == 0   # fuerza ficticia en la punta
+    assert I(M**2/(2*EI), (x, 0, L)).subs(n) == sp.Rational(1, 10)               # 0.1 kN·m
+    # Ritz con x² y con x², x³
+    K = EI*sp.Matrix([[4*L, 6*L**2], [6*L**2, 12*L**3]]); f = P*sp.Matrix([L**2, L**3])
+    g = [x**2, x**3]
+    assert all(sp.simplify(K[i, j] - I(EI*g[i].diff(x, 2)*g[j].diff(x, 2), (x, 0, L))) == 0 for i in (0, 1) for j in (0, 1))
+    a = sp.simplify(K.inv()*f)
+    assert sp.simplify(a - sp.Matrix([P*L/(2*EI), -P/(6*EI)])) == sp.zeros(2, 1)
+    v1 = P*L/(4*EI)*x**2
+    assert v1.subs(x, L).subs(n)*1000 == sp.Rational(15, 2)
+    U = lambda w: I(EI*w.diff(x, 2)**2/2, (x, 0, L)).subs(n)*1000
+    assert [U(v), U(v1), sp.nsimplify(U(sp.expand(v - v1)))] == [100, 75, 25]
+
+
+def test_corte_en_viga_uniforme():
+    w, A, h_, r = sp.symbols("w A h r", positive=True)                    # r = E/G
+    corte = 2*I(w*(L/2 - x)/2, (x, 0, L/2)); assert sp.simplify(corte - w*L**2/8) == 0
+    flex = 5*w*L**4/384/(r*A*h_**2/12)
+    q = sp.simplify(corte/(sp.Rational(5, 6)*A)/flex)
+    assert sp.simplify(q - sp.Rational(24, 25)*r*h_**2/L**2) == 0
+    assert [float(q.subs({r: 2.5, h_: 1, L: k})) for k in (20, 10, 5)] == pytest.approx([.006, .024, .096])
+
+
+def test_energia_de_la_rebanada():
+    y = sp.symbols("y"); N, M = sp.symbols("N M"); E = sp.symbols("E", positive=True)
+    A, J = b*h, b*h**3/12
+    u = I(sp.expand((N/A + M*y/J)**2/(2*E))*b, (y, -h/2, h/2))
+    assert sp.simplify(u - N**2/(2*E*A) - M**2/(2*E*J)) == 0

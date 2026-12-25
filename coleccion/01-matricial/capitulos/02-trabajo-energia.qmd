@@ -47,6 +47,11 @@ Al terminar el capítulo, el lector podrá:
 
 Se usan el @sec-sistema completo, en especial la relación $\vet{f}=\mat{B}\T\vet{s}$, y los diagramas de momento y cortante de vigas isostáticas.
 
+**Dos casos conductores.** Los resultados se comprobarán, a medida que aparezcan, en dos estructuras. La discreta es el soporte de dos niveles de la @sec-conductor, ya resuelto: cargas $f_2=20$ y $f_3=\qty{40}{\kN}$, desplazamientos $u_2=1$ y $u_3=\qty{2}{\mm}$, y fuerzas internas $s_1=40$, $s_2=20$ y $s_3=\qty{20}{\kN}$. La continua es un **voladizo** de $L=\qty{3}{\m}$ y $EI=\qty{18000}{\kN\m\squared}$, con una carga $P=\qty{20}{\kN}$ hacia abajo en la punta. Su descenso exacto se conoce por la teoría de vigas: con $x$ desde el empotramiento,
+$$
+v(x)=\frac{P\,(3Lx^2-x^3)}{6EI},\qquad v(L)=\frac{PL^3}{3EI}=\qty{10.0}{\mm},\qquad v'(L)=\frac{PL^2}{2EI}=\num{0.005}\ \text{rad}.
+$$ {#eq-2-voladizo}
+
 ## Matemática necesaria {#sec-2-matematica}
 
 ### Integración por partes
@@ -57,9 +62,17 @@ $$
 $$ {#eq-2-partes}
 La derivada pasa de una función a la otra y aparecen términos de borde. En estructuras, esos términos serán las fuerzas de los extremos. Si $f$ es continua y su derivada tiene saltos aislados, se integra por tramos: los términos de borde interiores se cancelan y la @eq-2-partes sigue siendo válida.
 
+**Ejemplo numérico.** Con $f=x^2$ y $g=x$ en $[0,2]$, el primer miembro es $\int_0^22x\cdot x\dd x=\frac{16}3$. El segundo, $\big[x^3\big]_0^2-\int_0^2x^2\dd x=8-\frac83=\frac{16}3$.
+
+La utilidad en estructuras es la siguiente. El momento flector $M$ se relaciona con la carga a través de dos derivadas, $M''=q$. Al integrar dos veces por partes, esas derivadas se pasan al desplazamiento, y el resultado ya no exige derivar los esfuerzos.
+
 ### Variación de una función
 
 Una [variación]{.indice} $\delta v(x)$ es una función arbitraria que se suma a $v(x)$ para compararla con funciones vecinas. Se escribe $\delta v$ como un solo símbolo y se deriva como cualquier función: $(\delta v)'=\delta(v')$.
+
+La diferencia con $\dd v$ es importante. El símbolo $\dd v$ mide cuánto cambia el desplazamiento **de una sección a la vecina**, sobre la misma curva. En cambio, $\delta v$ mide cuánto cambia, **en una misma sección**, al pasar de una curva a otra. Por ejemplo, de $v=x^2$ a $v=x^2+0.01x^3$ la variación es $\delta v=0.01x^3$, y su derivada, $0.03x^2$, es la variación de la pendiente.
+
+Más adelante se llegará a expresiones como «la integral de $g\,\delta v$ es nula para toda variación» y se querrá concluir que $g=0$. Una sola variación no basta: $\int_{-1}^1x\cdot1\dd x=0$, y $g=x$ no es nula. Lo que obliga a $g$ a anularse es que la igualdad se cumpla para **todas**. El lema lo demuestra.
 
 ::: {#lem-2-fundamental}
 ## Lema fundamental
@@ -72,6 +85,8 @@ Se supone lo contrario: $g(x_0)>0$ en algún punto (si es negativo, se razona co
 :::
 
 ### Mínimo de una función cuadrática
+
+La energía de una estructura lineal es una función cuadrática de los desplazamientos. Con una variable, $\Pi=\frac12ax^2-bx$ es una parábola con el vértice en $x=b/a$. El lema extiende ese resultado a cualquier número de variables.
 
 ::: {#lem-2-cuadratica}
 ## Mínimo cuadrático
@@ -86,6 +101,12 @@ $$
 $$ {#eq-2-taylor}
 El término lineal es nulo para todo $\vet{\eta}$ solo si $\mat{A}\vet{x}=\vet{b}$, sistema con solución única (@lem-inversa). En ese punto, el último término es positivo si $\vet{\eta}\neq\vet{0}$, y el mínimo es estricto. Al sustituir $\mat{A}\vet{x}=\vet{b}$ en $\Pi$ se obtiene $\frac12\vet{x}\T\vet{b}-\vet{b}\T\vet{x}=-\frac12\vet{b}\T\vet{x}$.
 :::
+
+**Ejemplo numérico.** Con la matriz y las cargas del soporte,
+$$
+\Pi(u_2,u_3)=\tfrac12\left(60u_2^2-40u_2u_3+30u_3^2\right)-20u_2-40u_3 .
+$$
+Al anular las dos derivadas parciales se obtienen $60u_2-20u_3=20$ y $-20u_2+30u_3=40$, que son las ecuaciones de equilibrio. En su solución, $(1,\,2)$, la función vale $30-40+60-20-80=\qty{-50}{\kN\mm}$, que es $-\frac12(20\cdot1+40\cdot2)$, como anuncia el lema.
 
 ## La idea física antes de las ecuaciones {#sec-2-idea}
 
@@ -127,6 +148,8 @@ El equilibrio puede escribirse como una igualdad de trabajos para **todo** movim
 
 Un [desplazamiento virtual]{.indice} $\delta\vet{u}$ es un cambio imaginario y arbitrario de los desplazamientos nodales, durante el cual las fuerzas no cambian. No tiene relación con las cargas. Las deformaciones que produce son $\delta\vet{d}=\mat{B}\,\delta\vet{u}$.
 
+El teorema compara dos trabajos: el de las cargas en los desplazamientos virtuales y el de las fuerzas internas en las deformaciones correspondientes.
+
 ::: {#thm-2-ptvdiscreto}
 ## Trabajos virtuales en un sistema discreto
 
@@ -140,13 +163,42 @@ $$ {#eq-2-ptvd}
 El segundo miembro es $\delta\vet{d}\T\vet{s}=\delta\vet{u}\T\mat{B}\T\vet{s}$. La igualdad equivale a $\delta\vet{u}\T(\vet{f}-\mat{B}\T\vet{s})=0$. Si hay equilibrio, el paréntesis es nulo y se cumple. A la inversa, si se cumple para todo $\delta\vet{u}$, se elige $\delta\vet{u}=\vet{f}-\mat{B}\T\vet{s}$: la suma de los cuadrados de sus componentes es cero, luego el vector es nulo.
 :::
 
+*Caso del soporte.* Se elige el movimiento virtual $\delta u_2=1$, $\delta u_3=0$. El elemento 1 se alarga una unidad, el 2 se acorta una unidad y el 3 no cambia: $\delta\vet{d}=\begin{bmatrix}1&-1&0\end{bmatrix}\T$. La igualdad de trabajos es
+$$
+20(1)+40(0)=40(1)+20(-1)+20(0)\quad\Rightarrow\quad 20=20.
+$$
+Es el equilibrio del nudo 2. Con $\delta u_2=0$, $\delta u_3=1$ se obtiene $40=s_2+s_3=20+20$, el del nudo 3. Con $\delta u_2=\delta u_3=1$, el elemento 2 no se deforma y no aparece: $20+40=s_1+s_3=40+20$. Esa última elección equivale a cortar por el primer nivel. Cada movimiento virtual es una **pregunta** a la estructura, y elegirlo bien elimina las fuerzas que no interesan.
+
 Aquí está la explicación prometida en el capítulo anterior. La matriz de equilibrio es la transpuesta de la de compatibilidad **porque** el trabajo externo y el interno son iguales. Además, la demostración no menciona el material: el principio vale para cualquier ley constitutiva.
 
 Si $\delta\vet{u}$ se anula en los apoyos, las reacciones no trabajan y desaparecen de la @eq-2-ptvd.
 
+**Movimientos virtuales rígidos.** Si el movimiento elegido no deforma nada, el trabajo interno es cero y basta anular el externo. Es una forma rápida de hallar reacciones en estructuras isostáticas. En la viga de la @fig-2-rigido se busca la reacción $R_B$. Se retira ese apoyo, se reemplaza por su fuerza y se gira la viga un ángulo pequeño $\delta\theta$ alrededor de A. El extremo B sube $L\,\delta\theta$ y el punto cargado, $a\,\delta\theta$:
+$$
+R_B\,L\,\delta\theta-P\,a\,\delta\theta=0\quad\Rightarrow\quad R_B=\frac{Pa}L .
+$$
+Con $P=\qty{30}{\kN}$, $a=\qty{2}{\m}$ y $L=\qty{6}{\m}$ resulta $R_B=\qty{10}{\kN}$. La reacción de A no intervino, porque ese punto no se movió.
+
+::: {#fig-2-rigido}
+```{=latex}
+\begin{tikzpicture}
+  \draw[gris,dashed](0,0)--(7,0);\draw[barra](0,0)--(7,1.05);\pic at(0,0){fijo};
+  \node[left]at(-.25,.1){A};\node[above]at(7,1.1){B};
+  \draw[carga,line width=1.2pt](2.33,1.5)node[above]{$P$}--(2.33,.42);
+  \draw[despl](7,-.9)--(7,-.1);\node[right]at(7.05,-.5){$R_B$};
+  \draw[cota](7.75,0)--node[right,font=\small]{$L\,\delta\theta$}(7.75,1.05);\draw[gris,densely dotted](7,1.05)--(7.9,1.05)(7,0)--(7.9,0);
+  \draw[cota](2.33,0)--node[right,font=\small]{$a\,\delta\theta$}(2.33,.33);
+  \draw[cota](0,-1.3)--node[fill=white,font=\small]{$a$}(2.33,-1.3);\draw[cota](2.33,-1.3)--node[fill=white,font=\small]{$L-a$}(7,-1.3);
+\end{tikzpicture}
+```
+Reacción de una viga por un movimiento virtual rígido. El desplazamiento está muy exagerado.
+:::
+
 ### Vigas
 
 Se considera una viga de luz $L$ con carga distribuida $q(x)$, positiva según $+y$, y con fuerzas $f_{y1},f_{y2}$ y momentos $m_1,m_2$ en sus extremos. El convenio es el de la @eq-convenio: $V'=q$, $M'=V$, $f_{y1}=V(0)$, $m_1=-M(0)$, $f_{y2}=-V(L)$ y $m_2=M(L)$.
+
+El trabajo interno de una viga se obtiene sumando rebanadas. Una rebanada de longitud $\dd x$ está sometida a dos momentos $M$ iguales y opuestos. En el movimiento virtual, una de sus caras gira respecto a la otra $\delta v''\dd x$. El trabajo es $M\,\delta v''\dd x$, y su suma es la integral del teorema. La demostración confirma que esa expresión es la correcta.
 
 ::: {#thm-2-ptvviga}
 ## Trabajos virtuales en vigas
@@ -173,9 +225,22 @@ $$
 Primero se toman variaciones que se anulan, con su derivada, en los extremos. Solo queda la integral y el @lem-2-fundamental da $M''=q$. La integral desaparece entonces para cualquier $\delta v$. Los valores $\delta v_1,\delta\theta_1,\delta v_2,\delta\theta_2$ pueden elegirse a voluntad, por ejemplo con un polinomio cúbico; al hacer uno igual a uno y los demás cero, cada paréntesis resulta nulo.
 :::
 
-Una carga puntual $P$ en $x=a$ produce un salto en $V$. Se aplica el teorema a cada tramo y se suman: el salto aporta $P\,\delta v(a)$ al trabajo externo. En una barra axial, un solo paso de integración por partes, con $N'=-p$, da
+La segunda mitad de la demostración es la más útil en la práctica. Una sola ecuación, exigida para toda variación, contiene la ecuación diferencial del interior **y** las cuatro condiciones de los extremos.
+
+*Caso del voladizo.* Se toma ahora $v$ positivo hacia abajo y se trabaja con magnitudes: el momento es $P(L-x)$ y produce la curvatura $v''$ positiva. Tres variaciones dan tres resultados:
+
+- $\delta v=1$, una traslación. No hay curvatura, y el trabajo externo debe ser nulo: $P\cdot1-R\cdot1=0$. La reacción es $R=P=\qty{20}{\kN}$.
+- $\delta v=x$, un giro alrededor del empotramiento. De nuevo sin curvatura: $PL-m\cdot1=0$. El momento de empotramiento es $m=PL=\qty{60}{\kN\m}$.
+- $\delta v=(x/L)^2$, una flexión que respeta el empotramiento. Las reacciones no trabajan. El trabajo externo es $P\cdot1$, y el interno,
 $$
-\int_0^L N\,\delta u'\dd x=\int_0^L p\,\delta u\dd x+\Big[N\,\delta u\Big]_0^L ,
+\int_0^LP(L-x)\,\frac2{L^2}\dd x=\frac{2P}{L^2}\cdot\frac{L^2}2=P .
+$$
+
+Las dos primeras expresan el equilibrio global. La tercera comprueba el diagrama de momentos.
+
+Una carga puntual $P$ en $x=a$ produce un salto en $V$. Se aplica el teorema a cada tramo y se suman: el salto aporta $P\,\delta v(a)$ al trabajo externo. En una barra axial, el equilibrio de una rebanada es $N'=-p$, y basta un solo paso de integración por partes:
+$$
+\int_0^L N\,\delta u'\dd x=\Big[N\,\delta u\Big]_0^L-\int_0^LN'\,\delta u\dd x=\int_0^L p\,\delta u\dd x+\Big[N\,\delta u\Big]_0^L ,
 $$ {#eq-2-ptvb}
 donde $p$ es la carga axial distribuida. En un pórtico se suman las expresiones de todos sus elementos; las fuerzas internas en los nudos se cancelan y solo quedan las cargas externas.
 
@@ -188,6 +253,8 @@ $$
 U+U^{*}=s\,d .
 $$ {#eq-2-legendre}
 Solo en un material **lineal** el diagrama es una recta y $U=U^{*}=\frac12sd$. La [energía complementaria]{.indice entrada="energía!complementaria"} no se almacena en ninguna parte: es una magnitud auxiliar, útil porque sus variables son las fuerzas.
+
+Un resorte lineal de $k=\qty{40}{\kN\per\mm}$ con $s=\qty{40}{\kN}$ se deforma $\qty{1}{\mm}$, y $U=U^{*}=\qty{20}{\kN\mm}$. Uno que cumple $s=40d^3$ (en kN y mm) llega al mismo punto, $s=40$ y $d=1$, pero $U=\int_0^140d^3\dd d=\qty{10}{\kN\mm}$ y $U^{*}=40-10=\qty{30}{\kN\mm}$. Las dos áreas suman lo mismo, $sd=40$, y se reparten de otra forma. Los teoremas que siguen distinguirán con cuidado cuál de las dos interviene.
 
 ::: {#fig-2-complementaria}
 ```{=latex}
@@ -213,18 +280,29 @@ Energía de deformación $U$ y complementaria $U^{*}$.
 
 ### Expresiones para barras y vigas {#sec-2-expresiones}
 
-Una rebanada de longitud $\dd x$ se comporta como un resorte. Basta conocer su deformación por unidad de longitud para cada esfuerzo: $N/(EA)$ en alargamiento, $\kappa=v''=M/(EI)$ en curvatura, $M_t/(GJ)$ en giro de torsión y $V/(GA_s)$ en distorsión. La energía de cada una es la mitad del producto de esfuerzo por deformación:
+Una rebanada de longitud $\dd x$ se comporta como un resorte. Basta conocer su deformación por unidad de longitud para cada esfuerzo: $N/(EA)$ en alargamiento, $\kappa=v''=M/(EI)$ en curvatura, $M_t/(GJ)$ en giro de torsión y $V/(GA_s)$ en distorsión. La energía de cada una es la mitad del producto de esfuerzo por deformación. Para la flexión, por ejemplo, $\frac12M\cdot\frac M{EI}\dd x$. Al sumar los cuatro esfuerzos,
 $$
 U=\int\left(\frac{N^2}{2EA}+\frac{M^2}{2EI}+\frac{V^2}{2GA_s}+\frac{M_t^2}{2GJ}\right)\dd x .
 $$ {#eq-2-energia}
-No hay términos cruzados si los ejes son principales y pasan por los centros de gravedad y de corte, porque entonces cada esfuerzo no trabaja en la deformación de los otros.
 
-**Área de corte.** El esfuerzo cortante no es uniforme, y $A_s$ se define como el área que da la energía correcta. En un rectángulo de $b\times h$, la distribución elemental es $\tau=\frac{3V}{2A}\left(1-\frac{4y^2}{h^2}\right)$. La energía por unidad de longitud es
+**¿Por qué se pueden sumar?** La energía no cumple la superposición: al ser cuadrática, $(a+b)^2$ contiene el término $2ab$. Hay que comprobar que ese término desaparece. Con fuerza axial y momento a la vez, el esfuerzo a una distancia $y$ del eje es $\sigma=\frac NA+\frac{My}I$, y la energía por unidad de longitud es la integral de $\sigma^2/(2E)$ en la sección:
+$$
+\int_A\frac{\sigma^2}{2E}\dd A=\frac{N^2}{2EA^2}\int_A\dd A+\frac{NM}{EAI}\int_Ay\dd A+\frac{M^2}{2EI^2}\int_Ay^2\dd A=\frac{N^2}{2EA}+\frac{M^2}{2EI}.
+$$
+La integral central es nula porque $y$ se mide desde el centro de gravedad, y la última es $I$. Los esfuerzos cortantes producen energía aparte, $\tau^2/(2G)$. Con corte y torsión simultáneos, el término cruzado se anula si la fuerza cortante pasa por el centro de corte, porque entonces no hace girar la sección. En flexión biaxial, desaparece si los ejes son principales. Fuera de esas condiciones, la @eq-2-energia es incompleta.
+
+*Caso del voladizo.* Con $M=P(L-x)$,
+$$
+U=\int_0^L\frac{P^2(L-x)^2}{2EI}\dd x=\frac{P^2L^3}{6EI}=\frac{400(27)}{6(18\,000)}=\qty{0.100}{\kN\m}=\qty{100}{\kN\mm}.
+$$
+Es la mitad del producto de la carga por el descenso, $\frac12(20)(10)=\qty{100}{\kN\mm}$. El trabajo de la carga quedó almacenado como flexión.
+
+**Área de corte.** El esfuerzo cortante no es uniforme, y $A_s$ se define como el área que da la energía correcta. En un rectángulo de $b\times h$, la distribución elemental es $\tau=\frac{3V}{2A}\left(1-\frac{4y^2}{h^2}\right)$. Es nula en los bordes y máxima en el eje, donde vale $1.5V/A$. La energía por unidad de longitud es
 $$
 \int_{-h/2}^{h/2}\frac{\tau^2}{2G}\,b\dd y=\frac{V^2}{2G}\,\frac{9b}{4A^2}\int_{-h/2}^{h/2}\left(1-\frac{4y^2}{h^2}\right)^2\dd y
 =\frac{V^2}{2G}\,\frac{9b}{4A^2}\,\frac{8h}{15}=\frac{V^2}{2G}\,\frac{6}{5A}.
 $$
-Al igualarla a $V^2/(2GA_s)$ se obtiene $A_s=\frac56A$. Existen expresiones que además consideran el coeficiente de Poisson [@cowper1966].
+La última integral se calcula con $\zeta=2y/h$: $\frac h2\int_{-1}^1(1-2\zeta^2+\zeta^4)\dd\zeta=\frac h2\left(2-\frac43+\frac25\right)=\frac{8h}{15}$. Al igualar la energía a $V^2/(2GA_s)$ se obtiene $A_s=\frac56A$. Existen expresiones que además consideran el coeficiente de Poisson [@cowper1966].
 
 ## Energía potencial mínima {#sec-2-minima}
 
@@ -239,6 +317,7 @@ en una viga. Un desplazamiento es [admisible]{.indice entrada="desplazamiento ad
 :::
 
 El trabajo de las cargas lleva coeficiente uno y no un medio, porque $\Pi$ compara posiciones con las cargas ya aplicadas.
+En la imagen del peso colgado, $Pu$ es la energía de posición que pierde un peso que ya está ahí, no el trabajo de una carga que crece desde cero.
 
 ::: {#thm-2-minima}
 ## Energía potencial mínima
@@ -256,7 +335,37 @@ $$
 El corchete es la ecuación de trabajos virtuales con $\delta v=\eta$, y es nulo porque $M$ equilibra las cargas y las reacciones no trabajan en $\eta$. El último término no es negativo. Solo se anula si $\eta''=0$, es decir, si $\eta$ es un movimiento rígido; una viga estable no admite ninguno distinto de cero. Por último, con $\delta v=v$ en los trabajos virtuales, el trabajo de las cargas es $\int M v''\dd x=2U$, y $\Pi=U-2U=-U$.
 :::
 
+*Caso del soporte.* La @tbl-2-valle evalúa $\Pi$ en varias posiciones. La segunda y la tercera no son absurdas: una mueve ambos niveles por igual y la otra es la solución sin tirante. Ninguna baja de $\qty{-50}{\kN\mm}$. Apartarse apenas $\qty{0.1}{\mm}$ del equilibrio cuesta $\frac12(60)(0.1)^2=\qty{0.3}{\kN\mm}$, el último término de la @eq-2-taylor. La @fig-2-valle dibuja la función completa: un valle elíptico con el fondo en la solución.
+
+| $(u_2,\ u_3)$ en mm | $U$ | $\vet{f}_l\T\vet{u}_l$ | $\Pi$ (kN·mm) |
+|:----------------------------|:--:|:--:|:--:|
+| $(0,\ 0)$, sin mover | 0 | 0 | 0 |
+| $(1,\ 1)$ | 25 | 60 | −35 |
+| $(1.5,\ 3.5)$ | 146.25 | 170 | −23.75 |
+| $(1.1,\ 2)$ | 52.3 | 102 | −49.7 |
+| $(1,\ 2)$, equilibrio | 50 | 100 | **−50** |
+
+: Energía potencial del soporte en cinco posiciones {#tbl-2-valle}
+
+```{python}
+#| label: fig-2-valle
+#| fig-pos: H
+#| fig-cap: "Curvas de nivel de la energía potencial del soporte, en kN·mm. Los ejes de las elipses están inclinados porque los dos desplazamientos están acoplados."
+a2, a3 = np.meshgrid(np.linspace(-1, 3, 200), np.linspace(-.5, 4.5, 200))
+Pi = 30*a2**2 - 20*a2*a3 + 15*a3**2 - 20*a2 - 40*a3
+fig, a = plt.subplots(figsize=(estilo.ANCHO*.72, 3.1))
+c = a.contour(a2, a3, Pi, levels=[-48, -40, -25, 0, 40, 100], colors=estilo.AZUL, linewidths=.9, linestyles="-")
+a.clabel(c, levels=[-40, -25, 0, 40, 100], fontsize=8, fmt="%d", manual=[(.35, 1.2), (.1, .7), (-.1, .2), (2.3, 1), (-.6, 3.6)])
+a.plot(1, 2, "o", color=estilo.TERRA, ms=6); a.annotate("equilibrio", (1, 2), xytext=(2.05, .15), color=estilo.TERRA, fontsize=9, arrowprops=dict(arrowstyle="-", color=estilo.TERRA, lw=.7), bbox=dict(fc="white", ec="none", pad=1))
+a.plot(1.5, 3.5, "s", color=estilo.GRIS, ms=5); a.annotate("sin tirante", (1.5, 3.5), xytext=(7, -3), textcoords="offset points", color=estilo.GRIS, fontsize=9, bbox=dict(fc="white", ec="none", pad=.5))
+a.set(xlabel="$u_2$ (mm)", ylabel="$u_3$ (mm)"); plt.show()
+```
+
+*Caso del voladizo.* Entre las funciones $v=cx^2$, admisibles porque cumplen $v(0)=v'(0)=0$, la energía es $\Pi=\frac12EI(2c)^2L-PcL^2$. El mejor coeficiente es $c=PL/(4EI)$ y la punta baja $PL^3/(4EI)=\qty{7.5}{\mm}$, con $\Pi=-\frac12(20)(7.5)=\qty{-75}{\kN\mm}$. La solución exacta da $\qty{-100}{\kN\mm}$. La parábola no llega al fondo del valle porque la forma verdadera no es una parábola. La @sec-2-ritz convierte esta observación en un método.
+
 ## Teoremas de Castigliano {#sec-2-castigliano}
+
+El mínimo de $\Pi$ da todos los desplazamientos a la vez. A menudo interesa uno solo. Los teoremas siguientes lo obtienen derivando la energía.
 
 ::: {#thm-2-castigliano}
 ## Castigliano y Crotti-Engesser
@@ -284,6 +393,22 @@ Las cargas son independientes, luego $\partial U^{*}/\partial f_i=u_i$.
 
 La parte (a) es la definición de rigidez en forma de derivada; la parte (c) es la más usada a mano. El [teorema de Castigliano]{.indice entrada="teorema!de Castigliano"} solo da desplazamientos donde hay carga. Si no la hay, se añade una fuerza ficticia, se deriva y se iguala a cero al final.
 
+*Caso del soporte.* Con la inversa de la @sec-energia, la energía en función de las cargas es
+$$
+U=\tfrac12\vet{f}_l\T\mat{K}_{ll}^{-1}\vet{f}_l=\frac{30f_2^2+40f_2f_3+60f_3^2}{2800}.
+$$
+Sus derivadas, evaluadas en $f_2=20$ y $f_3=40$, son
+$$
+\frac{\partial U}{\partial f_2}=\frac{60(20)+40(40)}{2800}=\qty{1}{\mm},\qquad
+\frac{\partial U}{\partial f_3}=\frac{40(20)+120(40)}{2800}=\qty{2}{\mm}.
+$$
+Hay que derivar **antes** de sustituir los valores: la energía ya evaluada es un número, $50$, y no puede derivarse.
+
+*Caso del voladizo, con fuerza ficticia.* La carga $P$ está ahora en el centro de la luz y se busca el descenso de la punta, donde no hay carga. Se añade allí una fuerza $Q$. Con $s$ desde la punta, $M=Qs$ hasta el centro y $M=Qs+P\left(s-\frac L2\right)$ después. En todo el voladizo, $\partial M/\partial Q=s$. Se deriva dentro de la integral y se hace $Q=0$, con lo que el primer tramo no aporta nada:
+$$
+\Delta=\frac{\partial U}{\partial Q}\bigg|_{Q=0}=\int_{L/2}^L\frac{P\left(s-\frac L2\right)s}{EI}\dd s=\frac P{EI}\left[\frac{s^3}3-\frac{Ls^2}4\right]_{L/2}^L=\frac{5PL^3}{48EI}=\qty{3.125}{\mm}.
+$$ {#eq-2-ficticia}
+
 ::: {#cor-2-menabrea}
 ## Mínimo trabajo
 
@@ -294,7 +419,26 @@ En una estructura lineal con apoyos fijos, una reacción redundante $R$ cumple $
 Se retira el apoyo y se trata $R$ como una carga más de la estructura liberada. Por la parte (c), $\partial U/\partial R$ es el desplazamiento de su punto de aplicación, que es cero en la estructura real. Los esfuerzos de la estructura liberada son lineales en $R$: $M=M_0+R\,M_1$, y de igual forma los demás. Entonces $\partial^2U/\partial R^2=\int M_1^2/(EI)\dd x+\cdots>0$: $U$ es una parábola convexa en $R$ y el punto estacionario es su mínimo.
 :::
 
+El corolario responde a la pregunta que el equilibrio deja abierta en una estructura hiperestática. Entre los infinitos repartos que equilibran las cargas, la estructura «elige» el que almacena menos energía. El argumento vale también si la redundante es la fuerza de un elemento interior que se corta: la derivada es entonces la separación de las dos caras del corte, que en la realidad no existe.
+
+*Caso del soporte.* Los repartos posibles, según la @eq-familia, son $s_1=60-x$, $s_2=40-x$ y $s_3=x$. Su energía es
+$$
+U(x)=\frac{(60-x)^2}{2(40)}+\frac{(40-x)^2}{2(20)}+\frac{x^2}{2(10)}.
+$$
+
+| $x$, fuerza del tirante (kN) | 0 | 10 | 20 | 30 | 40 |
+|:-----------------------------|:--:|:--:|:--:|:--:|:--:|
+| $U$ (kN·mm) | 85.00 | 58.75 | **50.00** | 58.75 | 85.00 |
+
+: Energía de cinco repartos en equilibrio {#tbl-2-reparto}
+
+El mínimo está en $x=\qty{20}{\kN}$, la fuerza calculada por compatibilidad en el capítulo anterior. No es otra ley física: la condición $\partial U/\partial x=-\frac{60-x}{40}-\frac{40-x}{20}+\frac x{10}=0$ **es** la ecuación de compatibilidad, $d_3=d_1+d_2$.
+
+Conviene no confundir los dos mínimos del capítulo. La energía potencial compara desplazamientos **compatibles** y selecciona el que equilibra. El mínimo trabajo compara fuerzas **en equilibrio** y selecciona las compatibles.
+
 ## Reciprocidad {#sec-2-betti}
+
+¿Se mueve lo mismo el techo cuando se empuja el primer piso que el primer piso cuando se empuja el techo? La intuición no lo aclara. La respuesta es sí, en cualquier estructura lineal.
 
 ::: {#thm-2-betti}
 ## Betti-Maxwell
@@ -309,6 +453,10 @@ En una estructura lineal con apoyos fijos, el trabajo de un sistema de cargas $a
 
 El caso particular se obtiene con cargas unitarias aisladas en $j$ y en $i$.
 :::
+
+*Caso del soporte.* El sistema $a$ es la carga $f_2=\qty{20}{\kN}$ sola, y el $b$, $f_3=\qty{40}{\kN}$ sola. La @sec-energia dio sus desplazamientos. Las cargas de $a$ trabajan en los desplazamientos de $b$: $20(0.5714)=\qty{11.43}{\kN\mm}$. Las de $b$ en los de $a$: $40(0.2857)=\qty{11.43}{\kN\mm}$. Los desplazamientos son distintos y los trabajos, iguales.
+
+*Caso del voladizo.* La carga en la punta produce en el centro, según la @eq-2-voladizo, $P(\frac34-\frac18)L^3/(6EI)=5PL^3/(48EI)$. Es exactamente lo que la @eq-2-ficticia dio para la punta con la carga en el centro. Una cuenta sustituye a la otra.
 
 Los «desplazamientos» y «fuerzas» pueden ser también giros y momentos. Esta [reciprocidad]{.indice} tiene una aplicación inmediata: en un ensayo se puede cargar donde es cómodo y medir donde interesa, o al revés.
 
@@ -330,6 +478,14 @@ Para un giro, la fuerza unitaria se reemplaza por un momento unitario.
 Los esfuerzos auxiliares están en equilibrio con la fuerza unitaria y sus reacciones. Se les aplica el principio de los trabajos virtuales, tomando como desplazamiento virtual el **real**, que es compatible. El trabajo externo es $1\cdot\Delta$, porque las reacciones actúan en apoyos que no se mueven. El interno es el producto de cada esfuerzo auxiliar por la deformación real de la rebanada: $M_1\kappa\dd x$ con $\kappa=M/(EI)$, y lo mismo para los demás. Al igualarlos se obtiene la @eq-2-unitaria. La demostración solo exigió equilibrio al estado auxiliar.
 :::
 
+La fuerza unitaria funciona como un **detector**. Se coloca donde se quiere medir, y el principio de los trabajos virtuales traduce las deformaciones de toda la estructura en el movimiento de ese punto. El producto $M_1M/(EI)$ indica además qué zonas contribuyen más: aquellas en que ambos momentos son grandes y la sección es flexible.
+
+*Caso del voladizo.* Para la punta, $M=P(L-x)$ y $M_1=L-x$:
+$$
+\Delta=\int_0^L\frac{P(L-x)^2}{EI}\dd x=\frac{PL^3}{3EI}=\qty{10.0}{\mm}.
+$$
+La mitad de la viga junto al empotramiento aporta $1-\left(\frac12\right)^3=\frac78$ del total. Reforzar la mitad exterior apenas serviría.
+
 ::: {.idea-clave titulo="El estado auxiliar puede ser isostático"}
 La palabra «cualesquiera» ahorra mucho trabajo. En una estructura hiperestática, los esfuerzos auxiliares pueden calcularse en **cualquier** estructura isostática obtenida al suprimir apoyos o continuidades. Solo los esfuerzos reales deben ser los verdaderos.
 :::
@@ -338,7 +494,8 @@ En tramos rectos con $EI$ constante, las integrales $\int M_1M\dd x$ se tabulan.
 $$
 \int_0^L\![a_1(1-\xi)+a_2\xi]\,[b_1(1-\xi)+b_2\xi]\dd x=\frac L6\left(2a_1b_1+a_1b_2+a_2b_1+2a_2b_2\right),
 $$ {#eq-2-trapecios}
-puesto que $\int_0^1\xi^2\dd\xi=\int_0^1(1-\xi)^2\dd\xi=\frac13$ y $\int_0^1\xi(1-\xi)\dd\xi=\frac16$. La @tbl-2-integrales recoge los casos más usados.
+puesto que $\int_0^1\xi^2\dd\xi=\int_0^1(1-\xi)^2\dd\xi=\frac13$ y $\int_0^1\xi(1-\xi)\dd\xi=\frac16$. Por ejemplo, el descenso del centro del voladizo cargado en la punta necesita solo la mitad interior, de longitud $L/2$, porque $M_1$ es nulo en la otra. Los extremos valen $a_1=\frac L2$, $a_2=0$, $b_1=PL$ y $b_2=\frac{PL}2$, y la fórmula da $\frac{L/2}6\left(PL^2+\frac{PL^2}4\right)=\frac5{48}PL^3$, como antes.
+ La @tbl-2-integrales recoge los casos más usados.
 
 | Diagrama $M_1$ | Diagrama $M$ | $\int M_1M\dd x$ |
 |:--------------------------|:-------------------------------|:------:|
@@ -352,6 +509,40 @@ puesto que $\int_0^1\xi^2\dd\xi=\int_0^1(1-\xi)^2\dd\xi=\frac13$ y $\int_0^1\xi(
 
 : Integrales de productos de diagramas en un tramo de longitud $L$ {#tbl-2-integrales tbl-colwidths="[30,50,20]"}
 
+### ¿Cuándo importa el corte?
+
+En la mayoría de las vigas se conserva solo el término de flexión. Conviene saber cuánto se pierde. En una viga simplemente apoyada con carga uniforme $w$, el cortante es $V=w\left(\frac L2-x\right)$ y el unitario, $V_1=\frac12$ en la mitad izquierda. Por simetría,
+$$
+\Delta_{\text{corte}}=\frac2{GA_s}\int_0^{L/2}\frac12\,w\left(\frac L2-x\right)\dd x=\frac{wL^2}{8GA_s}.
+$$
+La flecha por flexión es $5wL^4/(384EI)$, que se deduce en el @exm-2-viga. En una sección rectangular, con $A_s=\frac56A$ e $I=Ah^2/12$, el cociente es
+$$
+\frac{\Delta_{\text{corte}}}{\Delta_{\text{flexión}}}=\frac{384}{40}\cdot\frac{EI}{GA_sL^2}=0.96\,\frac EG\left(\frac hL\right)^2 .
+$$ {#eq-2-cociente}
+Con $E/G=2.5$, el corte añade un 0.6 % si $L/h=20$, un 2.4 % si $L/h=10$ y un 9.6 % si $L/h=5$. En vigas usuales puede omitirse; en vigas de gran peralte y en muros, no.
+
+### Temperatura y movimientos de apoyo {#sec-2-termica}
+
+El @thm-2-unitaria supone apoyos fijos y deformaciones producidas solo por esfuerzos. Las dos restricciones se eliminan sin volver a empezar, porque los trabajos virtuales solo exigen que las deformaciones reales sean compatibles, **sea cual sea su origen**.
+
+::: {#cor-2-general}
+## Carga unitaria con acciones indirectas
+
+Si además de las cargas hay una deformación axial $\varepsilon_0$ y una curvatura $\kappa_0$ impuestas, por temperatura u otra causa, y los apoyos se mueven cantidades conocidas $c_i$, entonces, al conservar solo los términos axial y de flexión,
+$$
+\Delta=\int\left[N_1\left(\frac N{EA}+\varepsilon_0\right)+M_1\left(\frac M{EI}+\kappa_0\right)\right]\dd x-\sum_ir_{1i}\,c_i ,
+$$ {#eq-2-general}
+donde $r_{1i}$ es la reacción del estado unitario en la dirección de $c_i$, positiva en el sentido de $c_i$.
+:::
+
+::: {.proof}
+El estado unitario está en equilibrio. Se le aplican los trabajos virtuales con el movimiento real. Las fuerzas externas de ese estado son la fuerza unitaria y las reacciones, y su trabajo es $1\cdot\Delta+\sum r_{1i}c_i$. El trabajo interno es el de los esfuerzos unitarios en las deformaciones reales totales, $\frac N{EA}+\varepsilon_0$ y $\frac M{EI}+\kappa_0$. Se igualan y se despeja $\Delta$.
+:::
+
+**Asentamiento.** El apoyo derecho de una viga simple baja $\qty{12}{\mm}$. ¿Cuánto baja el centro? Una fuerza unitaria hacia abajo en el centro produce en ese apoyo una reacción de $\frac12$ hacia arriba, contraria al movimiento: $r_1=-\frac12$. No hay deformaciones y $\Delta=-\left(-\frac12\right)(12)=\qty{6}{\mm}$. Es lo que se espera de una viga que gira como un cuerpo rígido.
+
+**Temperatura.** Si una viga de peralte $h$ tiene una cara más caliente que la otra en $\Delta T$, con variación lineal, las fibras extremas difieren en $\alpha\,\Delta T$ por unidad de longitud y la rebanada se curva $\kappa_0=\alpha\,\Delta T/h$, con la cara caliente en el lado convexo. En una estructura isostática esa curvatura mueve la viga sin producir esfuerzos. En una hiperestática, $M$ no es nulo y debe calcularse antes.
+
 ## El método de Rayleigh-Ritz {#sec-2-ritz}
 
 El @thm-2-minima no solo caracteriza la solución: permite aproximarla. En lugar de buscar el mínimo de $\Pi$ entre todas las funciones admisibles, se busca entre las combinaciones de unas pocas:
@@ -363,6 +554,35 @@ $$
 K_{ij}=\int_0^LEI\,\varphi_i''\varphi_j''\dd x,\qquad f_i=\int_0^Lq\,\varphi_i\dd x+\sum_kP_k\varphi_i(a_k).
 $$ {#eq-2-kritz}
 Si la viga es estable, $\mat{K}$ es definida positiva: $\vet{a}\T\mat{K}\vet{a}=\int EI(v_n'')^2\dd x$ solo se anula si $v_n$ es un movimiento rígido admisible, es decir, cero. Por el @lem-2-cuadratica, los coeficientes se obtienen de $\mat{K}\vet{a}=\vet{f}$. La aproximación tiene la misma forma que el análisis matricial. No es una coincidencia: el elemento viga del capítulo 5 y los elementos finitos nacen de aquí.
+
+*Caso del voladizo.* Con $\varphi_1=x^2$ y $\varphi_2=x^3$, las segundas derivadas son $2$ y $6x$. Las integrales son inmediatas:
+$$
+\begin{aligned}
+K_{11}&=\int_0^LEI\,(2)(2)\dd x=4EIL,\qquad K_{12}=\int_0^LEI\,(2)(6x)\dd x=6EIL^2,\\
+K_{22}&=\int_0^LEI\,(6x)^2\dd x=12EIL^3 .
+\end{aligned}
+$$
+Las cargas son $f_1=PL^2$ y $f_2=PL^3$. Con una sola función, $a_1=PL^2/(4EIL)=PL/(4EI)$, el resultado de la @sec-2-minima. Con las dos,
+$$
+EI\begin{bmatrix}4L&6L^2\\6L^2&12L^3\end{bmatrix}\begin{bmatrix}a_1\\a_2\end{bmatrix}=P\begin{bmatrix}L^2\\L^3\end{bmatrix}
+\quad\Rightarrow\quad a_1=\frac{PL}{2EI},\qquad a_2=-\frac P{6EI}.
+$$
+Es la solución exacta, la @eq-2-voladizo. Siempre ocurre así cuando la solución verdadera está entre las combinaciones permitidas. Al añadir $x^3$, el coeficiente de $x^2$ se duplicó: los coeficientes no son definitivos hasta fijar el número de funciones.
+
+La @fig-2-vol compara los dos casos. Con una función, la punta baja el 75 % del valor exacto. El momento es peor: $EIv''=2a_1EI=PL/2$, constante, mientras que el verdadero varía de $PL$ a cero.
+
+```{python}
+#| label: fig-2-vol
+#| fig-pos: H
+#| fig-cap: "Voladizo con una sola función de Ritz, $v=a_1x^2$, y solución exacta: descenso (izquierda) y momento en valor absoluto (derecha)."
+L, P, EI = 3., 20., 18000.; x = np.linspace(0, L, 100)
+fig, (a, b) = plt.subplots(1, 2, figsize=(estilo.ANCHO, 2.4))
+a.plot(x, 1e3*P*(3*L*x**2 - x**3)/6/EI, color=estilo.GRIS, lw=1.6, label="exacto"); a.plot(x, 1e3*P*L*x**2/4/EI, "--", color=estilo.TERRA, label="una función")
+b.plot(x, P*(L - x), color=estilo.GRIS, lw=1.6); b.plot(x, 0*x + P*L/2, "--", color=estilo.TERRA)
+a.set(xlabel="$x$ (m)", ylabel="descenso (mm)", xlim=(0, L), ylim=(11, 0)); b.set(xlabel="$x$ (m)", ylabel="$|M|$ (kN·m)", xlim=(0, L), ylim=(0, 65)); a.legend(fontsize=9, loc="lower left"); plt.show()
+```
+
+¿Es casual que la aproximación se quede corta? No. El teorema siguiente demuestra que ocurre siempre y precisa en qué magnitud.
 
 ::: {#thm-2-ritz}
 ## Ritz nunca subestima la rigidez
@@ -388,6 +608,14 @@ y por linealidad vale también con $v_n$ en lugar de $\varphi_i$. Se escribe $v=
 *Parte (c).* Con una sola carga, $C=P\,v(a)$.
 :::
 
+La @eq-2-ortogonal tiene una lectura geométrica. Si se toma $\int EI\,v_a''v_b''\dd x$ como producto escalar de dos deformadas, el error $v-v_n$ es perpendicular a todas las funciones disponibles. La aproximación de Ritz es la **sombra** de la solución exacta sobre el conjunto elegido, y la igualdad de energías es el teorema de Pitágoras. Por eso la sombra nunca es más larga que el objeto.
+
+*Caso del voladizo.* La energía exacta es $\qty{100}{\kN\mm}$ y la de la parábola, $\frac12(20)(7.5)=\qty{75}{\kN\mm}$. El error, $v-v_1=P(Lx^2-\frac23x^3)/(4EI)$, tiene curvatura $P(L-2x)/(2EI)$ y energía
+$$
+\int_0^L\frac{P^2(L-2x)^2}{8EI}\dd x=\frac{P^2L^3}{24EI}=\qty{25}{\kN\mm}.
+$$
+En efecto, $75+25=100$.
+
 Restringir las formas posibles equivale a añadir ligaduras, y las ligaduras rigidizan. Es la versión continua del @thm-monotonia.
 
 ::: {.error-frecuente titulo="Error frecuente: extender la cota a todo"}
@@ -396,9 +624,15 @@ La cota se refiere al trabajo de las cargas. Con carga distribuida, el desplazam
 
 ## Interpretación física y límites de validez {#sec-2-limites}
 
-La @tbl-2-limites resume cuándo puede usarse cada teorema. La energía mínima exige funciones admisibles por una razón física. Una función con un quiebre equivale a una rótula, donde $v''$ no está acotada y se libera energía que la @eq-2-pi no contabiliza.
+La @tbl-2-limites resume cuándo puede usarse cada teorema. Tres casos muestran por qué las hipótesis no son una formalidad.
 
-\clearpage
+**Funciones no admisibles.** Se prueba en el voladizo la función $v=cx$, que respeta $v(0)=0$, pero no $v'(0)=0$. Como $v''=0$, su energía de deformación es nula y $\Pi=-PcL$, que disminuye sin límite al crecer $c$. No hay mínimo. La función describe una viga que gira libremente en el empotramiento, es decir, un mecanismo. Lo mismo ocurre con un quiebre en el interior: equivale a una rótula que la @eq-2-pi no contabiliza. Una función que viola un apoyo no da una mala aproximación, sino la de otra estructura.
+
+**Material que no recupera su forma.** Una barra se estira hasta plastificar y se descarga. El mismo valor de la fuerza corresponde a dos alargamientos, uno en la carga y otro en la descarga. La energía ya no es función de la fuerza ni del desplazamiento, sino de la historia, y los teoremas de Castigliano pierden su punto de partida. Los trabajos virtuales siguen siendo válidos, porque solo hablan de equilibrio y compatibilidad.
+
+**Apoyos que ceden.** Si el apoyo redundante se mueve una cantidad $c$ en el sentido de $R$, la condición no es $\partial U/\partial R=0$, sino $\partial U/\partial R=c$. En una viga empotrada y apoyada cuyo apoyo desciende $\delta$, el movimiento es contrario a $R$ y se escribe $\partial U/\partial R=-\delta$.
+
+\Needspace{20\baselineskip}
 
 | Resultado | Hipótesis indispensable | Si falla |
 |:----------------------|:-----------------------|:--------------------------------|

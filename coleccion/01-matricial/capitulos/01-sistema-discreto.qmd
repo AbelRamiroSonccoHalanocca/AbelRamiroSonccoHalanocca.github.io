@@ -58,11 +58,20 @@ Al terminar el capítulo, el lector podrá:
 
 Se suponen conocidos el diagrama de cuerpo libre, la ley de Hooke, la flexión elemental de vigas y las operaciones básicas con matrices.
 
+**Cómo leer el capítulo.** La teoría avanza acompañada por una misma estructura pequeña, el *caso conductor* de la @sec-conductor. Cada definición y cada teorema se comprueba en ella con números que pueden seguirse a mano. Conviene tener papel cerca y rehacer las cuentas antes de leer el resultado. Los ejemplos de la @sec-ejemplos vienen después y son independientes.
+
 ## Matemática necesaria {#sec-matematica}
 
 ### Transpuesta, bloques y productos
 
 Si $\mat{A}$ es de $m\times n$ y $\vet{x}$ tiene $n$ componentes, $\mat{A}\vet{x}$ es una combinación de las columnas de $\mat{A}$ con pesos $x_j$. La transpuesta cumple $(\mat{A}\mat{B})\T=\mat{B}\T\mat{A}\T$, porque el elemento $(i,j)$ de ambos miembros es $\sum_k A_{jk}B_{ki}$. El producto escalar de dos vectores es $\vet{x}\T\vet{y}$.
+
+La lectura por columnas se usará continuamente. Por ejemplo,
+$$
+\begin{bmatrix}60&-20\\-20&30\end{bmatrix}\begin{bmatrix}1\\2\end{bmatrix}
+=1\begin{bmatrix}60\\-20\end{bmatrix}+2\begin{bmatrix}-20\\30\end{bmatrix}=\begin{bmatrix}20\\40\end{bmatrix}.
+$$
+Si las columnas son «las fuerzas necesarias para mover una unidad cada nudo», el producto suma esas fuerzas en la proporción en que se mueve cada uno. Esa será la definición de rigidez.
 
 Una matriz puede dividirse en bloques. Si los tamaños son compatibles, los bloques se multiplican como si fueran números, respetando el orden:
 $$
@@ -70,6 +79,8 @@ $$
 \begin{bmatrix}\vet{x}\\\vet{y}\end{bmatrix}=
 \begin{bmatrix}\mat{A}\vet{x}+\mat{B}\vet{y}\\\mat{C}\vet{x}+\mat{D}\vet{y}\end{bmatrix}.
 $$
+
+La división en bloques servirá para separar los nudos que se mueven de los que están apoyados.
 
 ### Núcleo, imagen y rango
 
@@ -86,7 +97,13 @@ $$ {#eq-rango}
 
 La razón es la siguiente. Se toma una base de $\nucleo\mat{A}$, con $p$ vectores, y se completa con $n-p$ vectores hasta una base de todo el espacio. Las imágenes de los $n-p$ añadidos generan la imagen. Además son independientes: si una combinación de ellas fuera nula, la misma combinación de los vectores añadidos estaría en el núcleo, y eso contradice que formen una base junto con los $p$ primeros. Por tanto, la imagen tiene dimensión $n-p$.
 
-En estructuras, el núcleo contendrá los movimientos que no deforman nada. Por eso conviene saber reconocerlo.
+**Ejemplo numérico.** Sea
+$$
+\mat{B}=\begin{bmatrix}-1&1&0\\0&-1&1\\-1&0&1\end{bmatrix}.
+$$ {#eq-bnum}
+La tercera fila es la suma de las dos primeras, así que solo hay dos filas independientes y $\rango\mat{B}=2$. Con tres columnas, la @eq-rango anuncia un núcleo de dimensión $3-2=1$. Para hallarlo se resuelve $\mat{B}\vet{x}=\vet{0}$: la primera fila da $x_2=x_1$ y la segunda, $x_3=x_2$. El núcleo está formado por los múltiplos de $\begin{bmatrix}1&1&1\end{bmatrix}\T$.
+
+Esta matriz aparecerá enseguida. Cada fila calculará el alargamiento de una barra a partir de los desplazamientos de sus extremos, y el vector de unos será una traslación de toda la estructura. En general, el núcleo contendrá **los movimientos que no deforman nada**. Por eso conviene saber reconocerlo.
 
 ### Formas cuadráticas
 
@@ -102,6 +119,14 @@ $$
 =a\left(x+\frac{b}{a}y\right)^{2}+\frac{ac-b^2}{a}\,y^2,
 $$ {#eq-cuadrado}
 de modo que es definida positiva exactamente cuando $a>0$ y $ac-b^2>0$.
+
+**Ejemplo numérico.** Con $a=60$, $b=-20$ y $c=30$, la forma es $60x^2-40xy+30y^2$. El signo no se ve a simple vista, porque el término $-40xy$ puede ser negativo. Al completar el cuadrado,
+$$
+60x^2-40xy+30y^2=60\left(x-\tfrac13y\right)^2+\tfrac{70}3\,y^2,
+$$
+queda una suma de cuadrados con coeficientes positivos, que solo se anula si $y=0$ y $x=0$. En cambio, con $c=5$ el segundo coeficiente sería $5-\frac{20}3<0$: el vector $x=\frac13$, $y=1$ daría un valor negativo y la matriz no sería definida positiva, aunque todos los elementos de su diagonal lo sean.
+
+Casi todas las matrices de este libro se forman con un producto triple, $\mat{B}\T\mat{S}\mat{B}$, en el que $\mat{S}$ contiene rigideces positivas. El lema siguiente permite conocer sus propiedades sin calcularlas: basta mirar el núcleo de $\mat{B}$, que es más sencilla.
 
 ::: {#lem-gram}
 ## Productos de la forma $\mat{B}\T\mat{S}\mat{B}$
@@ -121,6 +146,8 @@ Sea $\mat{S}$ una matriz diagonal con todos sus elementos positivos y $\mat{B}$ 
 *Rango.* Se toma $\mat{S}=\mat{I}$. Como $\mat{B}\T\mat{B}$ y $\mat{B}$ tienen el mismo número de columnas y el mismo núcleo, la @eq-rango da $\rango\mat{B}=\rango(\mat{B}\T\mat{B})$. Toda columna de $\mat{B}\T\mat{B}$ es combinación de columnas de $\mat{B}\T$, luego $\rango\mat{B}\le\rango\mat{B}\T$. Al aplicar el mismo razonamiento a $\mat{B}\T$ se obtiene la desigualdad contraria.
 :::
 
+La parte más importante es la del núcleo. Dice que $\mat{B}\T\mat{S}\mat{B}$ falla exactamente donde falla $\mat{B}$, y que los valores de las rigideces no influyen en ello, siempre que sean positivos.
+
 ::: {#lem-inversa}
 ## Consecuencias para los sistemas lineales
 
@@ -137,17 +164,68 @@ Sea $\mat{A}$ simétrica de $n\times n$.
 *Parte (b).* Si $\vet{b}=\mat{A}\vet{x}$ y $\mat{A}\vet{z}=\vet{0}$, entonces $\vet{b}\T\vet{z}=\vet{x}\T\mat{A}\vet{z}=0$. Por tanto, la imagen de $\mat{A}$ está contenida en el conjunto $\mathcal{W}$ de vectores ortogonales al núcleo. Si el núcleo tiene dimensión $p$, los vectores de $\mathcal{W}$ son las soluciones de $p$ ecuaciones lineales independientes, así que $\dim\mathcal{W}=n-p$. La imagen también tiene dimensión $n-p$, por la @eq-rango. Un subespacio contenido en otro de la misma dimensión coincide con él.
 :::
 
+La parte (b) se entiende con el sistema más simple posible:
+$$
+\begin{bmatrix}1&-1\\-1&1\end{bmatrix}\begin{bmatrix}x_1\\x_2\end{bmatrix}=\begin{bmatrix}b_1\\b_2\end{bmatrix}.
+$$
+Al sumar las dos ecuaciones resulta $0=b_1+b_2$. Si los datos no cumplen esa condición, no hay solución. Si la cumplen, hay infinitas, porque la suma de una constante a $x_1$ y a $x_2$ no cambia nada. El núcleo, generado por $\begin{bmatrix}1&1\end{bmatrix}\T$, explica ambas cosas: decide qué cargas son admisibles y mide lo que queda sin determinar.
+
+### Resolver el sistema: eliminación y Cholesky {#sec-cholesky}
+
+Una vez formado el sistema $\mat{A}\vet{x}=\vet{b}$ hay que resolverlo. A mano se despeja una incógnita y se sustituye en las demás. Un programa hace lo mismo de forma ordenada: factoriza la matriz en un producto de dos triangulares, y un sistema triangular se resuelve de una incógnita en una.
+
+::: {#lem-cholesky}
+## Factorización de Cholesky
+
+Toda matriz simétrica y definida positiva se escribe de una sola manera como $\mat{A}=\mat{U}\T\mat{U}$, donde $\mat{U}$ es triangular superior y tiene la diagonal positiva.
+:::
+
+::: {.proof}
+Se razona por inducción sobre el tamaño. Una matriz de $1\times1$ es un número $a>0$, y $\mat{U}=[\sqrt a\,]$ es la única posibilidad. Se supone cierto para tamaño $n-1$. Se separan la primera fila y la primera columna:
+$$
+\mat{A}=\begin{bmatrix}a&\vet{b}\T\\\vet{b}&\mat{C}\end{bmatrix}.
+$$
+El número $a$ es positivo, porque es $\vet{x}\T\mat{A}\vet{x}$ para el vector que tiene un uno en la primera posición y ceros en las demás.
+
+*La matriz reducida.* Se define $\mat{A}_1=\mat{C}-\frac1a\vet{b}\vet{b}\T$, que es simétrica. Para cualquier $\vet{y}\ne\vet{0}$ se elige $\vet{x}$ con primera componente $t=-\vet{b}\T\vet{y}/a$ y las demás iguales a $\vet{y}$. Entonces
+$$
+0<\vet{x}\T\mat{A}\vet{x}=at^2+2t\,\vet{b}\T\vet{y}+\vet{y}\T\mat{C}\vet{y}=\vet{y}\T\mat{C}\vet{y}-\frac{(\vet{b}\T\vet{y})^2}a=\vet{y}\T\mat{A}_1\vet{y}.
+$$
+Luego $\mat{A}_1$ es definida positiva y, por hipótesis, $\mat{A}_1=\mat{U}_1\T\mat{U}_1$.
+
+*Existencia.* Se comprueba por bloques que
+$$
+\mat{U}=\begin{bmatrix}\sqrt a&\frac1{\sqrt a}\vet{b}\T\\\vet{0}&\mat{U}_1\end{bmatrix}
+\quad\Rightarrow\quad
+\mat{U}\T\mat{U}=\begin{bmatrix}a&\vet{b}\T\\\vet{b}&\frac1a\vet{b}\vet{b}\T+\mat{U}_1\T\mat{U}_1\end{bmatrix}=\mat{A}.
+$$
+
+*Unicidad.* En cualquier factorización, la primera fila de $\mat{U}$ debe cumplir $U_{11}^2=a$ y $U_{11}U_{1j}=b_{j-1}$, de donde resulta la escrita arriba. El resto debe factorizar a $\mat{A}_1$, y eso es único por hipótesis.
+:::
+
+Con la factorización, $\mat{U}\T\mat{U}\vet{x}=\vet{b}$ se resuelve en dos pasos: primero $\mat{U}\T\vet{y}=\vet{b}$, de arriba abajo, y después $\mat{U}\vet{x}=\vet{y}$, de abajo arriba.
+
+**Ejemplo numérico.** Para $\mat{A}=\begin{bmatrix}60&-20\\-20&30\end{bmatrix}$ y $\vet{b}=\begin{bmatrix}20&40\end{bmatrix}\T$:
+
+- *Factorizar.* $U_{11}=\sqrt{60}=7.746$, $U_{12}=-20/7.746=-2.582$ y $U_{22}=\sqrt{30-2.582^2}=\sqrt{23.33}=4.830$.
+- *Bajar.* $7.746\,y_1=20$ da $y_1=2.582$. Después, $-2.582\,y_1+4.830\,y_2=40$ da $y_2=46.67/4.830=9.661$.
+- *Subir.* $4.830\,x_2=9.661$ da $x_2=2.000$. Después, $7.746\,x_1-2.582\,x_2=2.582$ da $x_1=1.000$.
+
+Si durante el proceso apareciera un número negativo o nulo bajo la raíz, la matriz no sería definida positiva. Esa es la señal con la que un programa detecta una estructura inestable.
+
 ## La idea física antes de las ecuaciones {#sec-idea}
 
 Un bloque está sujeto entre dos resortes y recibe una fuerza $P$ (@fig-idea, izquierda). El bloque se desplaza $u$. El resorte izquierdo se alarga $u$ y el derecho se acorta $u$: **ambos se deforman lo mismo**, así que el más rígido desarrolla más fuerza. El bloque avanza hasta que las dos fuerzas, juntas, equilibran $P$:
 $$
 k_1u+k_2u=P,\qquad u=\frac{P}{k_1+k_2},\qquad \frac{\text{fuerza en 1}}{P}=\frac{k_1}{k_1+k_2}.
 $$
+Con $k_1=\qty{150}{\kN\per\mm}$, $k_2=\qty{50}{\kN\per\mm}$ y $P=\qty{80}{\kN}$, el bloque avanza $80/200=\qty{0.40}{\mm}$. El resorte 1 toma $150(0.40)=\qty{60}{\kN}$ y el 2, $\qty{20}{\kN}$: tres veces menos fuerza, porque es tres veces menos rígido.
 
 En la figura de la derecha, los resortes van uno detrás del otro. Ahora **ambos soportan la misma fuerza** y el más flexible se deforma más. Las deformaciones se suman:
 $$
 u=\frac{P}{k_1}+\frac{P}{k_2}.
 $$
+Los mismos resortes y la misma carga dan ahora $80/150+80/50=0.53+1.60=\qty{2.13}{\mm}$, más de cinco veces el valor anterior. El resorte flexible aporta tres cuartas partes del movimiento: en una cadena, el eslabón más blando manda.
 
 ::: {#fig-idea}
 ```{=latex}
@@ -191,24 +269,43 @@ En este capítulo cada nudo tiene **un solo** grado de libertad, un desplazamien
 
 ### De dónde salen las constantes de los resortes {#sec-constantes}
 
-**Barra axial.** Una barra de longitud $L$, área $A$ y módulo $E$, con fuerza axial constante $N$, tiene esfuerzo $N/A$ y deformación unitaria $N/(EA)$. Su alargamiento es $d=NL/(EA)$. Por tanto,
+**Barra axial.** Una barra de longitud $L$, área $A$ y módulo $E$, con fuerza axial constante $N$, tiene esfuerzo $N/A$ y deformación unitaria $N/(EA)$. Como la deformación es la misma en toda la longitud, el alargamiento es $d=NL/(EA)$. La rigidez es la fuerza por unidad de alargamiento, $N/d$:
 $$
 k=\frac{EA}{L}.
 $$ {#eq-kbarra}
+Una barra de acero de $\qty{2}{\m}$ y $\qty{1000}{\mm\squared}$ tiene $k=200(1000)/2000=\qty{100}{\kN\per\mm}$. Es útil recordarlo como orden de magnitud: diez toneladas estiran esa barra un milímetro.
 
-**Columna de un edificio de corte.** Un [edificio de corte]{.indice} supone vigas infinitamente rígidas frente a las columnas. Los extremos de cada columna se desplazan lateralmente, pero no giran (@fig-constantes, a). Sin carga en el tramo, la elástica cumple $\mathrm{d}^4v/\mathrm{d}x^4=0$ y es un polinomio cúbico. Las cuatro condiciones $v(0)=0$, $v'(0)=0$, $v(h)=\Delta$ y $v'(h)=0$ determinan
+**Columna de un edificio de corte.** Un [edificio de corte]{.indice} supone vigas infinitamente rígidas frente a las columnas. Los extremos de cada columna se desplazan lateralmente, pero no giran (@fig-constantes, a). Sin carga en el tramo, la elástica cumple $\mathrm{d}^4v/\mathrm{d}x^4=0$ y es un polinomio cúbico, $v=c_0+c_1x+c_2x^2+c_3x^3$. Las cuatro condiciones de los extremos determinan sus coeficientes:
+
+- $v(0)=0$ y $v'(0)=0$ dan $c_0=c_1=0$.
+- $v'(h)=0$ da $2c_2h+3c_3h^2=0$, es decir, $c_2=-\frac32c_3h$.
+- $v(h)=\Delta$ da $c_2h^2+c_3h^3=-\frac12c_3h^3=\Delta$. Luego $c_3=-2\Delta/h^3$ y $c_2=3\Delta/h^2$.
+
+La elástica es
 $$
 v(x)=\Delta\left(3\,\frac{x^2}{h^2}-2\,\frac{x^3}{h^3}\right).
 $$
-Se comprueba por sustitución: $v(h)=\Delta(3-2)=\Delta$ y $v'(x)=\Delta(6x/h^2-6x^2/h^3)$ se anula en $x=0$ y en $x=h$. El cortante es $V=EIv'''=-12EI\Delta/h^3$, constante en la altura. Su magnitud dividida entre $\Delta$ es la rigidez lateral:
+El momento, $M=EIv''=6EI\Delta(h-2x)/h^3$, es máximo en los extremos, $6EI\Delta/h^2$, y nulo a media altura. El cortante es $V=EIv'''=-12EI\Delta/h^3$, constante en la altura. Su magnitud dividida entre $\Delta$ es la rigidez lateral:
 $$
 k=\frac{12\,EI}{h^3}.
 $$ {#eq-kcolumna}
 
-**Diagonal biarticulada.** Cuando el piso se desplaza $\Delta$, la diagonal de longitud $L_d$ e inclinación $\alpha$ se alarga $\Delta\cos\alpha$, si $\Delta$ es pequeño frente a $L_d$ (@fig-constantes, b). Su fuerza axial es $N=(EA/L_d)\,\Delta\cos\alpha$, y la componente horizontal, $N\cos\alpha$. Luego
+*Comprobación por equilibrio.* La columna entera, sometida a dos fuerzas $V$ separadas $h$ y a un momento $6EI\Delta/h^2$ en cada extremo, exige $Vh=2(6EI\Delta/h^2)$, que es de nuevo $V=12EI\Delta/h^3$.
+
+La altura entra al cubo: una columna un 33 % más alta, de 3 a $\qty{4}{\m}$, conserva solo $(3/4)^3=42$ % de la rigidez. Por eso los pisos bajos altos son flexibles. También importa el giro del extremo superior. Si pudiera girar libremente, la columna sería un voladizo, con $k=3EI/h^3$, la cuarta parte. Un pórtico real está entre ambos valores.
+
+**Diagonal biarticulada.** Cuando el piso se desplaza $\Delta$, la diagonal de longitud $L_d$ e inclinación $\alpha$ se alarga $\Delta\cos\alpha$, si $\Delta$ es pequeño frente a $L_d$ (@fig-constantes, b). Para verlo, sea $a=L_d\cos\alpha$ su proyección horizontal. La longitud nueva es
+$$
+\sqrt{L_d^2+2a\Delta+\Delta^2}=L_d+\Delta\cos\alpha+\frac{\Delta^2\operatorname{sen}^2\alpha}{2L_d}+\cdots,
+$$
+según el desarrollo $\sqrt{1+z}=1+\frac z2-\frac{z^2}8+\cdots$. En una diagonal 3-4-5 de $\qty{5}{\m}$ con $\Delta=\qty{10}{\mm}$, el primer término da $\qty{8}{\mm}$ y el segundo solo $\qty{0.0036}{\mm}$: puede despreciarse.
+
+La fuerza axial es $N=(EA/L_d)\,\Delta\cos\alpha$, y la componente horizontal, $N\cos\alpha$. Luego
 $$
 k=\frac{EA}{L_d}\cos^2\alpha.
 $$ {#eq-kdiagonal}
+
+El coseno aparece dos veces por razones distintas: una al convertir el desplazamiento en alargamiento y otra al proyectar la fuerza. Es el primer indicio de que compatibilidad y equilibrio comparten coeficientes.
 
 ::: {#fig-constantes}
 ```{=latex}
@@ -254,6 +351,35 @@ El modelo de corte necesita vigas mucho más rígidas que las columnas. Las viga
 
 La @sec-limites examina qué ocurre cuando falla cada una.
 
+### El caso conductor {#sec-conductor}
+
+La @fig-conductor muestra un soporte metálico de dos niveles. Los montantes del primer nivel tienen, en conjunto, una rigidez lateral de $\qty{40}{\kN\per\mm}$, y los del segundo, $\qty{20}{\kN\per\mm}$. Un tirante une la base con el nivel superior y aporta $\qty{10}{\kN\per\mm}$. Las fuerzas laterales son $f_2=\qty{20}{\kN}$ y $f_3=\qty{40}{\kN}$. El nudo 1 es la base.
+
+::: {#fig-conductor}
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}
+  \draw[barra](0,0)--(0,3)(2.4,0)--(2.4,3);\draw[barra,line width=3pt](0,1.5)--(2.4,1.5)(0,3)--(2.4,3);
+  \draw[terra,line width=1.4pt,dashed](0,0)--(2.4,3);
+  \pic at(0,0){empotrado};\pic at(2.4,0){empotrado};
+  \draw[carga,line width=1.1pt](-1.1,1.5)--node[above,font=\small]{$f_2$}(-.1,1.5);\draw[carga,line width=1.1pt](-1.1,3)--node[above,font=\small]{$f_3$}(-.1,3);
+  \node[font=\small]at(1.2,-.75){(a) Soporte};
+  \end{scope}
+  \begin{scope}[shift={(5.2,0)}]
+  \resorte{(0,1.4)}{(2.8,1.4)}{$k_1=40$}\resorte{(2.8,1.4)}{(5.6,1.4)}{$k_2=20$}
+  \draw[azulosc,line width=.9pt](5.6,1.4)--(5.6,.35)(0,1.4)--(0,.35);\resorte[below=4pt]{(0,.35)}{(5.6,.35)}{$k_3=10$}
+  \pic at(0,1.4){muroizq};\pic at(0,.35){muroizq};
+  \draw[carga,line width=1.1pt](2.8,2.2)--node[above,font=\small]{$f_2=20$ kN}(3.9,2.2);\draw[carga,line width=1.1pt](5.6,2.2)--node[above,font=\small]{$f_3=40$ kN}(6.7,2.2);
+  \node[nodo]at(0,1.4){1};\node[nodo]at(2.8,1.4){2};\node[nodo]at(5.6,1.4){3};
+  \node[font=\small]at(2.8,-.75){(b) Modelo (rigideces en kN/mm)};
+  \end{scope}
+\end{tikzpicture}
+```
+Caso conductor. El elemento 1 une los nudos 1 y 2; el elemento 2, los nudos 2 y 3; el elemento 3, los nudos 1 y 3.
+:::
+
+No es una serie ni un paralelo puro. Los elementos 1 y 2 están en serie, y esa cadena trabaja en paralelo con el tirante, pero la fuerza $f_2$ entra en medio de la cadena. La estática tampoco alcanza: al cortar por el primer nivel, las dos fuerzas desconocidas $s_1$ y $s_3$ deben sumar $\qty{60}{\kN}$, y nada más se sabe de ellas.
+
 ## Las tres leyes en forma matricial {#sec-leyes}
 
 El elemento $e$ une los nudos $i$ y $j$ (@fig-elemento). El sistema tiene $n$ nudos y $n_e$ elementos.
@@ -286,10 +412,14 @@ $$
 $$ {#eq-compat}
 donde la fila $e$ de la [matriz de compatibilidad]{.indice entrada="matriz!de compatibilidad"} $\mat{B}$ tiene $-1$ en la columna $i$, $+1$ en la columna $j$ y ceros en las demás.
 
+*Caso conductor.* Los tres alargamientos son $d_1=u_2-u_1$, $d_2=u_3-u_2$ y $d_3=u_3-u_1$. La matriz $\mat{B}$ es la de la @eq-bnum. Que su tercera fila sea la suma de las otras dos tiene sentido físico: el tirante se alarga lo que se alargan juntos los dos niveles.
+
 **Ley constitutiva.** Por (H1), $s_e=k_e d_e$. Con $\mat{S}=\diag(k_1,\dots,k_{n_e})$,
 $$
 \vet{s}=\mat{S}\vet{d}.
 $$ {#eq-constitutiva}
+
+Es la única ley en la que interviene el material. *Caso conductor:* $\mat{S}=\diag(40,20,10)$ kN/mm. Es diagonal porque la fuerza de cada elemento depende solo de su propio alargamiento.
 
 **Equilibrio.** Un elemento traccionado tira de sus dos nudos hacia dentro: del nudo $i$ hacia la derecha, con $+s_e$, y del nudo $j$ hacia la izquierda, con $-s_e$. Sobre un nudo cualquiera, la carga externa y las acciones de los elementos suman cero:
 $$
@@ -299,6 +429,30 @@ Al despejar $f_i$, cada elemento que llega aporta $+s_e$ y cada elemento que sal
 $$
 \vet{f}=\mat{B}\T\vet{s}.
 $$ {#eq-equilibrio}
+
+*Caso conductor.* La @fig-dcl separa los nudos. El equilibrio de cada uno da
+$$
+\begin{aligned}
+\text{nudo 1:}\quad&f_1=-s_1-s_3,\\
+\text{nudo 2:}\quad&f_2=\phantom{-}s_1-s_2,\\
+\text{nudo 3:}\quad&f_3=\phantom{-}s_2+s_3,
+\end{aligned}
+\qquad\text{es decir,}\qquad
+\vet{f}=\begin{bmatrix}-1&0&-1\\1&-1&0\\0&1&1\end{bmatrix}\begin{bmatrix}s_1\\s_2\\s_3\end{bmatrix}.
+$$
+La matriz es la transpuesta de la @eq-bnum. No se ha buscado: ha salido de sumar fuerzas.
+
+::: {#fig-dcl}
+```{=latex}
+\begin{tikzpicture}
+  \foreach \x/\i in {0/1,5/2,10/3}\node[nodo,minimum size=18pt](n\i)at(\x,0){\i};
+  \draw[carga](.4,.18)--(1.5,.18)node[above,font=\small]{$s_1$};\draw[carga](.4,-.18)--(1.5,-.18)node[below,font=\small]{$s_3$};\draw[carga,azulosc](-1.5,0)node[above,font=\small]{$f_1$}--(-.4,0);
+  \draw[carga](4.6,0)--(3.5,0)node[above,font=\small]{$s_1$};\draw[carga](5.4,0)--(6.5,0)node[above,font=\small]{$s_2$};\draw[carga,azulosc](5,.45)--(6.1,.45)node[above,font=\small]{$f_2$};
+  \draw[carga](9.6,.18)--(8.5,.18)node[above,font=\small]{$s_2$};\draw[carga](9.6,-.18)--(8.5,-.18)node[below,font=\small]{$s_3$};\draw[carga,azulosc](10.4,0)--(11.5,0)node[above,font=\small]{$f_3$};
+\end{tikzpicture}
+```
+Nudos del caso conductor. Cada elemento traccionado tira de sus dos extremos. En el nudo 1, $f_1$ es la reacción.
+:::
 
 La misma matriz aparece en compatibilidad y, transpuesta, en equilibrio. No es casualidad: el capítulo de energía mostrará que lo exige el principio de los trabajos virtuales.
 
@@ -325,6 +479,8 @@ $$ {#eq-ke}
 
 Conviene leerla por columnas. La primera contiene las fuerzas necesarias para desplazar una unidad el nudo $i$ con el $j$ fijo: $k_e$ en $i$ y la reacción $-k_e$ en $j$.
 
+La suma nula de cada columna expresa que el elemento está en equilibrio: lo que se empuja en un extremo se sostiene en el otro.
+
 ::: {#def-rigidez}
 ## Coeficiente de rigidez
 
@@ -333,9 +489,19 @@ $K_{ij}$ es la fuerza que hay que aplicar en el grado de libertad $i$ cuando el 
 
 La definición es consecuencia de $\vet{f}=\mat{K}\vet{u}$: si $\vet{u}$ tiene un uno en la posición $j$ y ceros en las demás, $\vet{f}$ es la columna $j$ de $\mat{K}$.
 
+*Caso conductor.* La definición permite escribir $\mat{K}$ sin multiplicar matrices. Se mueve el nudo 2 una unidad con los demás quietos. El elemento 1 se alarga $\qty{1}{\mm}$ y el 2 se acorta $\qty{1}{\mm}$; el 3 no se entera. Para sostener esa posición hay que empujar el nudo 2 con $40+20=\qty{60}{\kN}$, y sujetar los nudos 1 y 3 con $-40$ y $\qty{-20}{\kN}$. Esa es la segunda columna. Al repetir con los otros nudos,
+$$
+\mat{K}=\begin{bmatrix}50&-40&-10\\-40&60&-20\\-10&-20&30\end{bmatrix}\unit{\kN\per\mm}.
+$$ {#eq-kconductor}
+
 ### Ensamblaje {#sec-ensamblaje}
 
-En la práctica no se forma $\mat{B}\T\mat{S}\mat{B}$, sino que se suman las contribuciones de los elementos. La matriz booleana $\mat{L}^e$, de $2\times n$, extrae los desplazamientos del elemento: $\vet{u}^e=\mat{L}^e\vet{u}$. Su primera fila tiene un uno en la columna $i$, y la segunda, en la columna $j$.
+En la práctica no se forma $\mat{B}\T\mat{S}\mat{B}$, sino que se suman las contribuciones de los elementos. La matriz booleana $\mat{L}^e$, de $2\times n$, extrae los desplazamientos del elemento: $\vet{u}^e=\mat{L}^e\vet{u}$. Su primera fila tiene un uno en la columna $i$, y la segunda, en la columna $j$. En el caso conductor, el elemento 3 une los nudos 1 y 3, y
+$$
+\mat{L}^3=\begin{bmatrix}1&0&0\\0&0&1\end{bmatrix},\qquad
+\mat{L}^{3\mathsf{T}}\,\mat{k}^3\,\mat{L}^3=\begin{bmatrix}10&0&-10\\0&0&0\\-10&0&10\end{bmatrix}.
+$$
+Los cuatro números de $\mat{k}^3$ han ido a parar a las filas y columnas 1 y 3. El teorema afirma que sumar estas matrices equivale al producto $\mat{B}\T\mat{S}\mat{B}$.
 
 ::: {#thm-ensamblaje}
 ## Equivalencia de los dos ensamblajes
@@ -358,6 +524,12 @@ El producto $\mat{L}^{e\mathsf{T}}\mat{k}^e\mat{L}^e$ no se calcula: solo coloca
 
 - $K_{ii}$ es la suma de las rigideces de todos los elementos conectados al nudo $i$.
 - $K_{ij}$, con $i\neq j$, es menos la suma de las rigideces de los elementos que unen $i$ con $j$, y cero si no hay ninguno.
+
+*Caso conductor.* La suma de los tres elementos es
+$$
+\begin{bmatrix}40&-40&0\\-40&40&0\\0&0&0\end{bmatrix}+\begin{bmatrix}0&0&0\\0&20&-20\\0&-20&20\end{bmatrix}+\begin{bmatrix}10&0&-10\\0&0&0\\-10&0&10\end{bmatrix}=\begin{bmatrix}50&-40&-10\\-40&60&-20\\-10&-20&30\end{bmatrix},
+$$
+que coincide con la @eq-kconductor. La @fig-ensamblaje muestra la misma operación con dos resortes en serie.
 
 ::: {#fig-ensamblaje}
 ```{=latex}
@@ -400,7 +572,11 @@ Sea $\mat{K}$ la matriz de una red de resortes sin apoyos, con todas las $k_e>0$
 
 Una red sin apoyos puede trasladarse como un sólido rígido sin esfuerzo alguno. Por eso $\mat{K}$ es [singular]{.indice entrada="matriz!singular"} antes de colocar los apoyos: no es un defecto del cálculo, sino física. También se deduce que **cada fila y cada columna de $\mat{K}$ suman cero**, porque el vector de unos está en el núcleo y $\mat{K}$ es simétrica. Es la comprobación más barata de un ensamblaje.
 
+*Caso conductor.* Las filas de la @eq-kconductor suman $50-40-10=0$, $-40+60-20=0$ y $-10-20+30=0$. El significado es concreto: si los tres nudos avanzan $\qty{1}{\mm}$ a la vez, ningún elemento se deforma y no hace falta fuerza alguna.
+
 ### Apoyos, solución y reacciones {#sec-apoyos}
+
+En cada nudo se conoce una de dos cosas. Si está libre, se conoce su fuerza y se ignora su desplazamiento. Si está apoyado, se conoce su desplazamiento y se ignora la fuerza que hace el apoyo. Nunca se conocen ni se ignoran las dos. Ordenar los grados de libertad según ese criterio separa el problema en dos partes.
 
 Se ordenan los grados de libertad en libres ($l$) y restringidos ($r$). La ecuación $\mat{K}\vet{u}=\vet{f}$ queda por bloques. En los apoyos, la fuerza externa total es la carga aplicada $\vet{f}_r$ más la reacción $\vet{r}$:
 $$
@@ -418,6 +594,21 @@ $$ {#eq-solucion}
 
 Con apoyos fijos, $\vet{u}_r=\vet{0}$ y la primera se reduce a $\mat{K}_{ll}\vet{u}_l=\vet{f}_l$. Si un apoyo se mueve una cantidad conocida, $-\mat{K}_{lr}\vet{u}_r$ actúa como una carga equivalente.
 
+*Caso conductor.* El nudo 1 está apoyado y los nudos 2 y 3 son libres. Se tacha la primera fila y la primera columna de la @eq-kconductor:
+$$
+\begin{bmatrix}60&-20\\-20&30\end{bmatrix}\begin{bmatrix}u_2\\u_3\end{bmatrix}=\begin{bmatrix}20\\40\end{bmatrix}
+\quad\Rightarrow\quad u_2=\qty{1.00}{\mm},\quad u_3=\qty{2.00}{\mm}.
+$$
+Es el sistema resuelto por Cholesky en la @sec-cholesky. La reacción sale de la fila tachada, $r_1=-40(1)-10(2)=\qty{-60}{\kN}$, opuesta a la carga total. Las fuerzas internas son
+$$
+s_1=40(1-0)=\qty{40}{\kN},\qquad s_2=20(2-1)=\qty{20}{\kN},\qquad s_3=10(2-0)=\qty{20}{\kN}.
+$$
+La pregunta que la estática dejó abierta queda respondida: de los $\qty{60}{\kN}$ que llegan a la base, el primer nivel toma 40 y el tirante, 20.
+
+*Un movimiento de la base.* Si, sin cargas, la base avanza $u_1=\qty{0.5}{\mm}$, la carga equivalente es $-\mat{K}_{lr}u_1=\begin{bmatrix}40&10\end{bmatrix}\T(0.5)=\begin{bmatrix}20&5\end{bmatrix}\T$ kN. Las ecuaciones $60u_2-20u_3=20$ y $-20u_2+30u_3=5$ dan $u_2=u_3=\qty{0.5}{\mm}$. El soporte acompaña a la base sin deformarse. Un movimiento de apoyo solo produce fuerzas cuando otro apoyo se opone a él.
+
+Queda por saber cuándo se puede resolver la primera ecuación. La respuesta no depende de los valores de las rigideces, sino de la colocación de los apoyos.
+
 ::: {#thm-unicidad}
 ## Existencia y unicidad
 
@@ -433,6 +624,8 @@ Sea $\mat{B}_l$ la matriz formada por las columnas libres de $\mat{B}$. Entonces
 
 Cuando $\mat{K}_{ll}$ es definida positiva es invertible, por el @lem-inversa, y la @eq-solucion determina $\vet{u}_l$ y después $\vet{r}$.
 :::
+
+*Caso conductor.* La red es de una sola pieza y el nudo 1 la sujeta. El criterio de la @eq-cuadrado lo confirma: $60>0$ y $60(30)-20^2=1400>0$. Si se eliminaran los elementos 2 y 3, el nudo 3 quedaría suelto y formaría por sí solo una parte conexa sin apoyo. Su fila y su columna serían nulas, y ninguna carga $f_3$ distinta de cero podría equilibrarse.
 
 ::: {#cor-equilibrio}
 ## Equilibrio global
@@ -456,9 +649,22 @@ Sean $\vet{u}^{(1)}$ y $\vet{u}^{(2)}$ las soluciones de una misma estructura es
 Por linealidad del producto, $\mat{K}(\alpha\vet{u}^{(1)}+\beta\vet{u}^{(2)})=\alpha\mat{K}\vet{u}^{(1)}+\beta\mat{K}\vet{u}^{(2)}$, que es la combinación de las fuerzas externas. Los desplazamientos de apoyo se combinan igual. La solución es única por el @thm-unicidad, así que no hay otra. Las fuerzas $\vet{s}=\mat{S}\mat{B}\vet{u}$ y las reacciones de la @eq-solucion dependen linealmente de $\vet{u}$ y de las cargas.
 :::
 
+*Caso conductor.* Con cada carga por separado,
+$$
+\begin{aligned}
+\text{solo }f_2=\qty{20}{\kN}:\quad&\begin{bmatrix}u_2\\u_3\end{bmatrix}=\frac{1}{1400}\begin{bmatrix}30(20)\\20(20)\end{bmatrix}=\begin{bmatrix}0.429\\0.286\end{bmatrix}\unit{\mm},\\[3pt]
+\text{solo }f_3=\qty{40}{\kN}:\quad&\begin{bmatrix}u_2\\u_3\end{bmatrix}=\frac{1}{1400}\begin{bmatrix}20(40)\\60(40)\end{bmatrix}=\begin{bmatrix}0.571\\1.714\end{bmatrix}\unit{\mm}.
+\end{aligned}
+$$
+La suma es $\begin{bmatrix}1.000&2.000\end{bmatrix}\T$ mm, la solución conocida. Se ha usado la inversa
+$$
+\mat{K}_{ll}^{-1}=\frac1{1400}\begin{bmatrix}30&20\\20&60\end{bmatrix}\unit{\mm\per\kN}.
+$$
+Sus columnas son los desplazamientos por una fuerza unitaria en cada nudo, y basta guardarlas para estudiar cualquier combinación de cargas.
+
 La [superposición]{.indice} descansa en que $\mat{K}$ no cambia con la carga. Si la rigidez depende del desplazamiento, el teorema deja de valer.
 
-**Energía.** Un resorte alargado $d_e$ almacena $\frac12k_ed_e^2$. La [energía de deformación]{.indice entrada="energía!de deformación"} de la red es
+**Energía.** Al estirar un resorte poco a poco, la fuerza crece de $0$ a $k_ed_e$. El trabajo es el área bajo esa recta, un triángulo de base $d_e$ y altura $k_ed_e$. El resorte almacena, por tanto, $\frac12k_ed_e^2$. La [energía de deformación]{.indice entrada="energía!de deformación"} de la red es
 $$
 U=\sum_e\tfrac12k_ed_e^2=\tfrac12\vet{d}\T\mat{S}\vet{d}=\tfrac12\vet{u}\T\mat{K}\vet{u}.
 $$ {#eq-energia}
@@ -468,6 +674,12 @@ $$
 W=\int_0^1(\tau\vet{f}_l)\T\vet{u}_l\dd\tau=\tfrac12\vet{f}_l\T\vet{u}_l .
 $$
 Al sustituir $\vet{f}_l=\mat{K}_{ll}\vet{u}_l$ se obtiene $W=U$. La igualdad $\frac12\vet{f}_l\T\vet{u}_l=\sum_e s_e^2/(2k_e)$ sirve como verificación, porque un miembro usa cargas y desplazamientos y el otro solo fuerzas internas.
+
+*Caso conductor.* Por fuera, $\frac12[20(1)+40(2)]=\qty{50}{\kN\mm}$. Por dentro,
+$$
+\frac{40^2}{2(40)}+\frac{20^2}{2(20)}+\frac{20^2}{2(10)}=20+10+20=\qty{50}{\kN\mm}.
+$$
+El tirante almacena tanta energía como el primer nivel con la mitad de su fuerza, porque es cuatro veces más flexible.
 
 **Refuerzo.** La cantidad $C=\vet{f}_l\T\vet{u}_l=2W$ se llama [flexibilidad global]{.indice} o *compliance*. Con una sola carga $P$, $C=Pu_P$, donde $u_P$ es el desplazamiento del punto cargado.
 
@@ -489,11 +701,23 @@ $$
 El máximo del primer miembro es la nueva flexibilidad $C'$, luego $C'\le C$.
 :::
 
+*Caso conductor.* Sin el tirante, la estructura es una cadena. El primer nivel lleva $\qty{60}{\kN}$ y el segundo, $\qty{40}{\kN}$, de modo que $u_2=60/40=\qty{1.5}{\mm}$ y $u_3=1.5+40/20=\qty{3.5}{\mm}$. La flexibilidad global es $C=20(1.5)+40(3.5)=\qty{170}{\kN\mm}$. Con el tirante baja a $20(1)+40(2)=\qty{100}{\kN\mm}$.
+
 El teorema habla de la flexibilidad **global**. Un desplazamiento concreto sí puede aumentar al reforzar, como muestra el @exr-paradoja.
 
 ## Indeterminación estática y cinemática {#sec-indeterminacion}
 
-El equilibrio de los grados de libertad libres es $\mat{B}_l\T\vet{s}=\vet{f}_l$: $n_l$ ecuaciones con $n_e$ incógnitas.
+¿Por qué unas estructuras se resuelven con la estática y otras no? El equilibrio de los grados de libertad libres es $\mat{B}_l\T\vet{s}=\vet{f}_l$: $n_l$ ecuaciones con $n_e$ incógnitas. Si sobran incógnitas, el equilibrio admite muchas respuestas.
+
+*Caso conductor.* Hay dos ecuaciones, $s_1-s_2=20$ y $s_2+s_3=40$, y tres incógnitas. Si se llama $x$ a la fuerza del tirante, las dos primeras fuerzas quedan en función de ella:
+$$
+\begin{bmatrix}s_1\\s_2\\s_3\end{bmatrix}=\begin{bmatrix}60\\40\\0\end{bmatrix}+x\begin{bmatrix}-1\\-1\\1\end{bmatrix}.
+$$ {#eq-familia}
+**Cualquier** valor de $x$ equilibra las cargas. El último vector es un conjunto de fuerzas que se equilibra solo: el tirante tira y los montantes empujan. Lo que elige el valor real es la compatibilidad. El tirante se alarga lo mismo que los dos niveles juntos, $d_1+d_2=d_3$:
+$$
+\frac{60-x}{40}+\frac{40-x}{20}=\frac{x}{10}\quad\Rightarrow\quad 3.5=0.175\,x\quad\Rightarrow\quad x=\qty{20}{\kN}.
+$$
+Es la fuerza ya calculada. La dimensión de la familia, uno en este caso, mide cuánto le falta a la estática.
 
 ::: {#def-indeterminacion}
 ## Grados de indeterminación
@@ -515,6 +739,18 @@ Si la estructura es estable ($g_m=0$), $g_h=n_e-n_l$. Si además $g_h=0$, las fu
 La matriz $\mat{B}_l$ tiene $n_l$ columnas y $\mat{B}_l\T$ tiene $n_e$. Sea $\rho$ su rango común (@lem-gram). La @eq-rango da $g_m=n_l-\rho$ y $g_h=n_e-\rho$. Al restar se obtiene la @eq-conteo. Si $g_m=g_h=0$, entonces $n_e=n_l=\rho$, la matriz $\mat{B}_l\T$ es cuadrada e invertible y $\vet{s}=(\mat{B}_l\T)^{-1}\vet{f}_l$, donde no aparece $\mat{S}$.
 :::
 
+La @tbl-conteo aplica la regla a tres versiones del soporte. En la última, el segundo nivel y el tirante se han retirado, y un segundo elemento duplica el primer nivel.
+
+| Elementos | $n_e$ | $n_l$ | Rango de $\mat{B}_l$ | $g_h$ | $g_m$ | Comportamiento |
+|:----------------------|:--:|:--:|:--:|:--:|:--:|:------------------------|
+| 1–2, 2–3 y 1–3 | 3 | 2 | 2 | 1 | 0 | hiperestático y estable |
+| 1–2 y 2–3 | 2 | 2 | 2 | 0 | 0 | isostático |
+| 1–2, dos veces | 2 | 2 | 1 | 1 | 1 | redundante abajo y suelto arriba |
+
+: Conteo en tres versiones del caso conductor {#tbl-conteo tbl-colwidths="[21,8,8,16,8,8,31]"}
+
+Las dos últimas filas tienen el mismo $n_e-n_l=0$. Una resiste y la otra se cae.
+
 ::: {.error-frecuente titulo="Error frecuente: contar no demuestra la estabilidad"}
 La @eq-conteo solo da la **diferencia** $g_h-g_m$. Una estructura puede cumplir $n_e=n_l$ y tener a la vez una redundancia en una zona y un mecanismo en otra. La estabilidad se decide con el rango de $\mat{B}_l$ o con el @thm-unicidad, como en el @exr-conteo.
 :::
@@ -522,6 +758,10 @@ La @eq-conteo solo da la **diferencia** $g_h-g_m$. Una estructura puede cumplir 
 ## Interpretación física y límites de validez {#sec-limites}
 
 La matriz $\mat{K}$ resume la estructura sin referirse a las cargas. Su diagonal mide cuánto se resiste cada nudo a moverse solo. Los términos fuera de la diagonal miden el acoplamiento: un cero indica que no hay conexión directa. En cambio, $\mat{K}_{ll}^{-1}$ suele ser llena, porque una carga en un punto mueve toda la parte conexa.
+
+Las dos matrices responden a preguntas opuestas. La columna $j$ de $\mat{K}$ indica qué fuerzas hacen falta para mover **solo** el nudo $j$, con los demás sujetos. La columna $j$ de $\mat{K}_{ll}^{-1}$ indica cómo se mueve **todo** cuando se empuja solo el nudo $j$, con los demás sueltos. Por eso $1/K_{jj}$ no es la flexibilidad del nudo. En el caso conductor, $1/K_{33}=1/30=0.033$, mientras que el nudo 3 se desplaza en realidad $60/1400=\qty{0.043}{\mm\per\kN}$: con el nudo 2 libre de moverse, la estructura es más blanda.
+
+\Needspace{20\baselineskip}
 
 | Hipótesis | Qué ocurre si falla | Cómo se advierte |
 |:------------------|:-----------------------------|:-------------------------|
@@ -533,7 +773,21 @@ La matriz $\mat{K}$ resume la estructura sin referirse a las cargas. Su diagonal
 
 : Consecuencias de violar las hipótesis {#tbl-limites tbl-colwidths="[24,43,33]"}
 
-Un ejemplo de la primera fila: un arriostre de cable solo trabaja en tracción. Al invertir la carga, su rigidez desaparece. Las respuestas a carga positiva y negativa no son opuestas, y la suma de casos de carga da resultados falsos.
+La tabla ayuda a sospechar. Para decidir hacen falta números, y tres estimaciones sencillas bastan para empezar.
+
+**Arriostre que solo trabaja en tracción.** Se supone que la diagonal del @exm-portico es un cable. Con $V=\qty{60}{\kN}$ hacia la derecha se tensa y $u=60/27.8=\qty{2.16}{\mm}$. Con la fuerza hacia la izquierda se afloja, su rigidez desaparece y $u=-60/15=\qty{-4.00}{\mm}$. Las respuestas a cargas opuestas no son opuestas, y su suma no es cero. La superposición de casos de carga da resultados falsos.
+
+**Efecto P-$\Delta$.** Un piso de altura $h$ y rigidez lateral $k$ soporta una carga vertical total $P_v$. Al desplazarse $\Delta$, esa carga produce un momento de volteo adicional $P_v\Delta$. El equilibrio en la posición deformada es
+$$
+Vh+P_v\Delta=k\Delta\,h\quad\Rightarrow\quad \Delta=\frac{V/k}{1-\theta},\qquad \theta=\frac{P_v}{kh}.
+$$ {#eq-pdelta}
+El desplazamiento lineal $V/k$ se amplifica en $1/(1-\theta)$. En el primer piso del @exm-integrador, con $k=\qty{80}{\kN\per\mm}$ y $h=\qty{4}{\m}$, una carga vertical supuesta de $\qty{6000}{\kN}$ da $\theta=6000/[80\,000(4)]=0.019$: un 2 % más, poco importante. Con $\theta=1$, la carga vertical anula toda la rigidez y el piso es inestable. La fórmula ignora la curvatura de cada columna, que el capítulo 13 tratará.
+
+**Carga variable.** Una masa $m$ sobre un resorte $k$, con una fuerza $P_0\operatorname{sen}\omega t$, cumple $m\ddot u+ku=P_0\operatorname{sen}\omega t$. Al sustituir $u=A\operatorname{sen}\omega t$ resulta $(k-\omega^2m)A=P_0$, es decir,
+$$
+A=\frac{P_0/k}{1-\omega^2m/k}.
+$$
+Si la carga varía cinco veces más despacio que la vibración natural, $\omega^2m/k=0.04$ y el error de usar la solución estática es del 4 %. Cuando ambas frecuencias se acercan, el análisis estático pierde todo sentido.
 
 ## Procedimiento de cálculo {#sec-procedimiento}
 

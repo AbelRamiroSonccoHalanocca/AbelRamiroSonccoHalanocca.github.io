@@ -33,13 +33,14 @@ Matriz ensamblada, en kN/mm. Cada fila suma cero:
 $$
 \mat{K}=\begin{bmatrix}150&-150&0\\-150&250&-100\\0&-100&100\end{bmatrix}.
 $$
-Con $u_1=u_3=0$ queda la ecuación de la fila 2: $250\,u_2=75$, de donde $u_2=\qty{0.300}{\mm}$.
+El término central, $150+100$, es la rigidez conjunta de los dos tramos vistos desde la unión. Con $u_1=u_3=0$, las filas 1 y 3 solo servirán para las reacciones. Queda la ecuación de la fila 2: $250\,u_2=75$, de donde $u_2=\qty{0.300}{\mm}$.
 
 Las fuerzas internas son $s_1=150(0.300-0)=\qty{45}{\kN}$ (tracción) y $s_2=100(0-0.300)=\qty{-30}{\kN}$ (compresión). Los esfuerzos son $45\,000/900=\qty{50}{\MPa}$ y $-30\,000/400=\qty{-75}{\MPa}$. Las reacciones, de las filas 1 y 3, son $r_1=-150(0.300)=\qty{-45}{\kN}$ y $r_3=-100(0.300)=\qty{-30}{\kN}$.
 
 **Verificación por equilibrio.** $-45+75-30=0$. **Por energía:** $\frac12(75)(0.300)=\qty{11.25}{\kN\mm}$ y $\dfrac{45^2}{2(150)}+\dfrac{30^2}{2(100)}=6.75+4.50=\qty{11.25}{\kN\mm}$.
 
 **Interpretación.** El tramo 1 toma el 60 % de la carga porque aporta el 60 % de la rigidez. Sin embargo, el tramo 2 tiene mayor esfuerzo: ambos se deforman $\qty{0.3}{\mm}$, pero el tramo 2 lo hace en menos longitud.
+En efecto, el esfuerzo es $E$ por la deformación unitaria: $200\,000(0.3)/1200=\qty{50}{\MPa}$ en el primero y $200\,000(0.3)/800=\qty{75}{\MPa}$ en el segundo. El área no interviene. Engrosar el tramo 2 le daría más fuerza y, mientras $u_2$ cambiara poco, casi el mismo esfuerzo.
 
 \finej
 
@@ -73,13 +74,18 @@ $$
 \begin{bmatrix}500&-200&0\\-200&300&-100\\0&-100&100\end{bmatrix}
 \begin{bmatrix}u_2\\u_3\\u_4\end{bmatrix}=\begin{bmatrix}10\\20\\30\end{bmatrix}.
 $$
-La tercera ecuación da $u_4=u_3+0.30$. En la segunda, $-200u_2+300u_3-100u_3-30=20$, es decir, $u_3=u_2+0.25$. En la primera, $500u_2-200u_2-50=10$, de donde $u_2=\qty{0.20}{\mm}$. Por tanto, $u_3=\qty{0.45}{\mm}$ y $u_4=\qty{0.75}{\mm}$.
+El término $500$ es $k_1+k_2$ y el $300$, $k_2+k_3$. Se sustituye de abajo arriba:
+
+- La tercera ecuación da $100u_4=30+100u_3$, es decir, $u_4=u_3+0.30$.
+- En la segunda, $-200u_2+300u_3-100(u_3+0.30)=20$. Al reducir, $200u_3=200u_2+50$ y $u_3=u_2+0.25$.
+- En la primera, $500u_2-200(u_2+0.25)=10$. Al reducir, $300u_2=60$ y $u_2=\qty{0.20}{\mm}$.
+ Por tanto, $u_3=\qty{0.45}{\mm}$ y $u_4=\qty{0.75}{\mm}$.
 
 Las fuerzas son $s_1=300(0.20)=\qty{60}{\kN}$, $s_2=200(0.25)=\qty{50}{\kN}$ y $s_3=100(0.30)=\qty{30}{\kN}$.
 
 **Verificación.** Al cortar cada tramo, su fuerza es la suma de las cargas inferiores: $30$, $30+20=50$ y $50+10=\qty{60}{\kN}$. Coinciden.
 
-**Interpretación.** Las fuerzas no dependen de las rigideces, como afirma el @thm-conteo. Los descensos sí.
+**Interpretación.** Las fuerzas no dependen de las rigideces, como afirma el @thm-conteo. Los descensos sí. Las constantes $0.30$, $0.25$ y $0.20$ que aparecieron al sustituir son los alargamientos de cada tramo: la eliminación algebraica recorre la estructura desde el extremo libre hasta el apoyo, igual que haría un cálculo por cortes.
 
 \finej
 
@@ -113,7 +119,7 @@ Pórtico del @exm-portico y su modelo: columnas y diagonal trabajan en paralelo.
 $$
 k_{col}=\frac{12(\qty{25e9}{\Pa})(\qty{6.75e-4}{\m\tothe{4}})}{(\qty{3}{\m})^3}=\qty{7.50e6}{\N\per\m}=\qty{7.50}{\kN\per\mm}.
 $$
-Las dos aportan $\qty{15.0}{\kN\per\mm}$ y $u=60/15.0=\qty{4.00}{\mm}$.
+El cambio de unidades se resume en $\qty{1}{\kN\per\mm}=\qty{e6}{\N\per\m}$. Las dos columnas aportan $\qty{15.0}{\kN\per\mm}$ y $u=60/15.0=\qty{4.00}{\mm}$, una deriva de $4/3000=1/750$.
 
 *Diagonal.* $L_d=\sqrt{4^2+3^2}=\qty{5}{\m}$ y $\cos\alpha=0.8$. Con la @eq-kdiagonal,
 $$
@@ -123,7 +129,7 @@ La rigidez total es $15.0+12.8=\qty{27.8}{\kN\per\mm}$ y $u=60/27.8=\qty{2.158}{
 
 **Verificación.** Las columnas toman $15.0(2.158)=\qty{32.4}{\kN}$, y $32.4+27.6=\qty{60.0}{\kN}$. Por otra vía, el alargamiento de la diagonal es $2.158(0.8)=\qty{1.727}{\mm}$, y $N=(200)(500)(1.727)/5000=\qty{34.5}{\kN}$.
 
-**Interpretación.** Cinco centímetros cuadrados de acero bien orientados aportan casi tanta rigidez lateral como dos columnas de 30 cm: trabajan en tracción y no en flexión.
+**Interpretación.** Cinco centímetros cuadrados de acero bien orientados aportan casi tanta rigidez lateral como dos columnas de 30 cm: trabajan en tracción y no en flexión. El reparto trae una consecuencia para la cimentación. La fuerza axial de la diagonal tiene una componente vertical, $34.5(0.6)=\qty{20.7}{\kN}$, que tracciona o comprime las columnas y los apoyos. El modelo de un solo grado de libertad no la muestra, pero existe.
 
 \finej
 
@@ -153,7 +159,14 @@ Red del @exm-red. Los elementos 3 (nudos 1 y 3) y 5 (nudos 2 y 4) impiden reduci
 
 **Estrategia.** Ensamblar con las reglas de la @sec-ensamblaje y separar los grados de libertad.
 
-**Solución.** La diagonal suma las rigideces que llegan a cada nudo, por ejemplo $K_{22}=200+100+50=350$. En kN/mm,
+**Solución.** *Diagonal.* Cada término suma las rigideces que llegan al nudo:
+$$
+\begin{aligned}
+K_{11}&=k_1+k_3=350,&K_{22}&=k_1+k_2+k_5=350,\\
+K_{33}&=k_2+k_3+k_4=500,&K_{44}&=k_4+k_5=300 .
+\end{aligned}
+$$
+*Fuera de la diagonal.* Cada elemento deja su rigidez, con signo menos, en la posición de sus dos nudos: $K_{12}=-200$, $K_{23}=-100$, $K_{13}=-150$, $K_{34}=-250$ y $K_{24}=-50$. Los nudos 1 y 4 no están unidos, y $K_{14}=0$. En kN/mm,
 $$
 \mat{K}=\begin{bmatrix}350&-200&-150&0\\-200&350&-100&-50\\-150&-100&500&-250\\0&-50&-250&300\end{bmatrix}.
 $$
@@ -183,7 +196,7 @@ Las reacciones son $r_1=-200(0.200)-150(0.300)=\qty{-85}{\kN}$ y $r_4=-50(0.200)
 
 **Verificación.** *Nudo 2:* $f_2=s_1-s_2-s_5=40-10+10=\qty{40}{\kN}$. *Nudo 3:* $f_3=s_2+s_3-s_4=10+45+75=\qty{130}{\kN}$. *Global:* $40+130-85-85=0$. *Energía:* $\frac12[40(0.2)+130(0.3)]=\qty{23.5}{\kN\mm}$. Por elementos, $4+0.5+6.75+11.25+1=\qty{23.5}{\kN\mm}$.
 
-**Interpretación.** Que las dos reacciones sean iguales es casualidad de los datos. El elemento 2 trabaja poco porque sus extremos se mueven casi lo mismo: un elemento rígido entre dos puntos que se desplazan juntos no ayuda.
+**Interpretación.** Que las dos reacciones sean iguales es casualidad de los datos. El elemento 2 trabaja poco porque sus extremos se mueven casi lo mismo: un elemento rígido entre dos puntos que se desplazan juntos no ayuda. Los signos de la @tbl-red cuentan el recorrido de la carga: los elementos 1 y 3, a la izquierda, tiran hacia el muro 1, y los elementos 4 y 5, a la derecha, empujan contra el muro 4.
 
 \finej
 
@@ -214,7 +227,11 @@ $$
 \mat{K}_{lr}=\begin{bmatrix}-300&0\\0&-100\end{bmatrix},\qquad \det\mat{K}_{ll}=110\,000 .
 $$
 
-*Caso A, carga.* $u_2=300(55)/110\,000=\qty{0.150}{\mm}$ y $u_3=200(55)/110\,000=\qty{0.100}{\mm}$. Las fuerzas son $s_1=45$, $s_2=-10$ y $s_3=\qty{-10}{\kN}$.
+*Caso A, carga.* $u_2=300(55)/110\,000=\qty{0.150}{\mm}$ y $u_3=200(55)/110\,000=\qty{0.100}{\mm}$. Las fuerzas son
+$$
+s_1=300(0.150)=\qty{45}{\kN},\quad s_2=200(0.100-0.150)=\qty{-10}{\kN},\quad s_3=100(0-0.100)=\qty{-10}{\kN}.
+$$
+La carga se reparte entre los dos muros: 45 van al izquierdo, en tracción, y 10 al derecho, en compresión.
 
 *Caso B, movimiento de apoyo.* La carga equivalente es $-\mat{K}_{lr}\vet{u}_r=\begin{bmatrix}0&110\end{bmatrix}\T$ kN. Entonces $u_2=200(110)/110\,000=\qty{0.200}{\mm}$ y $u_3=500(110)/110\,000=\qty{0.500}{\mm}$. Las fuerzas son $s_1=300(0.2)=60$, $s_2=200(0.3)=60$ y $s_3=100(1.1-0.5)=\qty{60}{\kN}$.
 
@@ -293,20 +310,20 @@ Tres pórticos paralelos sostienen un techo (@fig-ej7). Los extremos tienen rigi
 Techo del @exm-diafragma. Cada pórtico tiene un grado de libertad, en la dirección de la fuerza. Los resortes $k_d$ miden el corte de la losa por desplazamiento relativo.
 :::
 
-**Estrategia.** Son tres incógnitas, $u_A$, $u_B$ y $u_C$. La estructura y la carga no cambian al intercambiar A y C. Si $(u_A,u_B,u_C)$ es solución, $(u_C,u_B,u_A)$ también lo es, y como la solución es única (@thm-unicidad), $u_A=u_C$. Quedan dos incógnitas.
+**Estrategia.** Son tres incógnitas, $u_A$, $u_B$ y $u_C$. La estructura y la carga no cambian al intercambiar A y C. Si $(u_A,u_B,u_C)$ es solución, $(u_C,u_B,u_A)$ también lo es, y como la solución es única (@thm-unicidad), $u_A=u_C$. Quedan dos incógnitas. Este uso de la [simetría]{.indice} reduce el trabajo sin perder exactitud.
 
 **Solución.** Con $u_A=u_C=u_e$ y $u_B=u_m$, el equilibrio de A y de B es
 $$
 (k_e+k_d)u_e-k_du_m=\frac P4,\qquad -2k_du_e+(k_m+2k_d)u_m=\frac P2 .
 $$
-El determinante es $D=(k_e+k_d)(k_m+2k_d)-2k_d^2=k_ek_m+k_d(2k_e+k_m)$. Por Cramer,
+El determinante es $D=(k_e+k_d)(k_m+2k_d)-2k_d^2=k_ek_m+k_d(2k_e+k_m)$. Al desarrollarlo, los dos términos $2k_d^2$ se cancelan. Por Cramer, los numeradores son $\frac P4(k_m+2k_d)+\frac P2k_d$ y $\frac P2(k_e+k_d)+\frac P4(2k_d)$, y al agrupar
 $$
 u_e=\frac{P\,(k_m+4k_d)}{4D},\qquad u_m=\frac{P\,(k_e+2k_d)}{2D}.
 $$ {#eq-diafragma}
 
 *Losa muy flexible*, $k_d\to0$: $u_e=P/(4k_e)$ y $u_m=P/(2k_m)$. Cada pórtico toma su carga tributaria.
 
-*Losa muy rígida*, $k_d\to\infty$: $u_e=u_m=P/(2k_e+k_m)$. La fuerza se reparte según las rigideces.
+*Losa muy rígida*, $k_d\to\infty$: al dividir numerador y denominador entre $k_d$, los términos sin $k_d$ desaparecen y quedan $u_e=4P/[4(2k_e+k_m)]$ y $u_m=2P/[2(2k_e+k_m)]$, es decir, $u_e=u_m=P/(2k_e+k_m)$. La fuerza se reparte según las rigideces.
 
 *Valores.* $D=30(15)+60(75)=4950$. Entonces $u_e=300(255)/[4(4950)]=\qty{3.864}{\mm}$ y $u_m=300(150)/[2(4950)]=\qty{4.545}{\mm}$. Las fuerzas son $V_e=30(3.864)=\qty{115.9}{\kN}$ y $V_m=15(4.545)=\qty{68.2}{\kN}$.
 
@@ -361,27 +378,34 @@ Pilote del @exm-pilote. Cada nudo recibe la rigidez del suelo de su longitud tri
 
 **Estrategia.** Resolver a mano el modelo de tres elementos por eliminación, deducir la solución exacta de la ecuación diferencial y comparar.
 
-**Solución discreta.** $EA=25\,000(0.16)=\qty{4000}{\MN}$ y $h=\qty{4}{\m}$. Cada tramo tiene $EA/h=\qty{1000}{\MN\per\m}$. El suelo aporta $k_sh=\qty{160}{\MN\per\m}$ en los nudos interiores y $\qty{80}{\MN\per\m}$ en los extremos. En MN/m,
+**Solución discreta.** El pilote se corta en tres tramos iguales de longitud $h$. Cada uno es una barra axial de rigidez $EA/h$. El suelo que rodea cada nudo, hasta la mitad de los tramos vecinos, se concentra en un resorte: longitud tributaria $h$ en los nudos interiores y $h/2$ en los extremos.
+
+Los datos son $EA=25\,000(0.16)=\qty{4000}{\MN}$ y $h=\qty{4}{\m}$. Cada tramo tiene $EA/h=\qty{1000}{\MN\per\m}$. El suelo aporta $k_sh=\qty{160}{\MN\per\m}$ en los nudos interiores y $\qty{80}{\MN\per\m}$ en los extremos. En MN/m,
 $$
 \mat{K}_{ll}=\begin{bmatrix}1080&-1000&&\\-1000&2160&-1000&\\&-1000&2160&-1000\\&&-1000&1080\end{bmatrix},\qquad
 \vet{f}_l=\begin{bmatrix}1\\0\\0\\0\end{bmatrix}\unit{\MN}.
 $$
-Se elimina desde la punta. La ecuación 4 da $u_4=(1000/1080)u_3$; al llevarla a la 3, el coeficiente de $u_3$ pasa a ser $2160-1000^2/1080=1234.07$. Se repite:
+Se elimina desde la punta. La ecuación 4, $-1000u_3+1080u_4=0$, da $u_4=(1000/1080)u_3$. Al llevarla a la 3, el coeficiente de $u_3$ pasa a ser $2160-1000^2/1080=1234.07$. Se repite con las ecuaciones 2 y 1:
 $$
 2160-\frac{1000^2}{1234.07}=1349.68,\qquad
 1080-\frac{1000^2}{1349.68}=\qty{339.08}{\MN\per\m}.
 $$
-El último valor es la rigidez de la cabeza. El asentamiento es $u_1=1/339.08=\qty{2.949e-3}{\m}=\qty{2.949}{\mm}$.
+Cada número tiene sentido físico: es la rigidez con que responde la parte del pilote situada por debajo de ese nudo, incluido su suelo. El último es la rigidez de la cabeza. El asentamiento es $u_1=1/339.08=\qty{2.949e-3}{\m}=\qty{2.949}{\mm}$.
 
 **Solución exacta.** El equilibrio de una rebanada de longitud $\dd z$, con $N=-EA\,u'$ en compresión positiva, exige que la fuerza axial disminuya lo que toma el suelo: $\mathrm{d}N/\mathrm{d}z=-k_su$. Por tanto,
 $$
 EA\,u''=k_s\,u,\qquad \lambda=\sqrt{\frac{k_s}{EA}}=\sqrt{\frac{40}{4000}}=\qty{0.1}{\per\m}.
 $$
-La solución general combina $\cosh$ y $\operatorname{senh}$. Con punta libre, $u'(L)=0$, resulta
+Las funciones $\cosh\lambda z$ y $\operatorname{senh}\lambda z$ cumplen la ecuación, porque su segunda derivada es $\lambda^2$ por ellas mismas. La solución general es $u=C_1\cosh\lambda z+C_2\operatorname{senh}\lambda z$. Se imponen las condiciones:
+
+- En la cabeza, $u(0)=u_0$ da $C_1=u_0$.
+- En la punta no hay fuerza, así que $u'(L)=0$: $C_1\operatorname{senh}\lambda L+C_2\cosh\lambda L=0$ y $C_2=-u_0\tanh\lambda L$.
+
+Al sustituir y usar $\cosh(a-b)=\cosh a\cosh b-\operatorname{senh}a\operatorname{senh}b$,
 $$
-u(z)=u_0\,\frac{\cosh\lambda(L-z)}{\cosh\lambda L},
+u(z)=u_0\,\frac{\cosh\lambda L\cosh\lambda z-\operatorname{senh}\lambda L\operatorname{senh}\lambda z}{\cosh\lambda L}=u_0\,\frac{\cosh\lambda(L-z)}{\cosh\lambda L}.
 $$
-que cumple la ecuación y cuya derivada se anula en $z=L$. La fuerza en la cabeza es $P=-EA\,u'(0)=EA\,\lambda\tanh(\lambda L)\,u_0$. La rigidez exacta es
+ La fuerza en la cabeza es $P=-EA\,u'(0)=EA\,\lambda\tanh(\lambda L)\,u_0$. La rigidez exacta es
 $$
 K_0=EA\,\lambda\tanh\lambda L=4000(0.1)\tanh(1.2)=400(0.83365)=\qty{333.46}{\MN\per\m},
 $$ {#eq-pilote}
@@ -389,9 +413,15 @@ y el asentamiento, $u_0=\qty{2.999}{\mm}$.
 
 **Verificación por refinamiento.** Con tres elementos la rigidez se excede en 1.7 %. La @fig-pilote muestra que el error se divide entre cuatro cada vez que se duplica el número de elementos, comportamiento propio de un error proporcional a $h^2$.
 
+Ese comportamiento permite **mejorar el resultado sin conocer el exacto**. Si $K_3=K_0+c$ y, con el doble de elementos, $K_6=K_0+\frac14c$, entonces $K_3-K_6=\frac34c$ y
+$$
+K_0\approx K_6-\tfrac13(K_3-K_6)=334.88-\tfrac13(339.08-334.88)=\qty{333.48}{\MN\per\m},
+$$
+donde $K_6=\qty{334.88}{\MN\per\m}$ se obtiene con el programa. El valor extrapolado difiere del exacto en $0.006$ %.
+
 **Caso límite.** Si el pilote es muy rígido, $\lambda L\to0$, $\tanh\lambda L\approx\lambda L$ y $K_0\to EA\lambda^2L=k_sL=\qty{480}{\MN\per\m}$: todo el suelo trabaja por igual.
 
-**Interpretación.** $K_0$ es el 69 % de ese límite, porque la punta se mueve menos que la cabeza y aprovecha menos el suelo. El modelo discreto converge al continuo, y la comparación entre dos mallas permite estimar el error aunque no se conozca la solución exacta.
+**Interpretación.** $K_0$ es el 69 % de ese límite, porque la punta se mueve menos que la cabeza y aprovecha menos el suelo. El modelo discreto converge al continuo, y la comparación entre dos mallas permite estimar el error en problemas reales, donde no hay solución exacta con la que comparar.
 
 ```{python}
 #| label: fig-pilote
@@ -437,7 +467,9 @@ $$
 $$
 \mat{K}_{ll}=\begin{bmatrix}269.63&-189.63&0&0\\-189.63&379.26&-189.63&0\\0&-189.63&379.26&-189.63\\0&0&-189.63&189.63\end{bmatrix}\unit{\kN\per\mm}.
 $$
-La cadena es isostática. El cortante de cada piso es la suma de las fuerzas de ese nivel y los superiores, y la deriva es $\Delta_p=V_p/k_p$. La @tbl-edificio resume el cálculo.
+Los términos de la diagonal son $80+189.63=269.63$ en el piso 1, $189.63+189.63=379.26$ en los intermedios y $189.63$ en el techo.
+
+La cadena es isostática y puede resolverse sin invertir la matriz. El cortante de cada piso es la suma de las fuerzas de ese nivel y los superiores: $V_4=400$, $V_3=400+300=700$, $V_2=700+200=900$ y $V_1=900+100=\qty{1000}{\kN}$. La deriva de cada piso es $\Delta_p=V_p/k_p$, por ejemplo $\Delta_1=1000/80=\qty{12.50}{\mm}$ y $\Delta_2=900/189.63=\qty{4.75}{\mm}$. El desplazamiento se acumula desde abajo: $u_2=12.50+4.75=\qty{17.25}{\mm}$, y así hasta el techo. La @tbl-edificio resume el cálculo.
 
 | Piso | $V_p$ (kN) | $k_p$ (kN/mm) | $\Delta_p$ (mm) | $\Delta_p/h_p$ | $u_p$ (mm) |
 |:--:|:--:|:--:|:--:|:--:|:--:|
@@ -456,14 +488,16 @@ A\ge\frac{k\,L_d}{E_s\cos^2\alpha}=\frac{22.5(5000)}{200(0.36)}=\qty{1562.5}{\mm
 $$
 Se adoptan $\qty{1600}{\mm\squared}$ por diagonal. Aportan $2(200)(1600)(0.36)/5000=\qty{46.08}{\kN\per\mm}$, y $\Delta_1=1000/126.08=\qty{7.93}{\mm}$. Las demás derivas no cambian, porque sus cortantes son los mismos, y el techo baja a $\qty{18.48}{\mm}$. Cada diagonal se alarga o se acorta $7.93(0.6)=\qty{4.76}{\mm}$ y trabaja con $N=200(1600)(4.76)/5000=\qty{304.6}{\kN}$, es decir, $\qty{190}{\MPa}$. Este esfuerzo, y el pandeo de la diagonal comprimida, deben comprobarse en el diseño.
 
-**Solución (c).** Se separa el arriostre y se reemplaza por su fuerza horizontal $s$, que actúa sobre el piso 2 en contra de la carga. Por superposición, el desplazamiento de ese piso es
+**Solución (c).** Se separa el arriostre y se reemplaza por su fuerza horizontal $s$, que actúa sobre el piso 2 en contra de la carga. Lo que queda es el edificio original, isostático y ya resuelto, con una fuerza más. Por superposición, el desplazamiento de ese piso es
 $$
 u_2=u_2^0-c\,s,\qquad u_2^0=\qty{17.246}{\mm},\qquad c=\frac1{k_1}+\frac1{k_2}=\frac1{80}+\frac1{189.63}=\qty{0.017773}{\mm\per\kN}.
 $$
-Aquí $c$ es el desplazamiento del piso 2 por una fuerza unitaria en él. La ley del arriostre es $s=k_du_2$, con $k_d=\qty{40}{\kN\per\mm}$. Al sustituir,
+Aquí $c$ es el desplazamiento del piso 2 por una fuerza unitaria en él: esa fuerza atraviesa los pisos 1 y 2, y suma las derivas unitarias de ambos. La ley del arriostre es $s=k_du_2$, con $k_d=\qty{40}{\kN\per\mm}$. Al sustituir,
 $$
 s=\frac{k_d\,u_2^0}{1+c\,k_d}=\frac{40(17.246)}{1+0.71094}=\qty{403.2}{\kN},\qquad u_2=\frac{403.2}{40}=\qty{10.08}{\mm}.
 $$ {#eq-actualizacion}
+La primera expresión es general y merece leerse despacio. El numerador, $k_du_2^0$, es la fuerza que tomaría el arriostre si no influyera en la estructura. El denominador la corrige, porque al tomar fuerza el arriostre reduce el desplazamiento que lo carga. Si es muy flexible, $s\approx k_du_2^0$; si es muy rígido, $s\to u_2^0/c$, la fuerza que impediría todo movimiento.
+
 Los pisos 1 y 2 se descargan en $s$. Sus derivas son $(1000-403.2)/80=\qty{7.46}{\mm}$ y $(900-403.2)/189.63=\qty{2.62}{\mm}$. Los pisos 3 y 4 conservan las suyas y el techo queda en $10.08+3.69+2.11=\qty{15.88}{\mm}$.
 
 **Solución (d).** La diagonal larga mide $L_d=\sqrt{6^2+7^2}=\qty{9.220}{\m}$, con $\cos^2\alpha=36/85=0.4235$. Requiere

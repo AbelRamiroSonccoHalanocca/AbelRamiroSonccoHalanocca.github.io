@@ -112,3 +112,15 @@ def test_mensula():
         assert 1e3*(p*216/3 + q*1296/8)/e == ap(esp, abs=.05)
     s = 1 - t/2
     assert [I(sp.expand(t**j*s**3), (t, 0, 1)) for j in range(3)] == [Q(15, 32), Q(13, 80), Q(7, 80)]
+
+
+def test_detalles_de_la_ampliacion():
+    assert 2.0*.8 - 4.75*.6 == pytest.approx(-1.25) and .96*2.5/144 == pytest.approx(.0167, abs=1e-4)
+    s, R, w, L = sp.symbols("s R w L", positive=True)
+    M = 3*w*L/8*s - w*s**2/2
+    assert sp.solve(M.diff(s), s) == [3*L/8] and sp.simplify(M.subs(s, 3*L/8) - 9*w*L**2/128) == 0
+    assert 4/np.pi**5 == pytest.approx(.013071, abs=1e-6) and 8/np.pi**6 == pytest.approx(.0083213, abs=1e-7)
+    K = 833333.33/216*np.array([[15/8, 39/20], [39/20, 63/20]]); a = np.linalg.solve(K, [110., 95])
+    assert a*1e3 == pytest.approx([19.87, -4.48], abs=5e-3) and np.linalg.det(K) == pytest.approx(3.1313e7, rel=1e-4)
+    assert -110**2/(2*K[0, 0]) == pytest.approx(-.836, abs=5e-4) and 833333.33*2*a[0]/36 == pytest.approx(920, abs=.5)
+    assert 27/(3*25e3*1.0667) == pytest.approx(3.375e-4, rel=1e-3) and 3/(1e4*.6667) == pytest.approx(4.5e-4, rel=1e-3)

@@ -73,3 +73,13 @@ def test_programa():
         v = ritz([Polynomial([0]*(j + 2) + [l**-(j + 2)]) for j in range(n)], E, l,
                  lambda s: 30 + 0*s, [(l, 50.)])[1]
         assert 1e3*v(l) == ap(esp, abs=6e-4)
+
+
+def test_soluciones_detalladas():
+    L_, w_, E_, x_, a_, b_, P_ = sp.symbols("L w EI x a b P", positive=True)
+    f = x_**2*(L_ - x_)
+    K = E_*sp.integrate(f.diff(x_, 2)**2, (x_, 0, L_)); q = w_*sp.integrate(f, (x_, 0, L_))
+    assert sp.simplify(K - 4*E_*L_**3) == 0 and sp.simplify(q/K - w_*L_/(48*E_)) == 0
+    U = (sp.integrate((P_*b_*x_/(a_ + b_))**2, (x_, 0, a_)) + sp.integrate((P_*a_*x_/(a_ + b_))**2, (x_, 0, b_)))/(2*E_)
+    assert sp.simplify(U.diff(P_) - P_*a_**2*b_**2/(3*E_*(a_ + b_))) == 0
+    assert .5*4e-4*16 == pytest.approx(3.2e-3)
