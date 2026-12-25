@@ -3,8 +3,9 @@
 ## Estado
 - [x] Hito 0. Entorno, estructura y PDF de prueba
 - [x] Hito 1. Plan del libro aprobado (`hitos/01-plan.qmd`; ya no se incluye en el PDF)
-- [x] Hito 2. Prefacio, símbolos y capítulo 1 piloto: **pendiente de comentarios**
-- [ ] Hitos 3 a 15. Capítulos 2 a 14, uno por hito
+- [x] Hito 2. Prefacio, símbolos y capítulo 1 piloto: aprobado
+- [x] Hito 3. Capítulo 2, trabajo y energía: **entregado**
+- [ ] Hitos 4 a 15. Capítulos 3 a 14 (siguiente: 3, flexibilidad y rigidez), uno por hito
 - [ ] Penúltimo hito. Apéndices, soluciones, formulario e índice alfabético
 - [ ] Hito final. Revisión integral y PDF definitivo
 
@@ -20,7 +21,17 @@
 - Pruebas: `test_01_teoria.py`, `test_01_ejemplos.py` y `test_01_ejercicios.py`.
 - Compromisos con capítulos posteriores: origen de B transpuesta (cap. 2), error de suponer vigas rígidas (cap. 6) y control económico de singularidad (cap. 11).
 
+## Contenido del capítulo 2
+- Etiquetas con prefijo `2-` (`#thm-2-ritz`, `#exm-2-viga`...). Usar `N-` en cada capítulo N.
+- 2 lemas, 7 teoremas y 1 corolario. 9 ejemplos (3, 3, 2 y 1), 14 ejercicios, 10 preguntas.
+- Código: `energia.py` (integrar, carga_unitaria, ritz). Pruebas: `test_02_*.py`.
+- En los ejemplos con descensos, v es positivo hacia abajo y se avisa; la teoría usa el convenio general.
+- Compromisos: elemento viga desde Ritz (cap. 5), líneas de influencia por Betti (cap. 12).
+
 ## Pautas de redacción
+- `\Needspace{n\baselineskip}` antes de un título o tabla evita que quede partido.
+- Si `construir.sh` avisa de una página que rebasa el margen inferior, fijar la figura con `fig-pos="H"`.
+- En tablas y texto corrido, fracciones con barra (abL/3): las apiladas chocan entre líneas.
 - La caja de ejemplo contiene solo el enunciado; la figura y la solución van fuera y se cierran con `\finej`.
 - En demostraciones se escribe `*Parte (a).*`; un `(a)` al inicio de párrafo crea una lista.
 - No usar `\underbrace` ni cuatro primas: la fuente matemática no los compone bien.
@@ -36,10 +47,10 @@
 ## Notación
 Fuente única: `comun/_notacion.qmd`. Macros en `comun/preambulo.tex` (`\mat`, `\vet`, `\loc`, `\T`, `\dv`, `\dvn`).
 
-Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m.
+Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R.
 
 ## Por decidir
-Autoría de la portada (sin nombre por ahora) y comentarios sobre estilo, profundidad y diseño del piloto.
+Autoría de la portada (sin nombre por ahora).
 
 ## [VERIFICAR]
 - NTE E.030: texto consolidado tras RM 183-2026-VIVIENDA y RM 217-2026-VIVIENDA.

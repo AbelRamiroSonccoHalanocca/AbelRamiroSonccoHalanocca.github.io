@@ -1,0 +1,442 @@
+## Ejemplos resueltos {#sec-2-ejemplos}
+
+### Nivel 1. Básico {.unnumbered}
+
+::: {#exm-2-armadura}
+## Ménsula de dos barras
+
+El tirante horizontal 1 y el puntal inclinado 2 de la @fig-2-ej1 sostienen una carga $P=\qty{60}{\kN}$. Ambos son de acero, con $E=\qty{200}{\GPa}$, $A_1=\qty{800}{\mm\squared}$ y $A_2=\qty{2000}{\mm\squared}$. **Se piden** los desplazamientos vertical y horizontal del nudo B.
+:::
+
+::: {#fig-2-ej1 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}
+  \pic at(0,2.4){muroizq};\pic at(0,0){muroizq};
+  \draw[barra](0,2.4)--node[above,font=\small]{1}(3.2,2.4);\draw[barra](0,0)--node[below right]{2}(3.2,2.4);
+  \node[nudo]at(0,2.4){};\node[nudo]at(0,0){};\node[nudo]at(3.2,2.4){};\node[above right]at(3.2,2.4){B};
+  \draw[carga,line width=1.2pt](3.2,2.25)--(3.2,1.2)node[right]{$P$};
+  \draw[cota](0,-.75)--node[fill=white,font=\small]{4 m}(3.2,-.75);\draw[cota](-.7,0)--node[fill=white,font=\small]{3 m}(-.7,2.4);
+\end{tikzpicture}
+```
+Ménsula articulada del @exm-2-armadura.
+:::
+
+**Estrategia.** En barras articuladas solo hay fuerza axial constante, y la @eq-2-unitaria se reduce a $\Delta=\sum N_1NL/(EA)$. Se necesitan tres estados: el real y dos unitarios.
+
+**Solución.** El puntal mide $\qty{5}{\m}$. El equilibrio vertical de B exige $\frac35N_2=-P$, y el horizontal, $N_1=-\frac45N_2$. Luego $N_2=\qty{-100}{\kN}$ y $N_1=\qty{80}{\kN}$. Con una fuerza unitaria hacia abajo, las fuerzas son $-5/3$ y $4/3$. Con una unitaria hacia la derecha, la barra 1 la toma entera: $1$ y $0$. Para no confundir los estados, la @tbl-2-armadura llama $n^v$ y $n^h$ a las fuerzas auxiliares, y los aportes son $n^vNL/(EA)$ y $n^hNL/(EA)$.
+
+| Barra | $L$ (m) | $EA$ (kN) | $N$ (kN) | $n^v$ | $n^h$ | aporte $v$ (mm) | aporte $h$ (mm) |
+|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| 1 | 4 | 160 000 | 80 | 4/3 | 1 | 2.667 | 2.000 |
+| 2 | 5 | 400 000 | −100 | −5/3 | 0 | 2.083 | 0 |
+| Suma | | | | | | **4.750** | **2.000** |
+
+: Cálculo de los desplazamientos de B {#tbl-2-armadura tbl-colwidths="[8,8,13,11,9,9,21,21]"}
+
+El nudo baja $\qty{4.75}{\mm}$ y se mueve $\qty{2.00}{\mm}$ hacia la derecha.
+
+**Verificación por energía.** El trabajo externo es $\frac12(60)(4.750)=\qty{142.5}{\kN\mm}$. La energía de las barras es
+$$
+\frac{80^2(4)}{2(160\,000)}+\frac{100^2(5)}{2(400\,000)}=0.0800+0.0625=\qty{0.1425}{\kN\m}.
+$$
+
+**Interpretación.** El tirante aporta el 56 % del descenso con menos fuerza que el puntal, porque tiene menos área. El desplazamiento horizontal es el propio alargamiento del tirante: $80(4)/160\,000=\qty{2}{\mm}$.
+
+\finej
+
+::: {#exm-2-viga}
+## Viga simplemente apoyada
+
+Una viga de luz $L$ y rigidez $EI$ constante soporta una carga uniforme $w$ (@fig-2-ej2). **Se piden** la flecha central y el giro del apoyo izquierdo. Aplicar el resultado a $L=\qty{6}{\m}$, $w=\qty{20}{\kN\per\m}$ y $EI=\qty{45000}{\kN\m\squared}$.
+:::
+
+::: {#fig-2-ej2 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}
+  \draw[barra](0,0)--(4.6,0);\pic at(0,0){fijo};\pic at(4.6,0){movil};\cargaunif{0}{4.6}{0}{.5}{$w$}
+  \fill[azulcl](0,-1.2)parabola bend(2.3,-2.1)(4.6,-1.2)--cycle;\draw[azul](0,-1.2)--(4.6,-1.2);\draw[azul,line width=.9pt](0,-1.2)parabola bend(2.3,-2.1)(4.6,-1.2);
+  \node[font=\small]at(2.3,-1.6){$wL^2/8$};\node[font=\small]at(2.3,-2.6){(a) Estado real};
+  \begin{scope}[shift={(5.6,0)}]
+  \draw[barra](0,0)--(3.6,0);\pic at(0,0){fijo};\pic at(3.6,0){movil};\draw[carga](1.8,.9)node[right]{1}--(1.8,.06);
+  \draw[azul,line width=.9pt,fill=azulcl](0,-1.2)--(1.8,-2.1)--(3.6,-1.2)--cycle;\node[font=\small]at(1.8,-1.5){$L/4$};\node[font=\small]at(1.8,-2.6){(b) Fuerza unitaria};
+  \end{scope}
+  \begin{scope}[shift={(10.2,0)}]
+  \draw[barra](0,0)--(3.6,0);\pic at(0,0){fijo};\pic at(3.6,0){movil};\draw[carga](-.42,.3)arc(145:35:.5);\node[terra]at(0,.85){1};
+  \draw[azul,line width=.9pt,fill=azulcl](0,-1.2)--(0,-1.9)--(3.6,-1.2)--cycle;\node[font=\small,left]at(0,-1.75){1};\node[font=\small]at(1.8,-2.6){(c) Momento unitario};
+  \end{scope}
+\end{tikzpicture}
+```
+Estados y diagramas de momento del @exm-2-viga, todos con tracción inferior.
+:::
+
+**Estrategia.** Dos estados auxiliares: fuerza unitaria hacia abajo en el centro y momento unitario horario en el apoyo.
+
+**Solución.** Con $x$ desde la izquierda, $M=\frac w2x(L-x)$. En la mitad izquierda, $M_1=x/2$, y por simetría basta duplicarla:
+$$
+\Delta=\frac{2}{EI}\int_0^{L/2}\frac x2\cdot\frac w2x(L-x)\dd x=\frac{w}{2EI}\left[\frac{Lx^3}{3}-\frac{x^4}{4}\right]_0^{L/2}=\frac{w L^4}{2EI}\left(\frac1{24}-\frac1{64}\right)=\frac{5wL^4}{384EI}.
+$$
+El momento horario produce $M_1=1-x/L$. La @tbl-2-integrales, penúltima fila, da
+$$
+\theta=\frac1{EI}\cdot\frac13(1)\left(\frac{wL^2}8\right)L=\frac{wL^3}{24EI}.
+$$
+Con los datos, $\Delta=5(20)(6^4)/[384(45\,000)]=\qty{7.50}{\mm}$ y $\theta=20(6^3)/[24(45\,000)]=\num{4.00e-3}$ rad, en sentido horario.
+
+**Verificación por la elástica.** En coordenadas positivas hacia abajo, $v=\frac{w}{24EI}(x^4-2Lx^3+L^3x)$ se anula en $x=0$ y en $x=L$, y $-EIv''=\frac w2x(L-x)=M$. Su valor central es $\frac{wL^4}{24EI}\left(\frac1{16}-\frac14+\frac12\right)=\frac{5wL^4}{384EI}$, y $v'(0)=\frac{wL^3}{24EI}$.
+
+**Interpretación.** La flecha es $L/800$. Crece con $L^4$: alargar la luz un 20 % la duplica, porque $1.2^4=2.07$.
+
+\finej
+
+::: {#exm-2-portico}
+## Columna con ménsula
+
+Una columna empotrada de altura $h=\qty{4}{\m}$ lleva una ménsula de $\ell=\qty{2.5}{\m}$ con una carga $P=\qty{20}{\kN}$ en su extremo A (@fig-2-ej3). Ambas tienen $EI=\qty{40000}{\kN\m\squared}$. Se desprecian las deformaciones axiales y de corte. **Se piden** los desplazamientos vertical y horizontal de A.
+:::
+
+::: {#fig-2-ej3}
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}
+  \draw[barra](0,0)--(0,3)--(2,3);\pic at(0,0){empotrado};\draw[carga,line width=1.2pt](2,3.9)node[right]{$P$}--(2,3.07);\node[below right]at(2,3){A};
+  \draw[deformada](0,0)..controls(.05,1.2)..(.42,2.92)..controls(1.2,2.75)..(2.38,2.2);
+  \draw[cota](-.75,0)--node[fill=white,font=\small]{$h$}(-.75,3);\node[font=\small]at(1,-.6){(a) Estructura};
+  \end{scope}
+  \begin{scope}[shift={(5,0)}]
+  \fill[azulcl](0,0)rectangle(-.75,3);\fill[azulcl](0,3)--(0,3.75)--(2,3)--cycle;
+  \draw[azul](0,0)--(-.75,0)--(-.75,3)--(0,3)(0,3)--(0,3.75)--(2,3);\draw[barra](0,0)--(0,3)--(2,3);\pic at(0,0){empotrado};
+  \node[font=\small,left]at(-.75,1.5){$P\ell$};\node[font=\small]at(.4,-.6){(b) Momento por $P$};
+  \end{scope}
+  \begin{scope}[shift={(10,0)}]
+  \fill[azulcl](0,0)--(-.75,0)--(0,3)--cycle;\draw[azul](0,0)--(-.75,0)--(0,3);
+  \draw[barra](0,0)--(0,3)--(2,3);\pic at(0,0){empotrado};\draw[carga](2.05,3)--(2.9,3)node[right]{1};
+  \node[font=\small,left]at(-.75,.2){$h$};\node[font=\small]at(.6,-.6){(c) Fuerza horizontal unitaria};
+  \end{scope}
+\end{tikzpicture}
+```
+Columna con ménsula del @exm-2-portico. Los diagramas se dibujan en el lado traccionado.
+:::
+
+**Estrategia.** Se integra en dos tramos, ménsula y columna. Para el descenso, el diagrama unitario es el real dividido entre $P$.
+
+**Solución.** En la ménsula, $M=Ps$ con $s$ medido desde A. En la columna, $M=P\ell$, constante. El descenso es
+$$
+\Delta_v=\frac1{EI}\left(\int_0^{\ell}Ps\cdot s\dd s+P\ell\cdot\ell\cdot h\right)=\frac{P\ell^3}{3EI}+\frac{P\ell^2h}{EI}=2.60+12.50=\qty{15.10}{\mm}.
+$$
+La fuerza horizontal unitaria no flexiona la ménsula. En la columna, a una distancia $z$ del extremo superior, produce $M_1=z$ y tracciona el mismo lado que $P$:
+$$
+\Delta_h=\frac1{EI}\int_0^hP\ell\,z\dd z=\frac{P\ell h^2}{2EI}=\frac{20(2.5)(16)}{2(40\,000)}=\qty{10.00}{\mm}\ \text{(hacia la derecha)}.
+$$
+
+**Verificación por superposición de movimientos.** La columna, sometida al momento constante $P\ell$, gira arriba $\theta=P\ell h/(EI)=\num{0.005}$ rad y se desplaza $\theta h/2=\qty{10}{\mm}$. La ménsula baja $\theta\ell=\qty{12.5}{\mm}$ por ese giro, más $\qty{2.6}{\mm}$ como voladizo.
+
+**Interpretación.** El 83 % del descenso procede de la columna, que no recibe la carga directamente. Para reducirlo, reforzar la ménsula sirve de poco.
+
+\finej
+
+### Nivel 2. Intermedio {.unnumbered}
+
+::: {#exm-2-apuntalada}
+## Viga empotrada y apoyada por mínimo trabajo
+
+La viga de la @fig-2-ej4 tiene luz $L$, $EI$ constante y carga uniforme $w$. **Se piden** la reacción del apoyo móvil, el momento del empotramiento y la flecha central.
+:::
+
+::: {#fig-2-ej4}
+```{=latex}
+\begin{tikzpicture}
+  \draw[barra](0,0)--(6,0);\pic at(0,0){muroizq};\pic at(6,0){movil};\cargaunif{0}{6}{0}{.55}{$w$}
+  \draw[despl](6.9,-.55)--(6.9,.1)node[right]{$R$};\draw[eje](6,-1.0)--(4.7,-1.0)node[left]{$s$};\draw[gris](6,-.85)--(6,-1.15);
+  \draw[cota](0,-1.5)--node[fill=white]{$L$}(6,-1.5);
+\end{tikzpicture}
+```
+Viga hiperestática del @exm-2-apuntalada. La distancia $s$ se mide desde el apoyo móvil.
+:::
+
+**Estrategia.** Hay una redundante. Se toma $R$, se escribe $M(s)$ y se impone $\partial U/\partial R=0$ (@cor-2-menabrea).
+
+**Solución.** $M(s)=Rs-\frac12ws^2$ y $\partial M/\partial R=s$. Conviene derivar antes de integrar:
+$$
+\frac{\partial U}{\partial R}=\frac1{EI}\int_0^LM\,\frac{\partial M}{\partial R}\dd s=\frac1{EI}\left(\frac{RL^3}3-\frac{wL^4}8\right)=0\quad\Rightarrow\quad R=\frac{3wL}8 .
+$$
+El momento del empotramiento es $M(L)=\frac38wL^2-\frac12wL^2=-\frac18wL^2$.
+
+Para la flecha central se usa como estado auxiliar un **voladizo**, sin el apoyo móvil. La fuerza unitaria hacia abajo en el centro da $M_1=0$ para $s<L/2$ y $M_1=-(s-L/2)$ para $s\ge L/2$. Con $t=s/L$,
+$$
+\Delta=-\frac{wL^4}{EI}\int_{1/2}^1\left(t-\tfrac12\right)\left(\tfrac38t-\tfrac12t^2\right)\dd t .
+$$
+El integrando es $-\frac12t^3+\frac58t^2-\frac3{16}t$. Su primitiva, $-\frac18t^4+\frac5{24}t^3-\frac3{32}t^2$, vale $-\frac1{96}$ en $t=1$ y $-\frac1{192}$ en $t=\frac12$. La integral es $-\frac1{192}$, y
+$$
+\Delta=\frac{wL^4}{192EI}.
+$$
+
+**Verificación con otro estado auxiliar.** Se usa ahora la viga simplemente apoyada, con $M_1=\frac s2$ hasta el centro y $\frac{L-s}2$ después:
+$$
+\Delta=\frac{wL^4}{EI}\left[\int_0^{1/2}\frac t2\left(\tfrac38t-\tfrac12t^2\right)\dd t+\int_{1/2}^1\frac{1-t}2\left(\tfrac38t-\tfrac12t^2\right)\dd t\right]=\frac{wL^4}{EI}\left(\frac1{256}+\frac1{768}\right)=\frac{wL^4}{192EI}.
+$$
+Dos estructuras auxiliares distintas dan el mismo resultado, como garantiza el @thm-2-unitaria. Si $R$ fuera errónea, no coincidirían.
+
+**Interpretación.** El empotramiento reduce la flecha central al 40 % de la que tendría la viga simplemente apoyada, $5wL^4/(384EI)$, y no aumenta el momento máximo en valor absoluto: solo lo traslada al apoyo.
+
+\finej
+
+::: {#exm-2-cable}
+## Cable tenso: cuando $U$ y $U^{*}$ no coinciden
+
+Un cable recto y sin tensión inicial une dos puntos fijos separados $2L=\qty{10}{\m}$ (@fig-2-ej5). Se cuelga una carga $P=\qty{108}{\N}$ en el centro. El material es lineal, con $EA=\qty{4000}{\kN}$. **Se piden** el descenso $\delta$ y su cálculo por los teoremas de energía.
+:::
+
+::: {#fig-2-ej5}
+```{=latex}
+\begin{tikzpicture}
+  \draw[gris,dashed](0,0)--(7,0);\draw[barra](0,0)--(3.5,-.8)--(7,0);\pic at(0,0){muroizq};\pic at(7,0){muroder};
+  \draw[carga,line width=1.2pt](3.5,-.85)--(3.5,-1.75)node[right]{$P$};\draw[cota](3.5,0)--node[right,font=\small]{$\delta$}(3.5,-.74);
+  \draw[cota](0,.7)--node[fill=white,font=\small]{$L$}(3.5,.7);\draw[cota](3.5,.7)--node[fill=white,font=\small]{$L$}(7,.7);
+\end{tikzpicture}
+```
+Cable del @exm-2-cable. El descenso está exagerado.
+:::
+
+**Estrategia.** Se plantea el equilibrio en la geometría deformada, con $\delta\ll L$. Después se comparan las derivadas de $U$ y de $U^{*}$.
+
+**Solución.** Cada mitad se alarga $\sqrt{L^2+\delta^2}-L\approx\delta^2/(2L)$. Su fuerza es $N=EA\,\delta^2/(2L^2)$. El equilibrio vertical del centro da
+$$
+P=2N\frac{\delta}{L}=\frac{EA}{L^3}\,\delta^3\quad\Rightarrow\quad\delta=L\left(\frac{P}{EA}\right)^{1/3}=5(0.03)=\qty{0.150}{\m}.
+$$
+El material es lineal, pero la relación entre $P$ y $\delta$ es **cúbica**. Las energías son
+$$
+U=\int_0^{\delta}P\dd\delta=\frac{EA\,\delta^4}{4L^3}=\tfrac14P\delta,\qquad U^{*}=P\delta-U=\tfrac34P\delta .
+$$
+Como $\delta$ es proporcional a $P^{1/3}$, ambas son proporcionales a $P^{4/3}$, y su derivada es $\frac43$ de la energía dividida entre $P$:
+$$
+\dv{U^{*}}{P}=\frac43\cdot\frac34\,\delta=\delta,\qquad \dv{U}{P}=\frac43\cdot\frac14\,\delta=\frac{\delta}3 .
+$$
+Crotti-Engesser acierta. Usar $\partial U/\partial P$ daría $\qty{50}{\mm}$, la tercera parte del valor real.
+
+**Verificación.** $N=4000(0.15)^2/[2(25)]=\qty{1.80}{\kN}$ y $2(1.80)(0.15)/5=\qty{0.108}{\kN}$, igual a $P$. La energía de las barras, $2\cdot N^2L/(2EA)=1.8^2(5)/4000=\qty{4.05}{\J}$, coincide con $\frac14(108)(0.15)=\qty{4.05}{\J}$. Con el alargamiento exacto, sin aproximar la raíz, el descenso resulta $\qty{0.15003}{\m}$.
+
+**Interpretación.** Linealidad del material no significa linealidad de la estructura. El cable no tiene rigidez inicial: la gana al deformarse. Duplicar $P$ solo multiplica $\delta$ por $2^{1/3}=1.26$.
+
+\finej
+
+::: {#exm-2-ensayo}
+## Una sola prueba para muchas cargas
+
+En un puente simplemente apoyado de $\qty{12}{\m}$, una carga de $\qty{100}{\kN}$ en el centro produjo descensos de $\qty{4.80}{\mm}$ en el centro y $\qty{3.30}{\mm}$ en los cuartos de la luz (@fig-2-ej6). Son datos ideados para el ejemplo. **Se pide** el descenso del centro bajo un vehículo con ejes de 80, 120 y $\qty{60}{\kN}$ situados a 3, 6 y $\qty{9}{\m}$, sin suponer un valor de $EI$.
+:::
+
+::: {#fig-2-ej6}
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}
+  \draw[barra](0,0)--(5.6,0);\pic at(0,0){fijo};\pic at(5.6,0){movil};\draw[carga,line width=1.1pt](2.8,1)node[above]{100 kN}--(2.8,.07);
+  \draw[deformada](0,0)..controls(1.4,-.85)and(2.1,-.95)..(2.8,-.95)..controls(3.5,-.95)and(4.2,-.85)..(5.6,0);
+  \draw[cota](1.4,0)--(1.4,-.67);\node[font=\footnotesize,fill=white,inner sep=1pt]at(1.4,-.98){3.30};\draw[cota](2.8,-.05)--(2.8,-.95);\node[font=\footnotesize]at(2.8,-1.2){4.80};
+  \node[font=\small]at(2.8,-1.8){(a) Ensayo (descensos en mm)};
+  \end{scope}
+  \begin{scope}[shift={(7.6,0)}]
+  \draw[barra](0,0)--(5.6,0);\pic at(0,0){fijo};\pic at(5.6,0){movil};
+  \foreach\x/\t in{1.4/80,2.8/120,4.2/60}\draw[carga,line width=1.1pt](\x,1)node[above]{\t}--(\x,.07);
+  \draw[cota](2.8,0)--node[right,font=\small]{?}(2.8,-.95);\node[font=\small]at(2.8,-1.8){(b) Vehículo (fuerzas en kN)};
+  \end{scope}
+\end{tikzpicture}
+```
+Ensayo y carga de interés del @exm-2-ensayo.
+:::
+
+**Estrategia.** El ensayo midió cuánto bajan los cuartos por una carga en el centro. Interesa lo contrario: cuánto baja el centro por cargas en los cuartos. Betti dice que son iguales.
+
+**Solución.** Por kilonewton, la flexibilidad entre centro y cuartos, $F_{ij}=F_{ji}$, vale $0.0330$ y en el propio centro $\qty{0.0480}{\mm\per\kN}$. Por superposición,
+$$
+\Delta=80(0.0330)+120(0.0480)+60(0.0330)=2.64+5.76+1.98=\qty{10.38}{\mm}.
+$$
+
+**Verificación con un modelo de viga.** Si $EI$ es constante, $EI=PL^3/(48\Delta)=100(12^3)/[48(0.0048)]=\qty{750000}{\kN\m\squared}$. El descenso en $x$ por una carga central, para $x\le L/2$, es $Px(3L^2-4x^2)/(48EI)$. En $x=L/4$ resulta $\frac{11}{16}$ del central, es decir, $\frac{11}{16}(4.80)=\qty{3.30}{\mm}$, igual a lo medido.
+
+**Interpretación.** La respuesta no necesitó $EI$ ni que la viga fuera uniforme: solo linealidad y apoyos fijos. La verificación añade información, pues la relación $\frac{11}{16}$ indica que el puente se comporta como una viga de rigidez constante.
+
+\finej
+
+### Nivel 3. Avanzado {.unnumbered}
+
+::: {#exm-2-serie}
+## Serie de senos: desplazamientos buenos, momentos regulares
+
+Una viga simplemente apoyada de luz $L$ y $EI$ constante recibe una carga $P$ hacia abajo en el centro. **Se pide** aproximar la flecha y el momento centrales con $\varphi_n=\operatorname{sen}(n\pi x/L)$ y estudiar la convergencia. Repetir con una sola función para carga uniforme $w$.
+:::
+
+**Estrategia.** Las funciones se anulan en los apoyos: son admisibles. Se toma $v$ positivo hacia abajo y se aplica la @eq-2-kritz.
+
+**Solución.** De $\varphi_n''=-(n\pi/L)^2\operatorname{sen}(n\pi x/L)$ y de la ortogonalidad de los senos,
+$$
+\int_0^L\operatorname{sen}\frac{m\pi x}L\operatorname{sen}\frac{n\pi x}L\dd x=\begin{cases}L/2&m=n\\0&m\neq n,\end{cases}
+$$
+que se comprueba al escribir el producto como $\frac12[\cos\frac{(m-n)\pi x}L-\cos\frac{(m+n)\pi x}L]$ e integrar, resulta una matriz **diagonal**:
+$$
+K_{nn}=EI\left(\frac{n\pi}L\right)^4\frac L2,\qquad f_n=P\operatorname{sen}\frac{n\pi}2,\qquad a_n=\frac{2PL^3}{\pi^4EI}\,\frac{\operatorname{sen}(n\pi/2)}{n^4}.
+$$
+Los términos pares son nulos por simetría. En los impares, $\operatorname{sen}^2(n\pi/2)=1$, y en el centro
+$$
+\Delta_N=\frac{2PL^3}{\pi^4EI}\sum_{n=1,3,\dots}^{N}\frac1{n^4},\qquad M_N=-EIv''=\frac{2PL}{\pi^2}\sum_{n=1,3,\dots}^{N}\frac1{n^2}.
+$$ {#eq-2-serie}
+\Needspace{11\baselineskip}
+
+La @tbl-2-serie los divide entre los valores exactos, $PL^3/(48EI)$ y $PL/4$.
+
+| Hasta $n=$ | Términos | Flecha / exacta | Momento / exacto |
+|:--:|:--:|:--:|:--:|
+| 1 | 1 | 0.9855 | 0.8106 |
+| 3 | 2 | 0.9977 | 0.9006 |
+| 5 | 3 | 0.9993 | 0.9331 |
+
+: Convergencia con carga puntual {#tbl-2-serie}
+
+**Verificación.** Las razones deben tender a uno. Lo confirman las sumas conocidas $\sum1/n^4=\pi^4/96$ y $\sum1/n^2=\pi^2/8$ sobre los impares: $\frac{2}{\pi^4}\cdot\frac{\pi^4}{96}=\frac1{48}$ y $\frac2{\pi^2}\cdot\frac{\pi^2}8=\frac14$. Además, la flecha crece hacia la exacta sin rebasarla, como exige el @thm-2-ritz.
+
+**Carga uniforme.** Con un término, $f_1=w\int_0^L\operatorname{sen}(\pi x/L)\dd x=2wL/\pi$ y $a_1=4wL^4/(\pi^5EI)$. La flecha central es $1.0039$ veces la exacta: **la rebasa**. En cambio, el trabajo de la carga, $f_1a_1=8w^2L^5/(\pi^6EI)$, es $0.9986$ veces el exacto, $w^2L^5/(120EI)$. La cota se cumple para el trabajo, no para cada punto.
+
+**Interpretación.** Cada derivada multiplica el término $n$ por $n$ y retrasa la convergencia. El momento exacto tiene un pico bajo la carga que ninguna suma finita de senos puede reproducir (@fig-2-serie). Por eso, en un análisis aproximado, unos desplazamientos correctos no garantizan unos esfuerzos correctos.
+
+```{python}
+#| label: fig-2-serie
+#| fig-pos: H
+#| fig-cap: "Momento flector con carga central: solución exacta y series de 1, 2 y 5 términos."
+x = np.linspace(0, 1, 401)
+fig, a = plt.subplots(figsize=(estilo.ANCHO, 2.6))
+a.plot(x, np.minimum(x, 1 - x)/2, color=estilo.GRIS, lw=1.6, label="exacto")
+for N, c, ls in ((1, estilo.AZUL, ":"), (3, estilo.AZUL, "--"), (9, estilo.TERRA, "-.")):
+    m = sum(2/np.pi**2/n**2*np.sin(n*np.pi/2)*np.sin(n*np.pi*x) for n in range(1, N + 1, 2))
+    a.plot(x, m, color=c, ls=ls, label=f"{(N + 1)//2} término" + "s"*(N > 1))
+a.set(xlabel="$x/L$", ylabel="$M/(PL)$", xlim=(0, 1), ylim=(0.27, 0)); a.legend(loc="upper center", ncols=2, fontsize=9); plt.show()
+```
+
+\finej
+
+::: {#exm-2-muros}
+## Reparto entre dos muros: el papel del corte
+
+Dos muros de concreto en voladizo, de $\qty{0.20}{\m}$ de espesor y $\qty{3}{\m}$ de altura, están unidos en su extremo superior por una losa rígida que recibe $\qty{600}{\kN}$ (@fig-2-ej8). Sus longitudes son 4 y $\qty{2}{\m}$; $E=\qty{25}{\GPa}$ y $G=\qty{10}{\GPa}$. La losa iguala los desplazamientos, pero no restringe el giro. **Se piden** la fuerza de cada muro y el error de ignorar el corte.
+:::
+
+::: {#fig-2-ej8}
+```{=latex}
+\begin{tikzpicture}[scale=.8]
+  \draw[bloque](0,0)rectangle(4,3);\draw[bloque](6,0)rectangle(8,3);\draw[azulosc,line width=4pt](-.2,3.08)--(8.2,3.08);
+  \fill[suelo](-.4,-.22)rectangle(8.4,0);\draw[azulosc,line width=1pt](-.4,0)--(8.4,0);
+  \draw[carga,line width=1.2pt](-1.7,3.08)node[left]{600 kN}--(-.3,3.08);
+  \node at(2,1.5){muro 1};\node at(7,1.5){muro 2};
+  \draw[cota](0,-.7)--node[fill=white,font=\small]{4 m}(4,-.7);\draw[cota](6,-.7)--node[fill=white,font=\small]{2 m}(8,-.7);\draw[cota](8.9,0)--node[fill=white,font=\small]{3 m}(8.9,3);
+\end{tikzpicture}
+```
+Muros acoplados del @exm-2-muros.
+:::
+
+**Estrategia.** Se obtiene la flexibilidad de un voladizo con corte y se reparte la fuerza según las rigideces, como en el @sec-sistema.
+
+**Solución.** Para una fuerza $V$ en el extremo libre, $M=Vz$ y $M_1=z$, mientras que el cortante es $V$ y su unitario, $1$. La @eq-2-unitaria da
+$$
+\frac{u}{V}=\int_0^H\frac{z^2}{EI}\dd z+\int_0^H\frac{1}{GA_s}\dd z=\frac{H^3}{3EI}+\frac{H}{GA_s}.
+$$ {#eq-2-muro}
+
+| Muro | $I$ (m⁴) | $A_s=\frac56A$ (m²) | Flexión (mm/MN) | Corte (mm/MN) | $k$ (kN/mm) |
+|:--:|:--:|:--:|:--:|:--:|:--:|
+| 1 | 1.0667 | 0.6667 | 0.3375 | 0.4500 | 1269.8 |
+| 2 | 0.1333 | 0.3333 | 2.7000 | 0.9000 | 277.8 |
+
+: Flexibilidad y rigidez de los muros {#tbl-2-muros}
+
+La rigidez total es $\qty{1547.6}{\kN\per\mm}$ y el desplazamiento, $600/1547.6=\qty{0.388}{\mm}$. Las fuerzas son
+$$
+V_1=1269.8(0.3877)=\qty{492.3}{\kN},\qquad V_2=277.8(0.3877)=\qty{107.7}{\kN}.
+$$
+Sin corte, las rigideces serían proporcionales a $I$, en razón $8{:}1$, y se obtendría $V_1=\qty{533.3}{\kN}$ y $V_2=\qty{66.7}{\kN}$.
+
+**Verificación.** $492.3+107.7=\qty{600}{\kN}$. En el límite de muros muy bajos domina el corte y las rigideces son proporcionales a la longitud, $2{:}1$. La razón calculada, $1269.8/277.8=4.57$, está entre $2$ y $8$, como debe ser.
+
+**Interpretación.** En el muro 1 el corte aporta el 57 % del desplazamiento. Ignorarlo subestima en un 38 % la fuerza del muro corto, justo el error del lado inseguro. El cociente entre ambos términos depende de $(H/\ell_w)^2$, siendo $\ell_w$ la longitud del muro: en vigas esbeltas el corte es despreciable; en muros bajos, no.
+
+\finej
+
+### Nivel 4. Integrador {.unnumbered}
+
+::: {#exm-2-integrador}
+## Ménsula de peralte variable
+
+La ménsula de la @fig-2-motivo tiene $L=\qty{6}{\m}$, ancho $b=\qty{0.40}{\m}$ y peralte que varía linealmente de $h_0=\qty{1.00}{\m}$ a $h_1=\qty{0.50}{\m}$; $E=\qty{25}{\GPa}$. Soporta $w=\qty{30}{\kN\per\m}$ y $P=\qty{50}{\kN}$ en la punta. Se usa la sección bruta y se desprecia el corte. Las cargas son datos del problema, no de una norma. **Se pide:**
+
+(a) El descenso de la punta por carga unitaria.
+
+(b) Aproximarlo con Ritz, con una y dos funciones, y decidir si el error es seguro.
+
+(c) La fuerza de un puntal rígido colocado en la punta antes de cargar, y los momentos resultantes.
+:::
+
+**Estrategia.** Con $\xi$ medida desde la **punta**, $h=h_1(1+\xi)$ y la rigidez se escribe $EI=EI_1(1+\xi)^3$. Las integrales tienen solución exacta.
+
+**Solución (a).** $EI_1=25\times10^6(0.40)(0.50)^3/12=\qty{104167}{\kN\m\squared}$. Con $s=L\xi$, los momentos en valor absoluto son $M=Ps+\frac12ws^2$ y $M_1=s$. Entonces
+$$
+\Delta=\frac{PL^3}{EI_1}\int_0^1\frac{\xi^2}{(1+\xi)^3}\dd\xi+\frac{wL^4}{2EI_1}\int_0^1\frac{\xi^3}{(1+\xi)^3}\dd\xi .
+$$ {#eq-2-mensula}
+Con $\eta=1+\xi$, los integrandos se separan en potencias de $\eta$:
+$$
+\int_1^2\frac{\eta^2-2\eta+1}{\eta^3}\dd\eta=\left[\ln\eta+\frac2\eta-\frac1{2\eta^2}\right]_1^2=\ln2-\frac58=0.068147,
+$$
+$$
+\int_1^2\frac{\eta^3-3\eta^2+3\eta-1}{\eta^3}\dd\eta=\left[\eta-3\ln\eta-\frac3\eta+\frac1{2\eta^2}\right]_1^2=\frac{17}8-3\ln2=0.045558 .
+$$
+Al sustituir,
+$$
+\Delta=\frac{50(216)}{104\,167}(0.068147)+\frac{30(1296)}{2(104\,167)}(0.045558)=7.07+8.50=\qty{15.57}{\mm}.
+$$
+
+**Solución (b).** Ahora $x$ se mide desde el **empotramiento**. Las funciones $\varphi_1=(x/L)^2$ y $\varphi_2=(x/L)^3$ cumplen $\varphi(0)=\varphi'(0)=0$. En el empotramiento, $EI_0=8EI_1=\qty{833333}{\kN\m\squared}$, y $EI=EI_0(1-t/2)^3$ con $t=x/L$. Se necesitan tres integrales:
+$$
+\int_0^1\!\left(1-\tfrac t2\right)^3\!\dd t=\tfrac{15}{32},\quad \int_0^1\!t\left(1-\tfrac t2\right)^3\!\dd t=\tfrac{13}{80},\quad \int_0^1\!t^2\left(1-\tfrac t2\right)^3\!\dd t=\tfrac{7}{80}.
+$$
+Con $\varphi_1''=2/L^2$ y $\varphi_2''=6t/L^2$, la @eq-2-kritz da
+$$
+\mat{K}=\frac{EI_0}{L^3}\begin{bmatrix}4\cdot\frac{15}{32}&12\cdot\frac{13}{80}\\[2pt]12\cdot\frac{13}{80}&36\cdot\frac7{80}\end{bmatrix}=\begin{bmatrix}7234&7523\\7523&12\,153\end{bmatrix},\qquad
+\vet{f}=\begin{bmatrix}\frac{wL}3+P\\[2pt]\frac{wL}4+P\end{bmatrix}=\begin{bmatrix}110\\95\end{bmatrix},
+$$
+en kN/m y kN. Con una función, $a_1=110/7234=\qty{15.21}{\mm}$. Con dos, $a_1=19.87$ y $a_2=\qty{-4.48}{\mm}$, y la punta baja $a_1+a_2=\qty{15.39}{\mm}$.
+
+| Funciones | Punta (mm) | Error | $\Pi$ (kN·m) | $M$ en el empotramiento (kN·m) |
+|:--:|:--:|:--:|:--:|:--:|
+| 1 | 15.21 | −2.3 % | −0.8364 | −704 |
+| 2 | 15.39 | −1.2 % | −0.8798 | −920 |
+| 3 | 15.55 | −0.1 % | −0.8860 | −819 |
+| Exacta | 15.57 | | −0.8863 | −840 |
+
+: Convergencia de Ritz en la ménsula {#tbl-2-integrador tbl-colwidths="[14,16,12,22,36]"}
+
+La energía potencial desciende hacia la exacta, como prueba el @thm-2-minima. El modelo aproximado es más rígido: su descenso es **menor** que el real. No es un error seguro. Si en la prueba se midieran $\qty{15.6}{\mm}$, quien hubiera calculado $15.2$ podría sospechar un defecto inexistente. El momento oscila alrededor del valor exacto y con una función queda un 16 % corto.
+
+**Solución (c).** La redundante es la fuerza $R$ del puntal. La flexibilidad de la punta es la primera parte de la @eq-2-mensula con $P=1$: $c=7.0655/50=\qty{0.14131}{\mm\per\kN}$. La punta no se mueve si
+$$
+R=\frac{\Delta}{c}=\frac{15.568}{0.14131}=\qty{110.2}{\kN}.
+$$
+El momento del empotramiento baja de $-840$ a $-840+110.2(6)=\qty{-179}{\kN\m}$. Cerca de la punta aparece momento positivo: $M=(R-P)s-\frac12ws^2$ es máximo en $s=60.17/30=\qty{2.01}{\m}$, con $M=60.17^2/60=\qty{60.3}{\kN\m}$.
+
+**Verificación.** *Equilibrio:* en (a), $M(L)=50(6)+15(36)=\qty{840}{\kN\m}$. *Acotamiento:* con peralte constante de $\qty{0.50}{\m}$ la punta bajaría $\qty{81.2}{\mm}$, y con $\qty{1.00}{\m}$, $\qty{10.2}{\mm}$; el resultado está entre ambos. *Límite de (c):* sin variación de peralte, el puntal tomaría $P+\frac38wL=\qty{117.5}{\kN}$; la ménsula real es más flexible en la punta que cerca del muro y le entrega algo menos. *Programa:* la @sec-2-python repite el cálculo por integración numérica.
+
+**Interpretación.** El descenso se parece más al de la sección grande que al de la pequeña, porque la curvatura importante está junto al muro, donde actúan los mayores momentos y donde el brazo hasta la punta es máximo. Adelgazar la punta cuesta poca rigidez. Con el puntal, el momento cambia de signo: el refuerzo inferior, antes innecesario por cálculo, pasa a ser imprescindible. Modificar los apoyos de una estructura existente exige revisar todas sus secciones. En concreto real, además, la fisuración y la fluencia lenta aumentan los descensos, y deben tratarse aparte.
+
+```{python}
+#| label: fig-2-ritz
+#| fig-pos: H
+#| fig-cap: "Momento flector de la ménsula: solución exacta y aproximaciones de Ritz. Los momentos negativos se dibujan arriba, en el lado traccionado."
+from numpy.polynomial import Polynomial
+from energia import ritz
+L, w, P = 6., 30., 50.
+EI = lambda x: 25e6*.4*(1 - .5*x/L)**3/12
+x = np.linspace(0, L, 200)
+fig, a = plt.subplots(figsize=(estilo.ANCHO, 2.7))
+a.plot(x, -P*(L - x) - w*(L - x)**2/2, color=estilo.GRIS, lw=1.8, label="exacto")
+for n, c, ls in ((1, estilo.AZUL, ":"), (2, estilo.AZUL, "--"), (3, estilo.TERRA, "-.")):
+    F = [Polynomial([0]*(k + 2) + [L**-(k + 2)]) for k in range(n)]
+    v = ritz(F, EI, L, lambda s: w + 0*s, [(L, P)])[1]
+    a.plot(x, -EI(x)*v.deriv(2)(x), color=c, ls=ls, label=f"Ritz, {n} función" if n == 1 else f"Ritz, {n} funciones")
+a.set(xlabel="$x$ desde el empotramiento (m)", ylabel="$M$ (kN·m)", xlim=(0, L), ylim=(100, -950)); a.legend(fontsize=9); plt.show()
+```
+
+\finej
+

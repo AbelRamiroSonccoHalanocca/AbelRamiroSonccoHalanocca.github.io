@@ -27,8 +27,13 @@
 | $\mat{K}_G,\,\lambda$ | rigidez geométrica; factor de carga | N/m; -- |
 | $\Phi$ | parámetro de corte, $12EI/(GA_sL^2)$ | -- |
 | $U,\,U^{*},\,\Pi$ | energía de deformación, complementaria y potencial total | J |
+| $\delta\vet{u},\,\delta v$ | desplazamientos virtuales o variaciones | m, rad |
+| $\kappa$ | curvatura, $\kappa=v''$ | 1/m |
+| $\varphi_i,\,a_i$ | funciones de forma del método de Ritz y sus coeficientes | --; m |
+| $M_1,\,N_1,\,V_1$ | esfuerzos debidos a una fuerza unitaria auxiliar | m, --, -- |
+| $R$ | reacción o fuerza redundante | N |
 
-: Símbolos principales {#tbl-simbolos tbl-colwidths="[18,62,20]"}
+: Símbolos principales {#tbl-simbolos tbl-colwidths="[15,67,18]"}
 
 **Convenio de signos.** Ejes dextrógiros; giros y momentos nodales positivos en sentido antihorario. $N$ es positiva en tracción. $M$ es positivo si tracciona la fibra inferior ($-\loc{y}$). $V$ es positiva si hace girar la rebanada en sentido horario. Con ello:
 

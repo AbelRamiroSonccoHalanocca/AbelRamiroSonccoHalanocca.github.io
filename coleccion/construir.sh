@@ -13,6 +13,8 @@ log=index.log
 if [ -f $log ]; then
   echo "Desbordes horizontales > 1 pt:"
   grep -E '^Overfull \\hbox \(([1-9][0-9]*)\.' $log || echo "  ninguno"
+  echo "Páginas que rebasan el margen inferior:"
+  grep -E '^Overfull \\vbox \(([2-9]|[1-9][0-9]+)\..*output' $log || echo "  ninguna"
   echo "Referencias, citas o caracteres sin resolver:"
   grep -E 'undefined|Missing character|multiply defined' $log | sort -u || echo "  ninguno"
 fi

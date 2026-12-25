@@ -18,8 +18,10 @@
 \definecolor{terracl}{HTML}{FBF1EC}
 \definecolor{griscl}{HTML}{F4F5F6}
 
+\usepackage{needspace}
 \raggedbottom
-\widowpenalty=10000 \clubpenalty=10000
+\widowpenalty=9000 \clubpenalty=9000 % 10000 prohíbe el corte y puede desbordar la página
+\makeatletter\g@addto@macro\normalsize{\abovedisplayshortskip=6pt plus 2pt\relax\belowdisplayshortskip=8pt plus 2pt minus 2pt\relax}\normalsize
 
 % --- Títulos y cabeceras ---
 \addtokomafont{disposition}{\color{azulosc}}

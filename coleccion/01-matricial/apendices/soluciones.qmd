@@ -66,3 +66,62 @@ $$
 El nudo 2, que no se movía, ahora se desplaza: la unión lo hace participar. No hay contradicción, porque el teorema se refiere a $C=\vet{f}_l\T\vet{u}_l$, que solo cuenta los nudos cargados. Pasa de $50(0.50)=25$ a $50(0.333)=\qty{16.7}{\kN\mm}$. Al reforzar una estructura hay que revisar también las zonas que antes no trabajaban.
 
 **@exr-programa.** Techo: $\qty{23.84}{\mm}$. Mayor deriva: $\qty{2.89}{\mm}$ ($h/1038$), en el piso 3.
+
+## Capítulo 2 {.unnumbered}
+
+**@exr-2-voladizo.** Con $s$ desde el extremo libre y magnitudes positivas para tracción superior, $M=\frac12ws^2$. Una fuerza unitaria hacia abajo da $M_1=s$, y un momento unitario que gira el extremo en el sentido del descenso, $M_1=1$:
+$$
+\Delta=\frac1{EI}\int_0^L\frac{ws^3}2\dd s=\frac{wL^4}{8EI},\qquad\theta=\frac1{EI}\int_0^L\frac{ws^2}2\dd s=\frac{wL^3}{6EI}.
+$$
+*Comprobación:* la elástica $v=\frac w{24EI}(x^4-4Lx^3+6L^2x^2)$, con $x$ desde el empotramiento, cumple $v(0)=v'(0)=0$, $v''(L)=v'''(L)=0$ y $EI\dd^4v/\dd x^4=w$; en $x=L$ da los mismos valores.
+
+**@exr-2-puntual.** $\Delta=\dfrac{Pa^2b^2}{3EIL}$.
+
+**@exr-2-tabla.** Con $\xi=x/L$ y $\dd x=L\dd\xi$, la parábola simétrica es $4b\,\xi(1-\xi)$ y el triángulo, $a\xi$:
+$$
+\int_0^1 4ab\,(\xi-\xi^2)\dd\xi=4ab\left(\tfrac12-\tfrac13\right)=\tfrac23ab,\qquad
+\int_0^1 4ab\,(\xi^2-\xi^3)\dd\xi=4ab\left(\tfrac13-\tfrac14\right)=\tfrac13ab .
+$$
+La parábola con vértice en el extremo nulo es $b\,\xi^2$, y $\int_0^1ab\,\xi^3\dd\xi=\frac14ab$. Cada resultado se multiplica por $L$.
+
+**@exr-2-tirante.** $\Delta=\qty{3.42}{\mm}$; se reduce un 28 %.
+
+**@exr-2-giro.** Un momento unitario horario en A produce $M_1=1$ en ambas piezas, con tracción en el mismo lado que $P$:
+$$
+\theta=\frac1{EI}\left(\int_0^{\ell}Ps\dd s+P\ell h\right)=\frac{P\ell^2}{2EI}+\frac{P\ell h}{EI}=(1.56+5.00)\times10^{-3}=\num{6.56e-3}\ \text{rad}.
+$$
+*Comprobación:* el primer término es el giro de un voladizo de luz $\ell$ y el segundo, el de la columna con momento constante $P\ell$.
+
+**@exr-2-resorte.** $R=\dfrac{3wL}8\,\dfrac1{1+3EI/(kL^3)}$. Tiende a $0$ y a $\frac38wL$.
+
+**@exr-2-influencia.** En el voladizo se consideran dos sistemas. El sistema $a$ es la carga $P$ hacia abajo en $x=a$ junto con $R$ hacia arriba en $L$; en él, el extremo no se mueve. El sistema $b$ es una fuerza unitaria hacia abajo en $L$, que produce descensos $g(x)$. El trabajo de $b$ en los desplazamientos de $a$ es $1\cdot0=0$. Por Betti, el de $a$ en los de $b$ también lo es:
+$$
+P\,g(a)-R\,g(L)=0\quad\Rightarrow\quad R=P\,\frac{g(a)}{g(L)}.
+$$
+Falta $g$. En el sistema $b$, $EIg''=L-x$ con $g(0)=g'(0)=0$; al integrar dos veces, $g=x^2(3L-x)/(6EI)$ y $g(L)=L^3/(3EI)$. Se obtiene $R=Pa^2(3L-a)/(2L^3)$. *Comprobación:* con $a=L$ resulta $R=P$, y al integrar con $P=w\dd a$ entre $0$ y $L$ se recupera $\frac{w}{2L^3}\left(L^4-\frac{L^4}4\right)=\frac38wL$. La reacción se lee en la forma deformada: es la idea de las líneas de influencia del capítulo 12.
+
+**@exr-2-temperatura.** $\qty{3.2}{\mm}$, hacia abajo, porque la cara superior se alarga más.
+
+**@exr-2-cubico.** $U=\int_0^dcd^3\dd d=\frac14cd^4$ y $U^{*}=sd-U=\frac34cd^4$. Parte (a): $\dd U/\dd d=cd^3=s$. Para la (b), $d=(s/c)^{1/3}$ da $U^{*}=\frac34c^{-1/3}s^{4/3}$ y $\dd U^{*}/\dd s=c^{-1/3}s^{1/3}=d$. En cambio, $U=\frac14c^{-1/3}s^{4/3}$ y $\dd U/\dd s=\frac13d$: un error del 67 % por defecto.
+
+**@exr-2-ritzuno.** $v=w\,x^2(L-x)/(48EI)$. En el centro, $wL^4/(384EI)$, la mitad del exacto. El trabajo de la carga es el 55.6 % del exacto: una sola función es insuficiente.
+
+**@exr-2-hessiana.** Por el @thm-2-castigliano (a), $f_i=\partial U/\partial u_i$. Entonces
+$$
+(\mat{K}_t)_{ij}=\frac{\partial f_i}{\partial u_j}=\frac{\partial^2U}{\partial u_j\,\partial u_i}=\frac{\partial^2U}{\partial u_i\,\partial u_j}=(\mat{K}_t)_{ji},
+$$
+ya que el orden de derivación no importa si las segundas derivadas son continuas. En el caso lineal, $U=\frac12\vet{u}\T\mat{K}_{ll}\vet{u}$. Su gradiente es $\mat{K}_{ll}\vet{u}$ y su segunda derivada, $\mat{K}_{ll}$. Si los errores de medición no explican la asimetría, las fuerzas no derivan de una energía: hay disipación, como fricción o plasticidad, o cargas que cambian con el movimiento.
+
+**@exr-2-muro.** $H/\ell_w=0.866$; para el 5 %, $H/\ell_w=3.77$.
+
+**@exr-2-continua.** Se retira el apoyo central. La viga de luz $2L$ baja en el centro $\frac{5w(2L)^4}{384EI}=\frac{5wL^4}{24EI}$ por la carga y sube $\frac{R(2L)^3}{48EI}=\frac{RL^3}{6EI}$ por la reacción. La diferencia debe ser $\delta$:
+$$
+R=\frac{5wL}4-\frac{6EI\,\delta}{L^3}.
+$$
+El momento central es el de la carga menos el de la reacción:
+$$
+M=\frac{w(2L)^2}8-\frac{R(2L)}4=-\frac{wL^2}8+\frac{3EI\,\delta}{L^2}.
+$$
+Se anula con $\delta=wL^4/(24EI)$. *Comprobación:* en ese caso $R=wL$ y cada tramo trabaja como simplemente apoyado, con giro $wL^3/(24EI)$ en su extremo. Ese giro multiplicado por $L$ es justo $\delta$: los dos tramos, inclinados $\delta/L$, forman una elástica sin quiebre sobre el apoyo.
+
+**@exr-2-programa.** Exacto: $\qty{11.85}{\mm}$. Ritz: $11.28$, $11.83$ y $\qty{11.83}{\mm}$. Con más decimales, la tercera función hace bajar la punta de $11.833$ a $\qty{11.827}{\mm}$. No contradice el @thm-2-ritz: al haber carga distribuida, lo que no puede disminuir es el trabajo total de las cargas.

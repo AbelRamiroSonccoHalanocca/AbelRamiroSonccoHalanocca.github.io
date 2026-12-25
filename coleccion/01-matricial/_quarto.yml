@@ -15,6 +15,7 @@ book:
     - index.qmd
     - simbolos.qmd
     - capitulos/01-sistema-discreto.qmd
+    - capitulos/02-trabajo-energia.qmd
     - referencias.qmd
   appendices:
     - apendices/soluciones.qmd
