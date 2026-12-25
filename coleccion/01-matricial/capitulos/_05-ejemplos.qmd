@@ -1,0 +1,478 @@
+## Ejemplos resueltos {#sec-5-ejemplos}
+
+### Nivel 1. Básico {.unnumbered}
+
+::: {#exm-5-apoyada}
+## Viga empotrada y apoyada: una sola incógnita
+
+La viga de la @fig-5-ej1 tiene $L=\qty{4}{\m}$, $EI=\qty{20000}{\kN\m\squared}$ y carga $w=\qty{30}{\kN\per\m}$. **Se piden** el giro en B, los momentos, las reacciones y la flecha en el centro.
+:::
+
+::: {#fig-5-ej1 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=1.2]
+  \pic at(0,0){muroizq};\pic at(5,0){movil};\draw[barra](0,0)--(5,0);
+  \node[nudo]at(0,0){};\node[nudo]at(5,0){};\node[below right,font=\small,inner sep=5pt]at(0,0){A};\node[above right,font=\small,inner sep=5pt]at(5,0){B};
+  \cargaunif{0.05}{4.95}{0}{.65}{30 kN/m}\draw[cota](0,-.95)--node[fill=white,font=\small]{4 m}(5,-.95);
+\end{tikzpicture}
+```
+Viga del @exm-5-apoyada.
+:::
+
+**Estrategia.** De los cuatro movimientos solo queda libre $\theta_B$. Se bloquea, se suelta y se suma.
+
+**Solución. Bloquear.** $wL^2/12=30(16)/12=\qty{40}{\kN\m}$. Con el convenio nodal, $m_{0A}=+40$ y $m_{0B}=-40$.
+
+**Soltar.** La rigidez es el término $(4,4)$ de la @eq-5-k, $4EI/L=\qty{20000}{\kN\m}$, y la carga equivalente, $+40$:
+$$
+\theta_B=\frac{40}{20\,000}=\num{2.0e-3}\text{ rad}.
+$$
+
+**Sumar.** La mitad del momento se transmite a A, porque $2EI/L=10\,000$:
+$$
+m_A=10\,000(0.002)+40=\qty{60}{\kN\m},\qquad m_B=20\,000(0.002)-40=0 .
+$$
+Por tanto, $M_A=\qty{-60}{\kN\m}$. Las reacciones son la mitad de la carga más o menos $m_A/L$: $r_A=60+15=\qty{75}{\kN}$ y $r_B=60-15=\qty{45}{\kN}$.
+
+*Momento positivo.* Desde B, el cortante se anula a $45/30=\qty{1.5}{\m}$, y allí $M=45(1.5)/2=\qty{33.75}{\kN\m}$.
+
+*Flecha.* Con la @eq-5-elastica-caso,
+$$
+v_{\text{centro}}=\frac48(0-2.0)-\frac{30(4)^4}{384(20\,000)}\,10^3=-1.0-1.0=\qty{-2.0}{\mm}.
+$$
+
+**Verificación.** *Por flexibilidad,* sin usar rigideces: se retira B y el extremo del voladizo baja $wL^4/(8EI)$; la reacción lo levanta $r_BL^3/(3EI)$. Al igualar, $r_B=\frac38wL=\frac38(120)=\qty{45}{\kN}$. El momento en A es $45(4)-120(2)=\qty{-60}{\kN\m}=-wL^2/8$.
+
+**Interpretación.** El momento en A es el mismo, en valor absoluto, que el del centro de una viga simple, $wL^2/8$. El apoyo B no lo ha reducido respecto de la viga simple: lo ha trasladado al empotramiento. Lo que sí mejora es la flecha, que en la viga simple sería $5wL^4/(384EI)=\qty{5}{\mm}$.
+
+\finej
+
+::: {#exm-5-voladizo}
+## Voladizo: por qué hacen falta los momentos equivalentes
+
+El voladizo de los capítulos anteriores tiene $L=\qty{3}{\m}$ y $EI=\qty{18000}{\kN\m\squared}$. **Se pide** el movimiento de la punta con un solo elemento (a) por una fuerza de $\qty{20}{\kN}$ en la punta y (b) por una carga uniforme de $\qty{16}{\kN\per\m}$. Repita (b) omitiendo el momento equivalente.
+:::
+
+**Estrategia.** Son libres $v_2$ y $\theta_2$. La matriz es el bloque inferior derecho de la @eq-5-k.
+
+**Solución.** Con $EI/L^3=666.67$:
+$$
+\mat{K}=666.67\begin{bmatrix}12&-18\\-18&36\end{bmatrix}=\begin{bmatrix}8000&-12\,000\\-12\,000&24\,000\end{bmatrix},\qquad
+\mat{K}^{-1}=\frac{1}{48\times10^6}\begin{bmatrix}24\,000&12\,000\\12\,000&8000\end{bmatrix}.
+$$
+
+*(a)* Con $\vet{f}=[\,-20\;\;0\,]\T$,
+$$
+v_2=\frac{24\,000(-20)}{48\times10^6}=\qty{-10}{\mm},\qquad \theta_2=\frac{12\,000(-20)}{48\times10^6}=\num{-5.0e-3}\text{ rad}.
+$$
+Son $PL^3/(3EI)$ y $PL^2/(2EI)$, los valores del capítulo 2.
+
+*(b)* Las cargas equivalentes en la punta son $-wL/2=\qty{-24}{\kN}$ y $+wL^2/12=\qty{12}{\kN\m}$:
+$$
+v_2=\frac{24(-24)+12(12)}{48}=\qty{-9.0}{\mm},\qquad \theta_2=\frac{12(-24)+8(12)}{48}=\num{-4.0e-3}\text{ rad}.
+$$
+Sin el momento, $v_2=24(-24)/48=\qty{-12}{\mm}$: un error del 33 %.
+
+**Verificación.** Al integrar la viga: $wL^4/(8EI)=16(81)/144\,000=\qty{9.0}{\mm}$ y $wL^3/(6EI)=16(27)/108\,000=\num{4.0e-3}$ rad. Un elemento cúbico da el valor exacto de una elástica de cuarto grado, como afirma el @thm-5-exactitud.
+
+*Momento en el empotramiento, caso (b):* $m_1=666.67[-18(-0.009)+18(-0.004)]+12=60+12=\qty{72}{\kN\m}=wL^2/2$. Sin sumar $\vet{f}_0$ se habrían obtenido $\qty{60}{\kN\m}$.
+
+**Interpretación.** El momento equivalente gira la punta hacia arriba. Representa que la carga repartida, más próxima al empotramiento que una fuerza en la punta, deforma menos. Los dos olvidos, al entrar y al salir, son independientes: el primero altera los desplazamientos; el segundo, los momentos.
+
+\finej
+
+::: {#exm-5-asiento}
+## Asentamiento de un apoyo intermedio
+
+En el caso conductor, el apoyo B desciende $\delta=\qty{10}{\mm}$. **Se piden** los giros, los momentos y las reacciones por el asentamiento solo, y los totales con las cargas.
+:::
+
+**Estrategia.** No hay cargas. El movimiento conocido de B produce, con los giros bloqueados, momentos $-6(EI/L)\psi$ en cada tramo. Es el estado bloqueado de este problema.
+
+**Solución. Bloquear.** Las cuerdas giran $\psi_{AB}=-10/6=-1.6667$ y $\psi_{BC}=10/3=3.3333$, en $10^{-3}$ rad. Los momentos en los extremos, ya calculados en la @sec-5-natural, son $+30$ en AB y $-120$ en BC, en $\unit{\kN\m}$. Suman $-90$ en B y $-120$ en C.
+
+**Soltar.** Se aplican los opuestos:
+$$
+\begin{bmatrix}36\,000&12\,000\\12\,000&24\,000\end{bmatrix}\begin{bmatrix}\theta_B\\\theta_C\end{bmatrix}=\begin{bmatrix}90\\120\end{bmatrix}
+\;\Rightarrow\;
+\begin{aligned}\theta_B&=\frac{24(90)-12(120)}{720}=\num{1.0e-3},\\\theta_C&=\frac{36(120)-12(90)}{720}=\num{4.5e-3}\text{ rad}.\end{aligned}
+$$
+
+**Sumar.**
+$$
+\begin{aligned}
+m_A&=2(3)(1.0)+30=36, & m_B^{AB}&=4(3)(1.0)+30=42,\\
+m_B^{BC}&=4(6)(1.0)+2(6)(4.5)-120=-42, & m_C&=2(6)(1.0)+4(6)(4.5)-120=0 .
+\end{aligned}
+$$
+Los momentos de la viga son $M_A=-36$ y $M_B=\qty{+42}{\kN\m}$. Las reacciones, por equilibrio de cada tramo: $r_A=(36+42)/6=\qty{13}{\kN}$, $r_C=42/3=\qty{14}{\kN}$ y $r_B=-13-14=\qty{-27}{\kN}$.
+
+| Efecto | $M_A$ | $M_B$ | $r_A$ | $r_B$ | $r_C$ |
+|:-----------|:----:|:----:|:----:|:----:|:----:|
+| Cargas | −63 | −54 | 61.5 | 116.5 | 22 |
+| Asentamiento | −36 | +42 | 13 | −27 | 14 |
+| Total | −99 | −12 | 74.5 | 89.5 | 36 |
+
+: Superposición de cargas y asentamiento, en kN·m y kN {#tbl-5-asiento}
+
+**Verificación.** Momentos globales respecto de A, con el momento del muro $m_A=36$ antihorario: $36+6(-27)+9(14)=0$. Y con la carga unitaria: el descenso de B, tomado como apoyo retirado, debe ser $\qty{10}{\mm}$. La @eq-5-recuperar en AB da $v(6)=\frac{1}{18\,000}\left(-\frac{36(36)}2+\frac{13(216)}6\right)=\frac{-648+468}{18\,000}=\qty{-10}{\mm}$.
+
+**Interpretación.** El momento en el empotramiento crece un 57 % por un movimiento de $L/600$. Al mismo tiempo, el momento positivo del tramo AB también cambia: con $r_A=74.5$, el máximo es $-99+74.5^2/40=\qty{39.8}{\kN\m}$, un 26 % más. Los momentos por asentamiento son proporcionales a $EI/L^2$. Una viga más rígida **sufre más**, al contrario de lo que sugiere la intuición.
+
+\finej
+
+### Nivel 2. Intermedio {.unnumbered}
+
+::: {#exm-5-muro}
+## Muro de sótano, antes y después de la losa
+
+Una franja de $\qty{1}{\m}$ de un muro de sótano tiene $H=\qty{4}{\m}$ de altura y $\qty{0.25}{\m}$ de espesor, con $E=\qty{25}{\GPa}$ (@fig-5-ej4). Está empotrada en la cimentación. El suelo, con $\gamma=\qty{18}{\kN\per\m\cubed}$ y coeficiente de empuje en reposo $K_0=0.5$, produce una presión triangular. **Se piden** los momentos y reacciones (a) cuando la losa superior ya sostiene el muro y (b) si se rellena antes de construirla.
+:::
+
+::: {#fig-5-ej4 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.92]
+  \foreach\k/\t in{0/{(a) con losa},7/{(b) sin losa}}{\begin{scope}[shift={(\k,0)}]
+    \pic at(0,0){empotrado};\draw[barra](0,0)--(0,4);
+    \draw[terra,line width=.8pt](.15,4)--(2,0)--(.15,0);
+    \foreach\y in{.15,.75,1.35,1.95,2.55,3.15}{\draw[carga]({.15+1.85*(1-\y/4)},\y)--(.1,\y);}
+    \node[terra,right,font=\small]at(2,.15){36 kPa};
+    \node[below,font=\small]at(.6,-.35){\t};\end{scope}}
+  \draw[azulosc,line width=.8pt,fill=white](0,4)--(-.38,4.24)--(-.38,3.76)--cycle;\fill[suelo](-.56,3.6)rectangle(-.38,4.4);\draw[azulosc,line width=.8pt](-.38,3.6)--(-.38,4.4);
+  \node[nudo]at(0,4){};\node[left,font=\small]at(-.65,4){losa};
+  \draw[cota](-2,0)--node[fill=white,font=\small]{4 m}(-2,4);\draw[eje](3.3,0)--(3.3,1.2)node[right]{$x$};
+\end{tikzpicture}
+```
+Muro del @exm-5-muro. La losa impide el desplazamiento de la cabeza, no su giro.
+:::
+
+**Estrategia.** El muro es una viga vertical, con $x$ desde la base. La presión decrece de $p=K_0\gamma H=\qty{36}{\kPa}$ a cero, la quinta fila de la @tbl-5-empotramiento.
+
+**Solución (a).** Solo es libre el giro de la cabeza. $EI=25\times10^6(0.25)^3/12=\qty{32552}{\kN\m\squared}$ por metro.
+
+*Bloquear:* $m_{01}=pH^2/20=36(16)/20=\qty{28.8}{\kN\m}$ y $m_{02}=-pH^2/30=\qty{-19.2}{\kN\m}$. Las fuerzas son $f_{01}=\frac7{20}pH=50.4$ y $f_{02}=\frac3{20}pH=\qty{21.6}{\kN}$.
+
+*Soltar:* $\theta_2=19.2/(4EI/H)=19.2/32\,552=\num{0.59e-3}$ rad.
+
+*Sumar:* la mitad de $19.2$ pasa a la base,
+$$
+\begin{aligned}
+m_1&=28.8+9.6=\qty{38.4}{\kN\m}=\frac{pH^2}{15},\\
+f_2&=21.6-\frac{19.2+9.6}{4}=\qty{14.4}{\kN},\qquad f_1=72-14.4=\qty{57.6}{\kN}.
+\end{aligned}
+$$
+
+*Momento positivo.* A una distancia $y$ de la cabeza, la presión es $9y$ y el cortante, $14.4-4.5y^2$. Se anula en $y=\qty{1.789}{\m}$, donde
+$$
+M=14.4y-1.5y^3=14.4(1.789)-1.5(5.726)=\qty{17.2}{\kN\m}.
+$$
+
+**Solución (b).** Es un voladizo: la resultante de $\qty{72}{\kN}$ actúa a $H/3$ de la base y $M=72(4/3)=\qty{96}{\kN\m}$.
+
+**Verificación.** *Equilibrio en (a):* respecto de la base, $72(4/3)-14.4(4)=96-57.6=\qty{38.4}{\kN\m}$. *Flexibilidad:* la cabeza del voladizo con carga triangular se desplaza $pH^4/(30EI)$, y la reacción de la losa la devuelve $f_2H^3/(3EI)$; al igualar, $f_2=pH/10=\qty{14.4}{\kN}$.
+
+**Interpretación.** El orden de construcción multiplica por $2.5$ el momento en la base. No hay error en ninguno de los dos cálculos: son **dos estructuras distintas**, y la obra pasa por ambas. Si se rellena sin losa, el muro debe apuntalarse. Los momentos no dependen de $EI$, por lo que la fisuración no los altera mientras sea uniforme. El giro y el desplazamiento, sí. La reacción de $\qty{14.4}{\kN\per\m}$ también es un dato de proyecto: la losa tiene que transmitirla a otro muro o a la estructura.
+
+\finej
+
+::: {#exm-5-gerber}
+## ¿Dónde conviene poner una rótula?
+
+Una viga de dos tramos iguales, $\ell=\qty{8}{\m}$, soporta $w=\qty{25}{\kN\per\m}$, con $EI=\qty{40000}{\kN\m\squared}$. Se intercala una rótula en el segundo tramo, a una distancia $c$ del apoyo central (@fig-5-ej5). **Se piden** la distancia que iguala los momentos máximos, la tabla de destinos y el descenso de la rótula.
+:::
+
+::: {#fig-5-ej5 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.75]
+  \pic at(0,0){fijo};\pic at(8,0){movil};\pic at(16,0){movil};\draw[barra](0,0)--(16,0);
+  \cargaunif{0.05}{15.95}{0}{.8}{25 kN/m}
+  \foreach\x in{0,8,16}\node[nudo]at(\x,0){};\node[left,font=\small,inner sep=6pt]at(0,0){A};\node[font=\small]at(7.2,-.35){B};\node[right,font=\small,inner sep=6pt]at(16,0){C};
+  \draw[azulosc,line width=1pt,fill=white](9.6,0)circle(.14);\node[below,font=\small]at(9.6,-.15){R};
+  \draw[cota](0,-1.5)--node[fill=white,font=\small]{$\ell=8$ m}(8,-1.5);\draw[cota](8,-1.5)--node[fill=white,font=\small]{$c$}(9.6,-1.5);\draw[cota](9.6,-1.5)--node[fill=white,font=\small]{$\ell-c$}(16,-1.5);
+\end{tikzpicture}
+```
+Viga con rótula del @exm-5-gerber.
+:::
+
+**Estrategia.** La rótula elimina la única redundancia: los momentos salen de la estática. La matriz se usa para los desplazamientos y como comprobación.
+
+**Solución. Momentos.** El trozo RC es una viga simple de luz $\ell-c$, con momento máximo $w(\ell-c)^2/8$. Descansa sobre la punta del voladizo BR con una fuerza $w(\ell-c)/2$. Por tanto,
+$$
+|M_B|=\frac{w(\ell-c)}2\,c+\frac{wc^2}2=\frac{wc\,\ell}2 .
+$$
+Al igualar, $(\ell-c)^2=4c\,\ell$, es decir, $c^2-6c\,\ell+\ell^2=0$:
+$$
+c=(3-2\sqrt2)\,\ell=0.1716\,\ell=\qty{1.373}{\m},\qquad |M|=0.0858\,w\ell^2=\qty{137.3}{\kN\m}.
+$$
+*Tramo AB.* $r_A=\frac{w\ell}2-\frac{|M_B|}\ell=100-17.16=\qty{82.84}{\kN}$, y el momento máximo es $r_A^2/(2w)=\qty{137.3}{\kN\m}$. Los **tres** momentos resultan iguales, aunque solo se impusieron dos.
+
+**Desplazamientos.** El nudo R tiene tres movimientos: $v$, $\theta^-$ para BR y $\theta^+$ para RC. El segundo giro recibe el número 9:
+
+| Elemento | $v_1$ | $\theta_1$ | $v_2$ | $\theta_2$ |
+|:----------|:---:|:---:|:---:|:---:|
+| AB | 1 | 2 | 3 | 4 |
+| BR | 3 | 4 | 5 | 6 |
+| RC | 5 | **9** | 7 | 8 |
+
+: Destinos con una rótula en el nudo R {#tbl-5-gerber}
+
+Los movimientos libres son 2, 4, 5, 6, 8 y 9. El programa resuelve el sistema de $6\times6$ y da $v_R=\qty{+3.68}{\mm}$: la rótula **sube**. Los giros a sus lados son $1.96$ y $\num{-8.14e-3}$ rad, un quiebre de $\num{10.1e-3}$ rad.
+
+**Verificación.** Con la @eq-5-recuperar en AB, $v(8)=0$ exige $\theta_A=-\frac{1}{EI}\left(\frac{r_A\ell^2}6-\frac{w\ell^3}{24}\right)=-\frac{883.7-533.3}{40\,000}=\num{-8.76e-3}$ rad, el valor del programa. En B, $\theta_B=\theta_A+\frac1{EI}\left(\frac{r_A\ell^2}2-\frac{w\ell^3}6\right)=\num{4.18e-3}$ rad: el tramo AB, muy cargado, levanta el voladizo.
+
+**Interpretación.** Sin rótula, la viga tendría $M_B=-w\ell^2/8=\qty{-200}{\kN\m}$ y $\qty{112.5}{\kN\m}$ en los tramos. La rótula iguala los momentos y reduce el máximo un 31 %. Como la viga es isostática, además, los asentamientos no la afectan. El precio es una articulación que hay que detallar, mantener e impermeabilizar, y la pérdida de toda reserva: si falla una sección, no hay redistribución posible.
+
+\finej
+
+::: {#exm-5-termico}
+## El sol sobre un puente de dos tramos
+
+Un puente continuo de dos tramos de $\qty{15}{\m}$ tiene peralte $h=\qty{1.2}{\m}$, $E=\qty{30}{\GPa}$ y $EI=\qty{1.2e6}{\kN\m\squared}$, con el centroide a media altura. La cara superior se calienta $\qty{12}{\degreeCelsius}$ más que la inferior, con variación lineal y $\alpha=\qty{10e-6}{\per\degreeCelsius}$. **Se piden** los momentos, las reacciones y el esfuerzo en la fibra inferior sobre el apoyo central.
+:::
+
+**Estrategia.** La curvatura impuesta es una carga más. Por simetría, el giro del apoyo central es nulo y basta media estructura.
+
+**Solución. Bloquear.** $\kappa_0=-\alpha\Delta T/h=-10^{-5}(12)/1.2=\qty{-1.0e-4}{\per\m}$ y $EI\kappa_0=\qty{-120}{\kN\m}$. En el tramo izquierdo, la @tbl-5-empotramiento da $m_{01}=-120$ y $m_{02}=+120$.
+
+**Soltar.** El giro del apoyo extremo cumple $\frac{4EI}L\theta_1=+120$:
+$$
+\theta_1=\frac{120(15)}{4(1.2\times10^6)}=\num{0.375e-3}\text{ rad}.
+$$
+
+**Sumar.** $m_1=120-120=0$ y $m_2=\frac{2EI}L\theta_1+120=60+120=\qty{180}{\kN\m}$. El momento sobre el apoyo central es $M_B=\qty{+180}{\kN\m}$, que tracciona la cara **inferior**. Varía linealmente hasta cero en los extremos. Las reacciones son $180/15=\qty{12}{\kN}$ hacia arriba en los extremos y $\qty{24}{\kN}$ hacia abajo en el centro.
+
+*Esfuerzo.* Con $I=1.2\times10^6/(30\times10^6)=\qty{0.04}{\m^4}$,
+$$
+\sigma=\frac{M\,(h/2)}{I}=\frac{180(0.6)}{0.04}=\qty{2700}{\kPa}=\qty{2.7}{\MPa}\text{ de tracción}.
+$$
+
+**Verificación.** Se retira el apoyo central. La viga libre de $\qty{30}{\m}$ se arquea con curvatura uniforme y su centro sube $|\kappa_0|(2L)^2/8=10^{-4}(900)/8=\qty{11.25}{\mm}$. Para bajarlo hace falta $R=48EI\Delta/(2L)^3=48(1.2\times10^6)(0.01125)/27\,000=\qty{24}{\kN}$. El momento que produce es $R(2L)/4=\qty{180}{\kN\m}$.
+
+**Interpretación.** El resultado, $M_B=\frac32EI\alpha\Delta T/h$, no depende de la luz. Tampoco hay carga alguna: las reacciones suman cero. En el esfuerzo se cancelan $I$ y $h$, y queda $\sigma=\frac34E\alpha\Delta T$: engrosar la viga no lo reduce. Esos $\qty{2.7}{\MPa}$ son comparables a la resistencia a tracción de muchos concretos, y aparecen en la cara donde el diseñador no espera tracción, porque las cargas verticales comprimen allí. Es una causa conocida de fisuras en la zona inferior de los apoyos intermedios.
+
+\finej
+
+### Nivel 3. Avanzado {.unnumbered}
+
+::: {#exm-5-malla}
+## Refinar la malla o recuperar bien
+
+En el caso conductor, el tramo AB se divide en $m=1,2,4$ y $8$ elementos iguales. **Se pide** comparar tres tratamientos de la carga uniforme: (i) solo fuerzas nodales, sin momentos equivalentes; (ii) cargas equivalentes, con momentos $EIv_h''$ sin corregir; (iii) cargas equivalentes y suma de $\vet{f}_0$. Explique los errores.
+:::
+
+**Estrategia.** Se resuelve cada modelo con el programa y se predicen los errores a mano con el @cor-5-crudo.
+
+\Needspace{14\baselineskip}
+
+**Solución.**
+
+| $m$ | (i) $\theta_B$ | (i) $M_A$ | (ii) $\theta_B$ | (ii) $M_A$ | (iii) $M_A$ |
+|:--:|:-----:|:-----:|:-----:|:-----:|:-----:|
+| 1 | −1.500 | +9.00 | 0.500 | −3.00 | −63.00 |
+| 2 | 0.000 | −45.00 | 0.500 | −48.00 | −63.00 |
+| 4 | 0.375 | −58.50 | 0.500 | −59.25 | −63.00 |
+| 8 | 0.469 | −61.88 | 0.500 | −62.06 | −63.00 |
+
+: Giro en B, en $10^{-3}$ rad, y momento en A, en kN·m, con tres tratamientos de la carga {#tbl-5-malla}
+
+*Tratamiento (iii).* Exacto desde $m=1$, como afirma el @thm-5-exactitud.
+
+*Tratamiento (ii).* Los movimientos son exactos. Al momento en A le falta $wh^2/12$, con $h=6/m$: $60$, $15$, $3.75$ y $0.94$. Es justo la diferencia de la tabla.
+
+*Tratamiento (i).* La diferencia con el exacto es una carga olvidada. Al omitir los momentos, en los nudos **interiores** no pasa nada: $+wh^2/12$ de un elemento y $-wh^2/12$ del siguiente se cancelan. Solo faltan en los extremos del tramo cargado. En B falta un momento $wh^2/12$, que con $h=6$ son $\qty{60}{\kN\m}$. Ese momento, aplicado en B, produciría un giro
+$$
+\Delta\theta_B=\frac{wh^2/12}{30\,000}=\frac{60}{30\,000}=\num{2.0e-3}\text{ rad},
+$$
+donde $\qty{30000}{\kN\m}$ es la rigidez al giro de B con C libre (@sec-5-limites). En efecto, $-1.5+2.0=0.5$. Con $m=2$, el defecto es $15/30\,000=0.5$, y así sucesivamente.
+
+**Verificación.** El error de (i) en $M_A$ se explica igual. Falta $wh^2/12$ en el propio extremo A y, además, la parte que transmitiría el giro perdido, $\frac{2EI}L\Delta\theta_B$. Para $m=1$, $60+6000(0.002)=\qty{72}{\kN\m}$, y $9-72=-63$. Para $m=4$, $3.75+0.75=4.5$ y $-58.5-4.5=-63$.
+
+**Interpretación.** Los errores de (i) y (ii) se dividen entre cuatro al duplicar los elementos. Con ocho son del 2 %, y pasan inadvertidos. Con uno, (i) da un momento de **signo contrario**. Muchos programas reparten bien las cargas de las vigas, pero el error reaparece cuando el usuario convierte a mano una carga de losa en fuerzas puntuales. La regla práctica es dividir en cuatro o más partes, o introducirla como carga de tramo.
+
+\finej
+
+::: {#exm-5-tubo}
+## Tubería sobre muchos apoyos: uno se hunde
+
+Una tubería de acero de $\qty{400}{\mm}$ de diámetro medio y $\qty{10}{\mm}$ de espesor descansa en apoyos cada $\qty{10}{\m}$. Lejos de los extremos, un apoyo desciende $\delta=\qty{20}{\mm}$ (@fig-5-ej8). **Se piden** los momentos en ese apoyo y en los vecinos, y cuántos tramos hay que modelar para obtenerlos con un error menor del 1 %.
+:::
+
+::: {#fig-5-ej8 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.92]
+  \foreach\x/\n in{0/$-3$,2.4/$-2$,4.8/$-1$,9.6/1,12/2,14.4/3}{\pic at(\x,0){movil};\node[above,font=\small,inner sep=5pt]at(\x,0){\n};}
+  \pic at(7.2,-.6){movil};\node[left,font=\small]at(6.75,-.95){0};
+  \draw[gris,dashed](4.8,0)--(9.6,0);
+  \draw[barra](0,0)to[out=0,in=180](2.4,0)to[out=1,in=172](4.8,0)to[out=-12,in=180](7.2,-.6)to[out=0,in=192](9.6,0)to[out=8,in=179](12,0)to[out=0,in=180](14.4,0);
+  \draw[gris,line width=.5pt,{Latex[length=1.5mm]}-{Latex[length=1.5mm]}](7.2,-.55)--(7.2,0)node[above,font=\small]{$\delta$};\draw[cota](9.6,-1.1)--node[fill=white,font=\small]{10 m}(12,-1.1);
+\end{tikzpicture}
+```
+Tubería del @exm-5-tubo. El descenso está exagerado.
+:::
+
+**Estrategia.** Con infinitos tramos a cada lado, la atenuación es exactamente $-(2-\sqrt3)$. Eso cierra el problema con dos ecuaciones de tres momentos.
+
+**Solución. Sección.** Para una pared delgada, $I=\pi D^3t/8=\pi(0.4)^3(0.01)/8=\qty{2.513e-4}{\m^4}$ y $EI=\qty{50265}{\kN\m\squared}$.
+
+**Ecuaciones.** Se escribe $c=6EI\delta/L^2=6(50\,265)(0.02)/100=\qty{60.3}{\kN\m}$. Las cuerdas vecinas al apoyo 0 se inclinan $-\delta/L$ a la izquierda y $+\delta/L$ a la derecha; las demás, nada. La @eq-5-tresasiento, multiplicada por $6EI/L$, da en los apoyos 0 y 1, con $M_{-1}=M_1$ por simetría y $M_2=-tM_1$:
+$$
+4M_0+2M_1=2c,\qquad M_0+(4-t)M_1=-c,\qquad t=2-\sqrt3 .
+$$
+Como $4-t=2+\sqrt3=1/t$, la segunda da $M_1=-t(c+M_0)$. Al sustituir en la primera, $M_0(4-2t)=2c(1+t)$, y
+$$
+M_0=\frac{1+t}{2-t}\,c=\frac{3-\sqrt3}{\sqrt3}\,c=(\sqrt3-1)\,c=0.732\,c=\qty{44.2}{\kN\m},
+$$
+$$
+M_1=-(2-\sqrt3)\sqrt3\,c=-0.464\,c=\qty{-28.0}{\kN\m}.
+$$
+Los siguientes son $+7.5$, $-2.0$ y $\qty{+0.5}{\kN\m}$.
+
+**¿Cuántos tramos?** El programa compara modelos simétricos con extremos articulados:
+
+| Tramos del modelo | 2 | 4 | 6 | 8 | infinitos |
+|:-------------------|:---:|:---:|:---:|:---:|:---:|
+| $M_0$ (kN·m) | 30.2 | 43.1 | 44.1 | 44.2 | 44.2 |
+| Error (%) | −31.7 | −2.4 | −0.2 | 0.0 | -- |
+
+: Momento en el apoyo que desciende según el tamaño del modelo {#tbl-5-tubo}
+
+Bastan **seis** tramos, tres a cada lado.
+
+**Verificación.** Con dos tramos, el apoyo 0 es el centro de una viga simple de luz $2L$ a la que se impone $\delta$: la fuerza es $48EI\delta/(2L)^3$ y $M_0=\frac{48EI\delta}{8L^3}\cdot\frac{2L}4=3EI\delta/L^2=c/2=\qty{30.2}{\kN\m}$, el primer valor de la tabla.
+
+**Interpretación.** El esfuerzo, con radio exterior de $\qty{205}{\mm}$, es $44.2(0.205)/(2.513\times10^{-4})=\qty{36}{\MPa}$. Para comparar: la tubería llena de agua pesa unos $\qty{2.1}{\kN\per\m}$, y su momento en los apoyos es $wL^2/12\approx\qty{18}{\kN\m}$. Un descenso de $L/500$ produce **más del doble** que el peso. La reparación, volver a nivelar el apoyo, solo exige revisar unos tres vanos a cada lado: más allá, la tubería no nota el problema. Por la misma razón, medir momentos lejos del apoyo no lo descubriría.
+
+\finej
+
+### Nivel 4. Integrador {.unnumbered}
+
+::: {#exm-5-integrador}
+## Viga de tres tramos con cargas alternadas
+
+La viga de la @fig-5-ej9 tiene tramos de $6$, $8$ y $\qty{6}{\m}$ y $EI=\qty{60000}{\kN\m\squared}$. La carga permanente es $g=\qty{12}{\kN\per\m}$ en toda la longitud. La sobrecarga, $s=\qty{12}{\kN\per\m}$, puede ocupar cualquier combinación de tramos completos. **Se piden**: (a) los momentos en los apoyos por una carga unitaria en cada tramo; (b) los momentos extremos y las cargas que los producen; (c) la envolvente; (d) la flecha máxima y las reacciones extremas; (e) recomendaciones.
+:::
+
+::: {#fig-5-ej9 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.6]
+  \pic at(0,0){fijo};\foreach\x in{6,14,20}{\pic at(\x,0){movil};}\draw[barra](0,0)--(20,0);
+  \foreach\x/\n in{0/A,6/B,14/C,20/D}{\node[nudo]at(\x,0){};\node[font=\small]at(\x+1,-.45){\n};}
+  \cargaunif{0.05}{19.95}{0}{.8}{}
+  \node[terra,font=\small,anchor=west]at(20.3,.45){$g=12$};
+  \foreach\a/\b in{0.1/5.9,6.1/13.9,14.1/19.9}{\draw[terra,dashed,line width=.8pt](\a,1.05)rectangle(\b,1.85);}
+  \node[terra,font=\small]at(10,1.45){$s=12$, por tramos};
+  \draw[cota](0,-1.7)--node[fill=white,font=\small]{6 m}(6,-1.7);\draw[cota](6,-1.7)--node[fill=white,font=\small]{8 m}(14,-1.7);\draw[cota](14,-1.7)--node[fill=white,font=\small]{6 m}(20,-1.7);
+\end{tikzpicture}
+```
+Viga del @exm-5-integrador, en kN/m. La sobrecarga puede estar o no en cada tramo.
+:::
+
+**Estrategia.** Con tres tramos hay $2^3=8$ combinaciones. En lugar de resolver ocho vigas, se resuelve una carga unitaria en cada tramo y se combinan los resultados. La simetría reduce el sistema de $4\times4$ a dos de $2\times2$.
+
+**Paso 1. Matriz.** $EI/L$ vale $10\,000$ en los tramos extremos y $7500$ en el central. Con el orden $\theta_A,\theta_B,\theta_C,\theta_D$, en $10^3\,\unit{\kN\m}$:
+$$
+\mat{K}=\begin{bmatrix}40&20&0&0\\20&70&15&0\\0&15&70&20\\0&0&20&40\end{bmatrix}.
+$$
+Si la carga es simétrica, $\theta_D=-\theta_A$ y $\theta_C=-\theta_B$, y las dos primeras filas quedan con $70-15=55$ en la diagonal. Si es antisimétrica, $\theta_C=+\theta_B$, y quedan con $70+15=85$. Los determinantes son $40(55)-20^2=1800$ y $40(85)-20^2=3000$.
+
+**Paso 2. Carga unitaria en el tramo central.** Es simétrica. $L^2/12=\qty{5.333}{\kN\m}$, y la carga equivalente en B es $-5.333$:
+$$
+\begin{bmatrix}40&20\\20&55\end{bmatrix}\begin{bmatrix}\theta_A\\\theta_B\end{bmatrix}=\begin{bmatrix}0\\-5.333\end{bmatrix}
+\quad\Rightarrow\quad\theta_B=\frac{40(-5.333)}{1800}=-0.11852 .
+$$
+En el extremo B del tramo central, $m=7.5(4\theta_B+2\theta_C)+5.333=15\theta_B+5.333=3.556$. Luego $M_B=M_C=\qty{-3.556}{\kN\m}$.
+
+**Paso 3. Carga unitaria en el tramo AB.** Se descompone en la mitad de un caso simétrico, con carga en AB y CD, y la mitad de uno antisimétrico, con carga hacia abajo en AB y hacia arriba en CD. Las cargas equivalentes son $-3$ en A y $+3$ en B, con $6^2/12=3$.
+
+*Simétrico:* $\theta_B=\frac{40(3)-20(-3)}{1800}=0.100$. El tramo central no tiene carga y $m=15\theta_B=1.5$, es decir, $M_B=M_C=-1.5$.
+
+*Antisimétrico:* $\theta_B=\frac{180}{3000}=0.060$. Ahora $m=7.5(4+2)\theta_B=45\theta_B=2.7$: $M_B=-2.7$ y $M_C=+2.7$.
+
+*Mitad de la suma:* $M_B=\qty{-2.1}{\kN\m}$ y $M_C=\qty{+0.6}{\kN\m}$. Por simetría, la carga en CD da $+0.6$ y $-2.1$.
+
+\Needspace{10\baselineskip}
+
+| Carga de 1 kN/m en | $M_B$ | $M_C$ |
+|:---------------------|:------:|:------:|
+| AB | −2.100 | +0.600 |
+| BC | −3.556 | −3.556 |
+| CD | +0.600 | −2.100 |
+| Los tres | −5.056 | −5.056 |
+
+: Momentos en los apoyos por cargas unitarias, en kN·m {#tbl-5-unitarias}
+
+**Paso 4. Combinaciones desfavorables.** Los signos de la @tbl-5-unitarias las señalan.
+
+*Mínimo de $M_B$.* Se cargan AB y BC, que dan negativo, y no CD:
+$$
+M_B=12(-5.056)+12(-2.1-3.556)=-60.67-67.87=\qty{-128.5}{\kN\m}.
+$$
+
+*Máximo en AB.* La sobrecarga en AB aumenta el momento de tramo; en CD lo aumenta también, porque reduce $|M_B|$; en BC lo reduce. Con AB y CD cargados, $M_B=-60.67+12(-1.5)=\qty{-78.67}{\kN\m}$. Entonces $r_A=24(6)/2-78.67/6=\qty{58.89}{\kN}$ y
+$$
+M_{\max}=\frac{58.89^2}{2(24)}=\qty{72.2}{\kN\m}\quad\text{a}\quad\frac{58.89}{24}=\qty{2.45}{\m}\text{ de A}.
+$$
+
+*Máximo en BC.* Se carga solo BC: $M_B=M_C=-60.67-42.67=\qty{-103.3}{\kN\m}$ y, en el centro, $\frac{24(64)}8-103.3=192-103.3=\qty{88.7}{\kN\m}$.
+
+*Mínimo en el centro de BC.* Con AB y CD cargados, $\frac{12(64)}8-78.67=\qty{17.3}{\kN\m}$, todavía positivo.
+
+**Paso 5. Envolvente.** La @fig-5-envolvente reúne los ocho casos. En la @tbl-5-integrador se comparan los extremos con los del cálculo habitual, la sobrecarga en todos los tramos.
+
+```{python}
+#| label: fig-5-envolvente
+#| fig-pos: H
+#| fig-cap: "Momentos de los ocho casos de carga (gris), envolvente (línea continua) y resultado con sobrecarga en todos los tramos (discontinua)."
+from itertools import product
+ap = {(k, 0): 0 for k in (1, 2, 3, 4)}; xs, Ms = None, []
+for t in product((0, 1), repeat=3):
+    c = Viga([0, 6, 14, 20], [60e3]*3, ap, [[("q", -12 - 12*k, -12 - 12*k)] for k in t])
+    d = [(x0 + (s := np.linspace(0, l, 161)), c.esfuerzos(e, s)[1]) for e, (x0, l) in enumerate(zip(c.x, c.L))]
+    xs = np.concatenate([a for a, _ in d]); Ms.append(np.concatenate([b for _, b in d]))
+Ms = np.array(Ms); fig, a = plt.subplots(figsize=(estilo.ANCHO, 3.0))
+a.plot(xs, Ms.T, color=estilo.GRIS, lw=.6, ls="-", alpha=.7)
+a.plot(xs, Ms.max(0), color=estilo.AZUL, ls="-", lw=2); a.plot(xs, Ms.min(0), color=estilo.AZUL, ls="-", lw=2, label="envolvente")
+a.plot(xs, Ms[-1], color=estilo.TERRA, ls="--", lw=1.5, label="todo cargado")
+a.axhline(0, color=estilo.GRIS, lw=.8); a.invert_yaxis(); a.set_xticks([0, 6, 14, 20], ["A", "B", "C", "D"])
+for X, Y, t, dy in ((2.45, 72.2, "72.2", -12), (10, 88.7, "88.7", -12), (17.55, 72.2, "72.2", -12), (6, -128.5, "−128.5", 4), (14, -128.5, "−128.5", 4)):
+    a.annotate(t, (X, Y), (0, dy), textcoords="offset points", ha="center", fontsize=9, color=estilo.AZULOSC)
+a.set(ylabel="$M$ (kN·m)", xlabel="posición a lo largo de la viga", xlim=(0, 20), ylim=(112, -150)); a.legend(fontsize=9, loc="upper center"); plt.show()
+```
+
+\Needspace{12\baselineskip}
+
+| Resultado | Todo cargado | Envolvente | Diferencia | Sobrecarga en |
+|:---------------------------|:------:|:------:|:------:|:-------:|
+| $M_B$ mínimo (kN·m) | −121.3 | −128.5 | +6 % | AB, BC |
+| $M$ máximo en AB (kN·m) | 55.9 | 72.2 | +29 % | AB, CD |
+| $M$ máximo en BC (kN·m) | 70.7 | 88.7 | +25 % | BC |
+| Reacción máxima en B (kN) | 188.2 | 193.5 | +3 % | AB, BC |
+| Reacción máxima en A (kN) | 51.8 | 58.9 | +14 % | AB, CD |
+| Descenso máximo de BC (mm) | 5.16 | 7.56 | +47 % | BC |
+
+: Efecto de alternar la sobrecarga {#tbl-5-integrador tbl-colwidths="[34,17,16,16,17]"}
+
+**Paso 6. Flecha y reacciones.** Con BC cargado, la flecha del centro es la del tramo simple menos la que recuperan los momentos de los extremos:
+$$
+v=-\frac{5(24)(8)^4}{384EI}+\frac{103.3(8)^2}{8EI}=\frac{-1280+826.7}{60\,000}=\qty{-7.56}{\mm}\approx\frac L{1060}.
+$$
+La reacción mínima en A se da con la misma carga: $\frac{12(6)}2-\frac{103.3}6=\qty{18.8}{\kN}$, hacia arriba. Ningún apoyo se despega.
+
+**Paso 7. Verificación.**
+
+- *Con el capítulo 3.* Con $\qty{24}{\kN\per\m}$ en todos los tramos, $M_B=24(-5.056)=\qty{-121.3}{\kN\m}$: es el resultado del @exm-3-continua, obtenido por flexibilidad.
+- *Equilibrio de momentos.* En cada tramo, la suma del momento central y la media de los momentos de los extremos es $wL^2/8$: $88.7+103.3=192$.
+- *Programa.* Los ocho casos coinciden con las combinaciones manuales.
+
+**Paso 8. Recomendaciones.**
+
+1. *Diseñar con la envolvente,* no con la carga total. El error de cargar todo se concentra en los momentos **positivos** y en la flecha, que quedarían del lado inseguro.
+2. *Longitud del refuerzo superior.* La envolvente negativa entra en los tramos más de lo que indica el caso total. En un tramo contiguo a B, el corte de barras o de platabandas debe leerse en la envolvente.
+3. *Rigidez.* Si gobernara la flecha de BC, reforzar solo ese tramo la reduce, pero atrae momento. Hay que repetir el cálculo.
+4. *Alcance.* Aquí $g$ y $s$ son cargas sin mayorar. Las combinaciones y los factores de la norma aplicable se multiplican por cada fila de la @tbl-5-unitarias. El capítulo 12 extiende el método a cargas que ocupan parte de un tramo y a trenes de cargas.
+
+::: {.idea-clave titulo="El signo decide dónde poner la carga"}
+Una sobrecarga puede faltar. Omitirla donde alivia es tan importante como ponerla donde daña. Una tabla de efectos unitarios contiene todas las combinaciones: basta sumar los términos de un mismo signo.
+:::
+
+\finej

@@ -1,0 +1,214 @@
+## Implementación en Python {#sec-8-python}
+
+El módulo `elementos.py` sigue el orden del capítulo: condensación, flexibilidad, brazos y apoyo elástico. La clase `Barra` reúne las opciones, y `Marco` ensambla barras de cualquier tipo.
+
+```python
+{{< include ../codigo/elementos.py >}}
+```
+
+En `flexibilidad`, las tres partes de la @eq-8-f son los tres sumandos de la última línea. La opción por omisión, seis puntos de Gauss, es exacta para $EI$ constante. En `formar`, las cargas puntuales dividen la integral de $\vet{e}_0$ en tramos, porque allí $M_0$ tiene un quiebro.
+
+**Las cuatro personas del dintel.**
+
+```{python}
+#| echo: true
+import numpy as np
+from elementos import Barra, flexibilidad, rigidez, timoshenko, winkler, condensar
+
+EI, GA, giro = 112500, 1.25e6, 1e-4
+casos = {"eje a eje": (Barra(1, EI), 4.8), "luz libre": (Barra(1, EI), 1.2),
+         "con brazos": (Barra(1, EI, c=(1.8, 1.8)), 4.8),
+         "brazos y corte": (Barra(1, EI, GA=GA, c=(1.8, 1.8)), 4.8)}
+for nombre, (barra, largo) in casos.items():
+    f = barra.formar(largo)[0] @ [0, 0, giro, 0, 0, giro]
+    print(f"{nombre:15s} V = {f[1]:6.1f} kN   M en el nudo = {f[2]:6.1f} kN·m")
+```
+
+**La flexibilidad contiene las otras matrices.** Se compara con la @eq-8-timo, con el @lem-8-schur y con la matriz de Winkler cuando el suelo desaparece:
+
+```{python}
+#| echo: true
+L, inf = 3.0, np.inf
+k = rigidez(flexibilidad(2e4, L), L)
+print("Timoshenko:", np.allclose(rigidez(flexibilidad(2e4, L, GA=5e4), L), timoshenko(2e4, 5e4, L)))
+articulada = rigidez(flexibilidad(2e4, L, giro=(inf, 1e-9)), L)
+print("rótula    :", np.allclose(articulada[:3, :3], condensar(k, np.zeros(4), [3])[0]))
+print("Winkler   :", np.allclose(winkler(2e4, 1e-2, L), k, rtol=1e-5))
+```
+
+**Bloqueo por corte.** Un voladizo esbelto, con un solo elemento de interpolación lineal, integrado con dos puntos y con uno:
+
+```{python}
+#| echo: true
+def lineal(EI, GA, L, puntos):
+    t, p = np.polynomial.legendre.leggauss(puntos)
+    k = EI/L*np.array([[0, 0], [0, 1.]])                   # v2, giro2
+    for xi, w in zip((1 + t)/2, p*L/2):
+        b = np.array([1/L, -xi])                           # distorsión v' - giro
+        k += w*GA*np.outer(b, b)
+    return k
+for h in (.5, .1, .02):                                    # canto, con L = 1
+    EI, GA = h**3/12, h/3                                  # E = 1, E/G = 2.5
+    exacta = 1/(3*EI) + 1/GA
+    print(f"L/h = {1/h:3.0f}   flecha/exacta:",
+          *(f"{n} punto(s) {np.linalg.solve(lineal(EI, GA, 1, n), [1, 0])[0]/exacta:.4f} " for n in (2, 1)))
+```
+
+**Comprobación simbólica.** `sympy` invierte la flexibilidad y verifica las identidades de la viga de Winkler:
+
+```{python}
+#| echo: true
+import sympy as sp
+P, z = sp.symbols("Phi z", positive=True)
+F = sp.Matrix([[2 + P/2, -1 + P/2], [-1 + P/2, 2 + P/2]])/6
+print("F^-1 L/EI =", (F.inv()*(1 + P)).applyfunc(sp.simplify).tolist(), "/ (1 + Phi)")
+
+S, C, s, c = sp.sinh(z), sp.cosh(z), sp.sin(z), sp.cos(z)
+K = [C*c, (C*s + S*c)/2, S*s/2, (C*s - S*c)/4]
+cero = lambda e: sp.simplify(e.rewrite(sp.exp)) == 0
+print("derivadas:", all(cero(a.diff(z) - b) for a, b in zip(K, (-4*K[3], K[0], K[1], K[2]))),
+      "  determinante:", cero(8*(K[2]**2 - K[1]*K[3]) - S**2 + s**2),
+      "  numeradores:", cero(K[0]*K[1] + 4*K[2]*K[3] - (C*S + c*s)/2), cero(K[1]*K[2] - K[0]*K[3] - (C*S - c*s)/4))
+```
+
+\Needspace{34\baselineskip}
+
+## Errores frecuentes y cómo detectarlos {#sec-8-errores}
+
+| Error | Síntoma | Control |
+|:---------------------------|:-------------------------|:-------------------------|
+| Dintel de eje a eje, sin brazos | cortante pequeño, deriva grande | multiplicar por $(\ell/L)^3$ |
+| Olvidar el corte en piezas cortas | rigidez casi doble | $\Phi=3(h/L)^2$ |
+| Armar con el momento del eje | exceso de refuerzo | $M_{\text{cara}}=M_{\text{eje}}-Vc$ |
+| Brazo más viga de luz entera | luz contada dos veces | $c_1+L+c_2=\ell$ |
+| Sumar rigideces de unión y viga | unión que endurece la viga | en serie se suman $1/k$ |
+| Condensar sin condensar las cargas | momentos de empotramiento erróneos | $\vet{f}^{*}$ de la @eq-8-schur |
+| Un elemento prismático por ménsula | rigidez de los extremos falsa | Gauss con 4 puntos |
+| Confundir $k_0$ con $k_w$ | asientos errados por el ancho | unidades: kN/m³ y kN/m² |
+| Zapata rígida por costumbre | presión de borde oculta | calcular $\lambda L$ |
+| Un solo valor de $k_\theta$ o $k_w$ | falsa precisión | repetir con el doble y la mitad |
+
+: Errores, síntomas y controles {#tbl-8-errores tbl-colwidths="[36,32,32]"}
+
+::: {.error-frecuente titulo="El modelo «conservador» que no lo es"}
+Suprimir los brazos rígidos aumenta los desplazamientos, y parece prudente. Pero la estructura real atraerá a sus dinteles y vigas cortas la fuerza que corresponde a su rigidez, no a la del modelo. En el @exm-8-integrador el dintel recibiría 286 y no los 65 calculados. Un modelo flexible es conservador para las derivas y peligroso para las piezas rígidas.
+:::
+
+\clearpage
+
+## Resumen y formulario {#sec-8-resumen}
+
+**En seis ideas.** (1) Las flexibilidades de una misma barra se suman; después se invierte. (2) El corte solo afecta al modo antisimétrico, y lo divide entre $1+\Phi$. (3) Una unión real está entre la rótula y el empotramiento, y basta conocer el intervalo. (4) Un brazo rígido acorta la luz, levanta el extremo y atrae fuerza. (5) El equilibrio es exacto con cualquier sección; la interpolación, no. (6) Sobre un suelo, $1/\lambda$ dice hasta dónde llega cada carga.
+
+```{=latex}
+\begin{tcolorbox}[cajabase,colback=white,colframe=azulosc,boxrule=.8pt,title={\sffamily\bfseries\small Formulario del capítulo},colbacktitle=azulosc,coltitle=white]
+\formula{Complemento de Schur}{\mat{K}^{*}=\mat{K}_{rr}-\mat{K}_{rc}\mat{K}_{cc}^{-1}\mat{K}_{cr},\quad\vet{f}^{*}=\vet{f}_r-\mat{K}_{rc}\mat{K}_{cc}^{-1}\vet{f}_c}
+\formula{Barra por flexibilidad}{\mat{k}=\mat{A}\T\mat{F}^{-1}\mat{A},\quad\vet{m}_0=-\mat{F}^{-1}\vet{e}_0}
+\formula{Corte}{\Phi=\tfrac{12EI}{GA_sL^2}=1.2\tfrac EG\big(\tfrac hL\big)^2\ \text{(rectángulo)}}
+\formula{Giros con corte}{\tfrac{EI}{(1+\Phi)L}\,(4+\Phi)\ \text{ y }\ \tfrac{EI}{(1+\Phi)L}\,(2-\Phi)}
+\formula{Unión semirrígida}{\zeta=\big[1+\tfrac{3EI}{k_\theta L}\big]^{-1},\quad \text{giros: }\tfrac{6EI}L\cdot\tfrac{(2\zeta_1,\ \zeta_1\zeta_2,\ 2\zeta_2)}{4-\zeta_1\zeta_2}}
+\formula{Uniones iguales, carga $w$}{M=\tfrac{wL^2}{12}\cdot\tfrac{3\zeta}{2+\zeta};\quad\text{equilibrada: }k_\theta=\tfrac{6EI}L}
+\formula{Brazos rígidos}{k_{\theta1\theta1}=k_{22}+2gc_1+bc_1^2,\quad k_{\theta1\theta2}=k_{24}+g(c_1+c_2)+bc_1c_2}
+\formula{Dintel con giros iguales}{V=\tfrac{12EI}{(1+\Phi)L^3}\,\ell\,\theta,\quad M_{\text{cara}}=\tfrac{VL}2}
+\formula{Apoyo elástico}{\lambda=\sqrt[4]{k_w/(4EI)},\quad k_w=k_0b_f}
+\formula{Viga infinita con $P$}{v_0=\tfrac{P\lambda}{2k_w},\quad M_0=\tfrac P{4\lambda}}
+\formula{Viga larga, fuerza $H$ en el extremo}{v=\tfrac{2H\lambda}{k_w}\ \text{(libre)},\quad v=\tfrac{H\lambda}{k_w},\ M=\tfrac H{2\lambda}\ \text{(sin giro)}}
+\formula{Muro acoplado}{\alpha^2=\tfrac{k_b}h\big(\tfrac{\ell^2}{EI_s}+\tfrac1{EA_1}+\tfrac1{EA_2}\big),\quad M_e=M_1+M_2+T\ell}
+\end{tcolorbox}
+```
+
+**Conexión con lo que sigue.** La biblioteca de barras está completa. El capítulo 9 se ocupa de lo que se hace **a** la estructura: temperatura, asentamientos, apoyos inclinados y ligaduras entre movimientos, de las que el brazo rígido y el diafragma son dos casos particulares.
+
+\clearpage
+
+## Ejercicios propuestos {#sec-8-ejercicios}
+
+Las respuestas, y la solución completa de los impares, están en el @sec-soluciones. Salvo indicación, $E=\qty{25}{\GPa}$, $G=\qty{10}{\GPa}$ y las secciones son rectangulares.
+
+### Conceptuales y de cálculo directo {.unnumbered}
+
+::: {#exr-8-voladizo}
+Con la matriz del @thm-8-timoshenko, demuestre que un voladizo con una carga $P$ en la punta desciende $\frac{PL^3}{3EI}\big(1+\frac\Phi4\big)$. ¿Qué parte es de corte con $L/h=2$, $5$ y $10$? ¿Por qué el factor es $\Phi/4$ y no $\Phi$?
+:::
+
+::: {#exr-8-articulada}
+Condense el giro del extremo 2 de la barra de Timoshenko. Escriba la rigidez al giro del extremo 1 y compruébela con la fórmula usada en el @exm-8-transferencia.
+:::
+
+::: {#exr-8-clases}
+¿Qué rigidez $k_\theta$, en múltiplos de $EI/L$, necesitan dos uniones iguales para que el momento del extremo llegue al 90 % del de empotramiento? ¿Cuál no debe superarse para que se quede en el 20 %? Comente la amplitud del intervalo.
+:::
+
+::: {#exr-8-cuadratura}
+Calcule $\int_0^1\xi^2(1-\xi)^2\dd\xi$ con dos y con tres puntos de Gauss y con el valor exacto. ¿Era previsible?
+:::
+
+::: {#exr-8-nudo}
+En el pórtico del @exm-8-portico con uniones rígidas, las columnas tienen $\qty{0.50}{\m}$ de canto, de modo que la viga lleva brazos de $\qty{0.25}{\m}$. Conserve $EI=\qty{24000}{\kN\m\squared}$ en todas las barras y halle la deriva y los momentos por $H=\qty{45}{\kN}$, en los ejes y en las caras de la viga.
+:::
+
+::: {#exr-8-escalon}
+Una barra tiene $2EI$ en su mitad izquierda y $EI$ en la derecha. Halle sus tres coeficientes de rigidez al giro. ¿Qué da Gauss con dos puntos en toda la barra? ¿Y con dos en cada mitad?
+:::
+
+### De demostración {.unnumbered}
+
+::: {#exr-8-bloqueo}
+Un voladizo de un solo elemento usa $v=v_2\xi$ y $\theta=\theta_2\xi$. Forme la energía con el término de corte integrado (i) exactamente y (ii) con un punto de Gauss. Halle en cada caso la rigidez de la punta cuando $\Phi\to0$ y explique el bloqueo.
+:::
+
+::: {#exr-8-serie}
+Represente una unión semirrígida como un resorte entre el nudo y la barra, con un giro interno $\theta_1'$. Elimínelo con el @lem-8-schur y demuestre que resulta la matriz del @thm-8-semi con $\zeta_2=1$.
+:::
+
+::: {#exr-8-modos}
+Una barra tiene corte y dos uniones iguales $k_\theta$. Demuestre que $(1,-1)$ y $(1,1)$ son vectores propios de $\mat{F}$, y que las rigideces de los modos simétrico y antisimétrico son
+$$
+\frac{2EI}L\cdot\frac1{1+\frac{2EI}{k_\theta L}}\qquad\text{y}\qquad\frac{6EI}L\cdot\frac1{1+\Phi+\frac{6EI}{k_\theta L}}.
+$$
+Aplíquelo al dintel del caso conductor con $k_\theta=\qty{562500}{\kN\m\per\radian}$.
+:::
+
+::: {#exr-8-consistente}
+Con funciones de Hermite, la parte del suelo es $\int k_w\vet{N}\vet{N}\T\dd x$. Calcule su primer término y demuestre que la matriz así obtenida nunca es menor que la exacta. Compare $k_a$ para $\lambda L=1$, $2$ y $3$.
+:::
+
+### De aplicación profesional {.unnumbered}
+
+::: {#exr-8-corta}
+Un piso rígido se apoya en tres columnas de $\qtyproduct{0.40 x 0.40}{\m}$, empotradas arriba y abajo: dos de $\qty{3}{\m}$ y una de $\qty{1}{\m}$. Recibe $\qty{300}{\kN}$. Halle el cortante y el momento de cada columna con y sin deformación por corte. ¿Cambia la conclusión sobre la columna corta?
+:::
+
+::: {#exr-8-incierto}
+En el pilote del @exm-8-pilote, $k_w$ puede valer la mitad o el doble. Halle el desplazamiento con cabeza libre y el momento con cabeza sin giro. ¿Qué resultado conviene dar con reserva y cuál con confianza?
+:::
+
+::: {#exr-8-centrada}
+La zapata del @exm-8-zapata se alarga hacia la derecha hasta que la resultante quede en su centro. Halle la nueva longitud, y las presiones y momentos bajo las columnas si fuera rígida. Con el programa, halle los reales. ¿Mejora el proyecto?
+:::
+
+::: {#exr-8-canto}
+Repita el @exm-8-integrador con dinteles de $0.40$, $0.90$ y $\qty{1.20}{\m}$ de canto. Dibuje el desplazamiento, el grado de acoplamiento y la tensión media de corte $V/(0.9\,b\,h)$ del dintel más cargado. ¿Qué canto elegiría?
+:::
+
+## Preguntas para sustentación oral {#sec-8-preguntas}
+
+1. ¿Por qué se suman flexibilidades y no rigideces dentro de una barra?
+2. ¿Por qué el corte no cambia los momentos de empotramiento de una carga uniforme?
+3. ¿Qué diferencia hay entre el giro de la sección y la pendiente del eje?
+4. Una viga tiene uniones de rigidez desconocida. ¿Cómo la proyectaría con seguridad?
+5. ¿Por qué un brazo rígido multiplica el cortante por el cubo de $\ell/L$?
+6. ¿Dónde se comprueba el refuerzo de un dintel, en el eje del muro o en la cara?
+7. ¿Por qué el método de flexibilidad es exacto con sección variable y el de Hermite no?
+8. ¿Qué significa $1/\lambda$? Dé un ejemplo en una zapata y otro en un pilote.
+9. ¿De qué dos formas resiste el volteo un muro acoplado?
+10. Un compañero elimina los brazos rígidos «para estar del lado seguro». ¿Qué le contestaría?
+
+## Lecturas recomendadas {#sec-8-lecturas}
+
+- @mcguire2000: condensación, uniones flexibles y elementos no prismáticos.
+- @ghali2017: vigas sobre apoyo elástico, y sistemas de muros y pórticos.
+- @przemieniecki1985: matriz de la barra con deformación por corte.
+- @bathe2014: vigas de Timoshenko, bloqueo por corte e integración de Gauss.
+- @weaver1990: extremos rígidos, uniones elásticas y barras de sección variable.
+- @cowper1966: el coeficiente de corte de distintas secciones.

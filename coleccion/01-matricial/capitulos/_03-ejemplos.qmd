@@ -1,0 +1,480 @@
+## Ejemplos resueltos {#sec-3-ejemplos}
+
+### Nivel 1. Básico {.unnumbered}
+
+::: {#exm-3-tres}
+## Tres barras que sostienen un nudo
+
+Las tres barras de la @fig-3-ej1 son de acero, con $E=\qty{200}{\GPa}$. Las inclinadas tienen $A=\qty{500}{\mm\squared}$ y la central, $\qty{800}{\mm\squared}$. Cuelga una carga $P=\qty{100}{\kN}$. **Se piden** las fuerzas de las barras y el descenso del nudo por los dos métodos, (a) con la carga y (b) si no hay carga, pero la barra central se fabricó $\qty{1}{\mm}$ corta.
+:::
+
+::: {#fig-3-ej1 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.8]
+  \begin{scope}
+  \foreach\x in{-3,0,3}{\draw[gris,line width=.9pt](\x-.5,4)--(\x+.5,4);\foreach\h in{-.5,-.3,-.1,.1,.3}\draw[gris](\x+\h,4)--(\x+\h+.2,4.22);}
+  \draw[barra](-3,4)--node[below left,font=\small]{1}(0,0)--node[right,font=\small]{2}(0,4)(3,4)--node[below right,font=\small]{3}(0,0);\node[nudo]at(0,0){};
+  \draw[carga,line width=1.2pt](0,-.1)--(0,-1.1)node[right]{$P$};
+  \draw[cota](-3,5.2)--node[fill=white,font=\small]{3 m}(0,5.2);\draw[cota](0,5.2)--node[fill=white,font=\small]{3 m}(3,5.2);\draw[cota](4.1,0)--node[fill=white,font=\small]{4 m}(4.1,4);
+  \end{scope}
+  \begin{scope}[shift={(9.6,0)}]
+  \draw[gris](-3,4)--(0,0)--(3,4)(0,4)--(0,.9);
+  \draw[terra,line width=1.4pt,->](0,.9)--(0,1.7);\draw[terra,line width=1.4pt,->](0,.05)--(0,.75);\node[terra,right,font=\small]at(.05,1.5){$x$};\node[terra,right,font=\small]at(.35,.35){$x$};
+  \node[font=\small]at(0,-.9){corte de la barra 2};
+  \end{scope}
+\end{tikzpicture}
+```
+Estructura del @exm-3-tres y su redundante.
+:::
+
+**Estrategia.** El nudo tiene dos movimientos y hay tres barras: $g_h=3-2=1$. Se corta la barra 2, porque lo que queda es simétrico y se resuelve de memoria.
+
+**Solución. Datos.** Las inclinadas miden $\qty{5}{\m}$ y tienen dirección $(\pm0.6,-0.8)$ si se recorren del apoyo al nudo. Con $u$ hacia la derecha y $v$ hacia arriba,
+$$
+\mat{B}=\begin{bmatrix}0.6&-0.8\\0&-1\\-0.6&-0.8\end{bmatrix},\qquad
+\begin{aligned}C_1=C_3&=\frac{5000}{200(500)}=\qty{0.050}{\mm\per\kN}\\ C_2&=\frac{4000}{200(800)}=\qty{0.025}{\mm\per\kN}.\end{aligned}
+$$
+
+*Flexibilidad (a).* Sin la barra 2, el equilibrio vertical es $2(0.8)s=100$, de donde $s_1=s_3=\qty{62.5}{\kN}$. Con $x=1$ en la barra 2 y sin carga, $2(0.8)g+1=0$ y $g_1=g_3=-0.625$. Entonces
+$$
+\begin{aligned}
+F_x&=2(0.050)(0.625)^2+0.025(1)^2=\qty{0.0640625}{\mm\per\kN},\\
+\sum_eC_eg_es_{0e}&=2(0.050)(-0.625)(62.5)=\qty{-3.90625}{\mm},\\
+x&=\frac{3.90625}{0.0640625}=\qty{60.98}{\kN}.
+\end{aligned}
+$$
+Las inclinadas quedan con $62.5-0.625(60.98)=\qty{24.39}{\kN}$. El nudo baja lo que se alarga la barra 2: $0.025(60.98)=\qty{1.524}{\mm}$.
+
+*Rigidez (a).* Con $k_1=k_3=20$ y $k_2=\qty{40}{\kN\per\mm}$, la simetría anula el acoplamiento entre $u$ y $v$. La rigidez vertical es $2(20)(0.8)^2+40=\qty{65.6}{\kN\per\mm}$. Por tanto, $v=-100/65.6=\qty{-1.524}{\mm}$, $s_2=40(1.524)=\qty{60.98}{\kN}$ y $s_1=20(0.8)(1.524)=\qty{24.39}{\kN}$.
+
+*Flexibilidad (b).* Ahora $\vet{s}_0=\vet{0}$ y $d_{0,2}=\qty{-1}{\mm}$. La @eq-3-fx da $x=-(1)(-1)/0.0640625=\qty{15.61}{\kN}$, y las inclinadas quedan con $-0.625(15.61)=\qty{-9.76}{\kN}$.
+
+*Rigidez (b).* La carga equivalente es $\mat{B}\T\mat{S}\vet{d}_0$. Solo interviene la segunda fila: $(-1)(40)(-1)=\qty{40}{\kN}$ hacia arriba. El nudo **sube** $40/65.6=\qty{0.610}{\mm}$. La fuerza es $s_2=40(-0.610+1)=\qty{15.61}{\kN}$.
+
+**Verificación.** Equilibrio en (a): $60.98+1.6(24.39)=100.0$. En (b): $15.61-1.6(9.76)=0.0$. Encaje en (b): la barra debe crecer $\qty{1}{\mm}$; crece $0.025(15.61)=0.390$ por su fuerza y el nudo se acerca $\qty{0.610}{\mm}$. La suma es exactamente $\qty{1}{\mm}$.
+
+**Interpretación.** La barra central lleva el 61 % de la carga: es corta, gruesa y está alineada con ella. El milímetro faltante se reparte entre la barra que se estira y la estructura que cede. Ese reparto **es** la redundancia: $r_2=0.390/1=0.390$, la fracción del error que debe poner la propia barra.
+
+\finej
+
+::: {#exm-3-zapata}
+## Del grupo de pilotes al cabezal rígido
+
+Dos columnas descargan $\qty{900}{\kN}$ y $\qty{600}{\kN}$ sobre un cabezal rígido apoyado en cuatro pilotes verticales iguales, de rigidez $k=\qty{200}{\kN\per\mm}$ (@fig-3-ej2). **Se pide** la fuerza de cada pilote usando la contragradiencia, sin dibujar diagramas de cuerpo libre.
+:::
+
+::: {#fig-3-ej2 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=1.35]
+  \draw[bloque](-2.3,0)rectangle(2.3,.55);
+  \foreach\x/\n in{-1.8/1,-.6/2,.6/3,1.8/4}{\draw[fill=griscl,draw=gris](\x-.1,-1.4)rectangle(\x+.1,0);\node[font=\small]at(\x,-1.62){\n};}
+  \draw[carga,line width=1.2pt](-1,1.3)node[left]{900 kN}--(-1,.6);\draw[carga,line width=1.2pt](1.2,1.3)node[right]{600 kN}--(1.2,.6);
+  \fill(0,0.27)circle(1.2pt)node[above,font=\small]{O};\draw[despl](.25,.12)--(.95,.12)node[right,font=\small]{$x$};
+  \foreach\a/\b/\t in{-1.8/-.6/1.2,-.6/.6/1.2,.6/1.8/1.2}\draw[cota](\a,-2)--node[fill=white,font=\small]{\t\ m}(\b,-2);
+  \draw[cota](-1,1.75)--node[fill=white,font=\small]{1.0 m}(0,1.75);\draw[cota](0,1.75)--node[fill=white,font=\small]{1.2 m}(1.2,1.75);
+\end{tikzpicture}
+```
+Cabezal rígido del @exm-3-zapata.
+:::
+
+**Estrategia.** Todos los puntos del cabezal se mueven con dos cantidades: el descenso $v$ de O y el giro $\theta$, positivo en sentido horario. Se escribe esa relación geométrica y se transpone dos veces: para las cargas y para los pilotes.
+
+**Solución.** Si $\theta$ es pequeño, un punto en la abscisa $x$ baja $v+x\theta$. En los puntos de carga y en los pilotes,
+$$
+\mat{A}_c=\begin{bmatrix}1&-1.0\\1&1.2\end{bmatrix},\qquad \mat{B}=\begin{bmatrix}1&-1.8\\1&-0.6\\1&0.6\\1&1.8\end{bmatrix}.
+$$
+
+*Cargas.* Por el @thm-3-contra, las fuerzas asociadas a $(v,\theta)$ son
+$$
+\begin{bmatrix}N\\M\end{bmatrix}=\mat{A}_c\T\begin{bmatrix}900\\600\end{bmatrix}=\begin{bmatrix}1500\ \text{kN}\\-900+720=-180\ \text{kN·m}\end{bmatrix}.
+$$
+Son la resultante y el momento respecto de O. El signo negativo indica sentido antihorario.
+
+*Rigidez.* $\mat{K}=k\,\mat{B}\T\mat{B}$. Las $x_i$ son simétricas y suman cero, luego
+$$
+\mat{K}=k\begin{bmatrix}4&0\\0&\sum x_i^2\end{bmatrix},\qquad \sum x_i^2=2(1.8^2+0.6^2)=\qty{7.2}{\m\squared}.
+$$
+Con $k=\qty{2e5}{\kN\per\m}$: $v=1500/(8\times10^5)=\qty{1.875}{\mm}$ y $\theta=-180/(1.44\times10^6)=\num{-1.25e-4}$ rad.
+
+*Fuerzas.* $s_i=k(v+x_i\theta)=375-25x_i$: $420$, $390$, $360$ y $\qty{330}{\kN}$.
+
+**Verificación.** Suma: $420+390+360+330=\qty{1500}{\kN}$. Momento respecto de O: $1.8(330-420)+0.6(360-390)=-162-18=\qty{-180}{\kN\m}$.
+
+**Interpretación.** Al reemplazar los símbolos se obtiene
+$$
+s_i=\frac Nn+\frac{M\,x_i}{\sum x_j^2},
+$$
+la fórmula habitual para grupos de pilotes. Ahora se conocen sus hipótesis, que la fórmula calla: cabezal rígido, pilotes iguales y elásticos, y ausencia de carga horizontal. Con dos incógnitas y cuatro pilotes, el grupo es hiperestático de grado dos; la rigidez del cabezal es la que permite resolverlo.
+
+\finej
+
+::: {#exm-3-colineal}
+## Dos barras alineadas: el conteo que engaña
+
+Dos barras iguales de longitud $L=\qty{4}{\m}$ y $EA=\qty{20000}{\kN}$ están alineadas entre dos muros y se unen en un nudo articulado (@fig-3-ej3). El nudo puede moverse en $x$ y en $y$. **Se piden** el tipo de estructura, las cargas que soporta sin moverse apreciablemente y el descenso real bajo $P=\qty{2}{\kN}$ vertical.
+:::
+
+::: {#fig-3-ej3 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}
+  \pic at(0,0){muroizq};\pic at(8,0){muroder};
+  \draw[gris,dashed](0,0)--node[pos=.7,above,font=\small]{1}(4,0)--node[pos=.3,above,font=\small]{2}(8,0);
+  \draw[barra](0,0)--(4,-.7)--(8,0);\node[nudo]at(4,-.7){};
+  \draw[carga,line width=1.2pt](4,-.8)--(4,-1.6)node[right]{$P$};\draw[despl](4,0)--(4,-.6);\node[right,font=\small]at(4.05,-.25){$w$};
+  \draw[cota](0,.95)--node[fill=white,font=\small]{4 m}(4,.95);\draw[cota](4,.95)--node[fill=white,font=\small]{4 m}(8,.95);
+\end{tikzpicture}
+```
+Barras del @exm-3-colineal, antes y después de cargar. El descenso está exagerado.
+:::
+
+**Estrategia.** Escribir $\mat{B}$ y hallar sus dos núcleos. Después, abandonar la teoría lineal donde deja de responder.
+
+**Solución. Clasificación.** Hay dos barras y dos desplazamientos, $n_e-n_l=0$, como en una estructura isostática. Sin embargo,
+$$
+\mat{B}=\begin{bmatrix}1&0\\-1&0\end{bmatrix},\qquad \mat{B}\begin{bmatrix}0\\1\end{bmatrix}=\vet{0},\qquad \mat{B}\T\begin{bmatrix}1\\1\end{bmatrix}=\vet{0}.
+$$
+El rango es uno: $g_m=1$ y $g_h=1$. Hay un mecanismo, el movimiento vertical, y una autotensión, la tracción igual en ambas barras. El conteo solo ve la diferencia.
+
+*Cargas soportables.* Por el @thm-3-admisibles (a), la carga no debe trabajar en el mecanismo: $f_y=0$. La teoría lineal solo admite cargas horizontales. Tampoco cualquier error de longitud encaja: $d_1+d_2=0$.
+
+*Descenso bajo $P$.* Al bajar $w$, cada barra se alarga $\sqrt{L^2+w^2}-L\approx w^2/(2L)$. La fuerza es $N\approx EA\,w^2/(2L^2)$ y el equilibrio vertical, con la pendiente $w/L$, es $2N\,w/L=P$. Por tanto,
+$$
+P=EA\left(\frac wL\right)^3\quad\Rightarrow\quad w=L\left(\frac P{EA}\right)^{1/3}=4\,(10^{-4})^{1/3}=\qty{0.186}{\m}.
+$$
+La fuerza en las barras es $N=20\,000(0.0464)^2/2=\qty{21.5}{\kN}$, casi once veces la carga.
+
+**Verificación.** Equilibrio en la posición deformada: $2(21.5)(0.0464)=\qty{2.00}{\kN}$.
+
+**Interpretación.** El mecanismo es infinitesimal: arranca sin resistencia y se rigidiza al avanzar. La autotensión lo mejora. Si las barras se instalan con una tracción $T$, un descenso pequeño encuentra la fuerza $2Tw/L$, es decir, una rigidez inicial $2T/L$ que antes no existía. Así trabajan las redes de cables. El capítulo 13 formalizará esa rigidez geométrica. En una armadura, en cambio, un nudo con todas sus barras alineadas es un error de proyecto.
+
+### Nivel 2. Intermedio {.unnumbered}
+
+::: {#exm-3-termica}
+## Una diagonal al sol
+
+En el panel de la @fig-3-panel, la diagonal 5 se calienta $\qty{30}{\degreeCelsius}$ más que el resto. El coeficiente de dilatación del acero es $\alpha=\qty{12e-6}{\per\degreeCelsius}$ y $EA=\qty{200000}{\kN}$ en todas las barras. **Se piden** las fuerzas y los desplazamientos por los dos métodos, y qué ocurriría si todo el panel se calentara por igual.
+:::
+
+**Estrategia.** Ya se conocen la autotensión y $F_x=\qty{0.07243}{\mm\per\kN}$ (@sec-3-flexibilidad). Solo cambia el término independiente.
+
+**Solución. Flexibilidad.** La deformación impuesta es $d_{0,5}=12\times10^{-6}(30)(4243)=\qty{1.527}{\mm}$. No hay cargas, $\vet{s}_0=\vet{0}$, y como $g_5=1$,
+$$
+x=-\frac{g_5\,d_{0,5}}{F_x}=-\frac{1.527}{0.07243}=\qty{-21.09}{\kN}.
+$$
+Las fuerzas son $\vet{s}=x\,\vet{g}$: ambas diagonales con $\qty{-21.09}{\kN}$ y los cuatro lados con $+0.7071(21.09)=\qty{14.91}{\kN}$.
+
+*Desplazamientos.* La barra 1 se alarga $0.0150(14.91)=\qty{0.224}{\mm}$, que es $u_2$. Las barras 2 y 4 dan $v_3=v_4=\qty{0.224}{\mm}$. La diagonal 5 se alarga en total $d_5=0.02121(-21.09)+1.527=\qty{1.080}{\mm}$. Como $d_5=r(u_3+v_3)$, resulta $u_3=1.080\sqrt2-0.224=\qty{1.304}{\mm}$. La barra 3 da $u_4=u_3-0.224=\qty{1.080}{\mm}$.
+
+*Rigidez: bloquear.* Con los nudos fijos, la diagonal caliente está comprimida con $EA\,\alpha\,\Delta T=200\,000(3.6\times10^{-4})=\qty{72}{\kN}$ y empuja el nudo 3 hacia arriba y hacia la derecha. *Soltar:* se aplican al nudo 3 las cargas $72r=\qty{50.91}{\kN}$ en cada dirección. Con ellas, la solución de $\mat{K}\vet{u}=\vet{f}$ produce los desplazamientos anteriores y en la diagonal 5 una fuerza $1.080/0.02121=\qty{50.91}{\kN}$. *Sumar:* $s_5=50.91-72=\qty{-21.09}{\kN}$.
+
+**Verificación.** La diagonal 6, que no se calentó, debe cumplir $d_6=r(u_2-u_4+v_4)=0.7071(0.224-1.080+0.224)=\qty{-0.447}{\mm}$. Por su fuerza, $0.02121(-21.09)=\qty{-0.447}{\mm}$.
+
+**Interpretación.** De los $\qty{72}{\kN}$ que habría entre muros rígidos solo queda el 29 %, la redundancia de la diagonal. La diagonal fría termina con la **misma** compresión que la caliente: la estructura no puede hacer otra cosa, porque solo tiene una autotensión. Si todo el panel se calienta por igual, las deformaciones impuestas son $\alpha\,\Delta T\,L$ en cada barra, cumplen la @eq-3-encaje y no aparece ninguna fuerza.
+
+\finej
+
+::: {#exm-3-continua}
+## Viga de tres tramos con asentamiento
+
+Una viga continua tiene luces de $6$, $8$ y $\qty{6}{\m}$, $EI=\qty{60000}{\kN\m\squared}$ y una carga uniforme $w=\qty{24}{\kN\per\m}$ (@fig-3-ej5). El apoyo B desciende $\qty{10}{\mm}$. **Se piden** los momentos en los apoyos B y C por la carga, por el asentamiento y por ambos.
+:::
+
+::: {#fig-3-ej5 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.62]
+  \begin{scope}
+  \draw[barra](0,0)--(20,0);\pic at(0,0){fijo};\foreach\x in{6,14,20}\pic at(\x,0){movil};\cargaunif{0}{20}{0}{.9}{$w$}
+  \foreach\x/\n in{0/A,6/B,14/C,20/D}\node[font=\small]at(\x+1.25,-.6){\n};
+  \foreach\a/\b/\t in{0/6/6,6/14/8,14/20/6}\draw[cota](\a,-1.8)--node[fill=white,font=\small]{\t\ m}(\b,-1.8);
+  \end{scope}
+  \begin{scope}[shift={(0,-4.6)}]
+  \draw[barra](0,0)--(5.85,0)(6.15,0)--(13.85,0)(14.15,0)--(20,0);\foreach\x in{0,6,14,20}\pic at(\x,-.05){movil};
+  \draw[terra,line width=1.1pt,<-](5.15,.75)arc(120:-60:.45);\draw[terra,line width=1.1pt,<-](6.85,.75)arc(60:240:.45);\node[terra,font=\small]at(6,1.25){$x_1$};
+  \draw[terra,line width=1.1pt,<-](13.15,.75)arc(120:-60:.45);\draw[terra,line width=1.1pt,<-](14.85,.75)arc(60:240:.45);\node[terra,font=\small]at(14,1.25){$x_2$};
+  \end{scope}
+\end{tikzpicture}
+```
+Viga del @exm-3-continua y estructura primaria: tres vigas simples. Las redundantes son los momentos en B y C.
+:::
+
+**Estrategia.** Se cortan las continuidades en B y C, no las reacciones, porque así cada redundante solo afecta a dos tramos. El movimiento de un corte es el quiebre entre las tangentes de los dos tramos que concurren en él. Los momentos se toman positivos si traccionan la cara inferior.
+
+**Solución. Flexibilidad de los cortes.** En una viga simple de luz $L$, un momento unitario en un extremo produce un giro $L/(3EI)$ en ese extremo y $L/(6EI)$ en el opuesto. Se comprueba con la @eq-2-trapecios: $\int_0^L(x/L)^2\dd x=L/3$ e $\int_0^L(x/L)(1-x/L)\dd x=L/6$. Entonces
+$$
+\mat{F}_x=\frac1{EI}\begin{bmatrix}(6+8)/3&8/6\\8/6&(8+6)/3\end{bmatrix}=\frac1{EI}\begin{bmatrix}4.667&1.333\\1.333&4.667\end{bmatrix}.
+$$
+
+*Carga.* Cada tramo gira $wL^3/(24EI)$ en sus extremos (@exm-2-viga). En B y en C el quiebre es
+$$
+\frac{w(6^3+8^3)}{24EI}=\frac{216+512}{EI}=\frac{728}{EI}.
+$$
+Por simetría, $x_1=x_2$, y $(4.667+1.333)x=-728$ da $x=\qty{-121.33}{\kN\m}$. No depende de $EI$.
+
+*Asentamiento.* Los tramos simples giran como cuerpos rígidos, sin deformarse. Al bajar B una cantidad $\delta=\qty{0.010}{\m}$, el tramo AB gira $\delta/6$ hacia abajo y el BC, $\delta/8$ hacia arriba. Se abre en B un quiebre de magnitud $\delta(\frac16+\frac18)=\num{2.917e-3}$. Falta su signo.
+
+La carga hace que las tangentes se junten formando una cresta sobre B: el tramo izquierdo llega subiendo y el derecho sale bajando. El asentamiento de B forma, al revés, un valle: el izquierdo llega bajando y el derecho sale subiendo. Los quiebres son de signo contrario:
+$$
+\vet{\Delta}_\delta=\begin{bmatrix}-\delta\,(1/6+1/8)\\+\delta/8\end{bmatrix}=\begin{bmatrix}-2.917\\1.250\end{bmatrix}\times10^{-3}.
+$$
+En C, el tramo BC llega subiendo y el CD está horizontal: es una cresta, y el signo es positivo. El sistema es
+$$
+\begin{bmatrix}4.667&1.333\\1.333&4.667\end{bmatrix}\begin{bmatrix}x_1\\x_2\end{bmatrix}=-60\,000\begin{bmatrix}-2.917\\1.250\end{bmatrix}\times10^{-3}=\begin{bmatrix}175\\-75\end{bmatrix}.
+$$
+El determinante es $4.667^2-1.333^2=20.0$. Luego
+$$
+\begin{aligned}
+x_1&=\frac{4.667(175)+1.333(75)}{20.0}=\qty{45.83}{\kN\m},\\[3pt]
+x_2&=\frac{4.667(-75)-1.333(175)}{20.0}=\qty{-29.17}{\kN\m}.
+\end{aligned}
+$$
+
+*Total.* $M_B=-121.33+45.83=\qty{-75.5}{\kN\m}$ y $M_C=-121.33-29.17=\qty{-150.5}{\kN\m}$.
+
+```{python}
+#| label: fig-3-momentos
+#| fig-cap: "Momentos en la viga, dibujados del lado traccionado. El asentamiento descarga B y sobrecarga C."
+L = [6., 8., 6.]; X0 = [0, 6, 14]
+def diagrama(w, MB, MC):
+    xs, ms = [], []
+    for x0, l, a, b in zip(X0, L, (0, MB, MC), (MB, MC, 0)):
+        t = np.linspace(0, l, 60); xs.append(x0 + t); ms.append(w*t*(l - t)/2 + a*(1 - t/l) + b*t/l)
+    return np.concatenate(xs), np.concatenate(ms)
+fig, a = plt.subplots(figsize=(estilo.ANCHO, 2.7))
+for (w, b, c), col, ls, t in (((24, -121.333, -121.333), estilo.GRIS, "--", "solo carga"), ((0, 45.833, -29.167), estilo.TERRA, "-.", "solo asentamiento"), ((24, -75.5, -150.5), estilo.AZUL, "-", "total")):
+    a.plot(*diagrama(w, b, c), color=col, ls=ls, label=t)
+a.axhline(0, color=estilo.GRIS, lw=.8); a.invert_yaxis(); a.set_xticks([0, 6, 14, 20], ["A", "B", "C", "D"])
+a.set(xlabel="posición a lo largo de la viga", ylabel="$M$ (kN·m)", xlim=(0, 20), ylim=(105, -215)); a.legend(ncols=3, loc="upper center", fontsize=9); plt.show()
+```
+
+**Verificación por rigidez.** Las incógnitas son los cuatro giros. Para la carga, el programa da $\theta_B=\num{-4.444e-4}$ y $\theta_C=\num{4.444e-4}$ rad. En el tramo BC, el momento antihorario del extremo B es la suma del de empotramiento perfecto y el de los giros:
+$$
+\frac{wL^2}{12}+\frac{EI}L(4\theta_B+2\theta_C)=128+7500(-1.7778+0.8889)\times10^{-3}=\qty{121.33}{\kN\m}.
+$$
+Un momento antihorario en el extremo izquierdo tracciona la cara superior: es $M_B=\qty{-121.33}{\kN\m}$. La expresión del momento se deducirá en el capítulo 5.
+
+**Interpretación.** Un asentamiento de $L/800$ en el tramo central aumenta un 24 % el momento en C, un apoyo que **no** se movió, mientras alivia el que descendió. Vigilar solo el apoyo que baja sería un error. Los $\qty{45.83}{\kN\m}$ son proporcionales a $EI$; los $\qty{121.33}{\kN\m}$ no.
+
+\finej
+
+::: {#exm-3-condicion}
+## Dos elecciones de redundantes y tres cifras
+
+Una viga continua de tres tramos iguales de luz $L$ soporta una carga uniforme $w$. Se resuelve con redundantes (i) reacciones intermedias y (ii) momentos en los apoyos. En ambos casos se introduce el mismo error relativo en los términos independientes: $+0.36$ % en el primero y $-0.73$ % en el segundo. **Se pide** comparar el error de los resultados.
+:::
+
+**Estrategia.** Se plantean los dos sistemas exactos, se calcula su número de condición y se perturba el lado derecho.
+
+**Solución. (i) Reacciones.** La estructura primaria es una viga de luz $\ell=3L$. En una viga simple con una carga unitaria a distancia $b$ del extremo derecho, el descenso en $x$, a la izquierda de la carga, es
+$$
+v(x)=\frac{b\,x}{6EI\,\ell}(\ell^2-b^2-x^2).
+$$
+Se deduce por carga unitaria como en el capítulo 2. Aquí basta comprobarla: su segunda derivada es $-bx/(\ell EI)=-M/EI$, se anula en $x=0$ y, en el caso conocido $x=b=\ell/2$, da $\ell^3/(48EI)$. Con los puntos en los tercios,
+$$
+\mat{F}_x=\frac{L^3}{18EI}\begin{bmatrix}8&7\\7&8\end{bmatrix}.
+$$
+Los valores propios de $\begin{bmatrix}8&7\\7&8\end{bmatrix}$ son $15$ y $1$: $\operatorname{cond}=15$. La carga $w$ hace descender esos puntos $\Delta=\frac{11}{12}\,wL^4/(EI)$. Se obtiene al evaluar $\frac{wx}{24EI}(\ell^3-2\ell x^2+x^3)$ en $x=L$, $\ell=3L$: $(27-6+1)/24=\frac{22}{24}$.
+
+El sistema exacto, con $R$ en unidades de $wL$, es $\frac1{18}(8+7)R=\frac{11}{12}$, de donde $R=1.1$. Con el error, los segundos miembros son $0.9200$ y $0.9100$. Al sumar y restar las ecuaciones,
+$$
+R_1+R_2=\frac{18(1.8300)}{15}=2.196,\qquad R_1-R_2=\frac{18(0.0100)}{1}=0.180,
+$$
+y $R_1=1.188$, $R_2=1.008$. **Los errores son del $+8.0$ % y del $-8.4$ %.**
+
+**(ii) Momentos.** Ahora
+$$
+\mat{F}_x=\frac L{6EI}\begin{bmatrix}4&1\\1&4\end{bmatrix},\qquad \operatorname{cond}=\frac53,\qquad \begin{bmatrix}4&1\\1&4\end{bmatrix}\begin{bmatrix}M_1\\M_2\end{bmatrix}=-\frac{wL^2}2\begin{bmatrix}1\\1\end{bmatrix}.
+$$
+La solución exacta es $M=-0.1000\,wL^2$. Con los mismos errores relativos, los segundos miembros son $-0.50182$ y $-0.49636$. Entonces $M_1+M_2=-0.99818/5=-0.19964$ y $M_1-M_2=-0.00545/3=-0.00182$: $M_1=-0.1007$ y $M_2=-0.0989$. **Los errores son del $+0.7$ % y del $-1.1$ %.**
+
+**Verificación.** Las dos soluciones exactas son la misma: con $M=-0.1wL^2$, la reacción en B es $\frac{wL}2+0.1wL$ por el tramo extremo y $\frac{wL}2$ por el central: $1.1wL$.
+
+**Interpretación.** Los errores de entrada, menores del 1 %, se amplificaron unas diez veces en (i) y casi nada en (ii). La causa se ve en la @fig-3-condicion y se siente en la física: en (i) se busca una pequeña flecha final como diferencia de dos flechas enormes.
+
+### Nivel 3. Avanzado {.unnumbered}
+
+::: {#exm-3-pilotes}
+## Cabezal con pilotes inclinados y carga horizontal
+
+El cabezal del @exm-3-zapata recibe ahora $N=\qty{1900}{\kN}$ centrados y una fuerza horizontal $H=\qty{100}{\kN}$ en el nivel de las cabezas de los pilotes. Los pilotes 2 y 3 se inclinan 1 (horizontal) en 3 (vertical), abriéndose hacia abajo (@fig-3-ej7). Se suponen articulados en ambos extremos, de rigidez axial $k=\qty{200}{\kN\per\mm}$, y se desprecia la ayuda lateral del suelo. **Se piden** las fuerzas, el movimiento del cabezal y la explicación de cómo se resiste $H$.
+:::
+
+::: {#fig-3-ej7 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=1.15]
+  \draw[bloque](-2.3,0)rectangle(2.3,.55);
+  \foreach\x/\d/\n in{-1.8/0/1,-.6/-.8/2,.6/.8/3,1.8/0/4}{\draw[gris,line width=4pt](\x,0)--(\x+\d,-2.4);\node[nudo]at(\x,0){};\node[nudo]at(\x+\d,-2.4){};\node[font=\small]at(\x+\d*.55+.27,-1.15){\n};}
+  \draw[carga,line width=1.2pt](0,1.3)node[left]{$N$}--(0,.6);\draw[carga,line width=1.2pt](-3.2,.05)node[left]{$H$}--(-2.35,.05);
+  \draw[terra,densely dashed](-.6,0)--(0,1.8)--(.6,0);\fill[terra](0,1.8)circle(1.6pt)node[right,font=\small]{ punto de corte};
+  \draw[cota](2.9,0)--node[fill=white,font=\small]{1.8 m}(2.9,1.8);\draw[gris,densely dotted](2.3,0)--(3,0)(1.9,1.8)--(3,1.8);
+\end{tikzpicture}
+```
+Grupo de pilotes del @exm-3-pilotes. Los pilotes 1 y 4 son verticales. Las prolongaciones de 2 y 3 se cortan sobre el cabezal.
+:::
+
+**Estrategia.** Cada pilote es una barra. Interesan los acortamientos, así que se toma la compresión como positiva. Hay tres movimientos del cabezal, $u$ hacia la derecha, $v$ hacia abajo y $\theta$ antihorario, y cuatro pilotes: $g_h=1$. Se resuelve por rigidez y se comprueba por flexibilidad.
+
+**Solución. Compatibilidad.** La cabeza situada en $x$ se mueve $u$ en horizontal y baja $v-x\theta$. El acortamiento es la proyección de ese movimiento sobre la dirección que va de la cabeza a la punta (@eq-3-alargamiento). Para una inclinación 1:3, el seno es $1/\sqrt{10}=0.3162$ y el coseno, $3/\sqrt{10}=0.9487$. El pilote 3 se dirige hacia la derecha y el 2, hacia la izquierda:
+$$
+\mat{B}=\begin{bmatrix}0&1&1.8\\-0.3162&0.9487&0.5692\\0.3162&0.9487&-0.5692\\0&1&-1.8\end{bmatrix}.
+$$
+
+*Rigidez.* Los productos entre columnas dan, con $k=\qty{2e5}{\kN\per\m}$,
+$$
+\begin{aligned}
+K_{uu}&=2k(0.1)=40\,000,&K_{vv}&=k(2+2(0.9))=760\,000,\\
+K_{\theta\theta}&=2k(1.8^2+0.324)=1\,425\,600,&K_{u\theta}&=-2k(0.3162)(0.5692)=-72\,000,
+\end{aligned}
+$$
+en kN/m, kN y kN·m, y $K_{uv}=K_{v\theta}=0$ por simetría.
+
+*Movimientos.* El vertical es independiente: $v=1900/760\,000=\qty{2.50}{\mm}$. Los otros dos cumplen
+$$
+\begin{bmatrix}40\,000&-72\,000\\-72\,000&1\,425\,600\end{bmatrix}\begin{bmatrix}u\\\theta\end{bmatrix}=\begin{bmatrix}100\\0\end{bmatrix}.
+$$
+De la segunda, $\theta=0.050505\,u$. En la primera, $(40\,000-3636.4)u=100$, de donde $u=\qty{2.75}{\mm}$ y $\theta=\num{1.389e-4}$ rad.
+
+*Fuerzas.* $\vet{s}=k\mat{B}\vet{u}$:
+
+- pilote 1: $200[2.50+1.8(0.1389)]=\qty{550.0}{\kN}$;
+- pilote 2: $200[-0.3162(2.75)+0.9487(2.50)+0.5692(0.1389)]=\qty{316.2}{\kN}$;
+- pilote 3: $200[0.3162(2.75)+0.9487(2.50)-0.5692(0.1389)]=\qty{632.5}{\kN}$;
+- pilote 4: $200[2.50-1.8(0.1389)]=\qty{450.0}{\kN}$.
+
+**Verificación por flexibilidad.** Se corta el pilote 4. El equilibrio con $s_4=1$ y sin cargas da la autotensión: en horizontal, $g_2=g_3$; en vertical, $g_1+2(0.9487)g_2+1=0$; en momentos, $1.8g_1-1.8=0$. Resulta $\vet{g}=[\,1\;\;-1.0541\;\;-1.0541\;\;1\,]\T$. Las deformaciones encajan solo si $\vet{g}\T\vet{s}/k=0$:
+$$
+550.0-1.0541(316.2+632.5)+450.0=1000.0-1000.0=0.
+$$
+Y el equilibrio: horizontal, $0.3162(632.5-316.2)=\qty{100.0}{\kN}$; vertical, $550+0.9487(948.7)+450=\qty{1900}{\kN}$; momentos, $1.8(550-450)+0.5692(316.2-632.5)=180-180=0$.
+
+**Interpretación.** Los pilotes verticales no aportan nada contra $H$. La resisten los inclinados, y solo por la **diferencia** de sus compresiones. Aparece un efecto que la intuición suele omitir: $H$ actúa en el nivel de las cabezas, sin brazo aparente, y aun así el cabezal gira y descompensa los pilotes verticales en $\qty{100}{\kN}$. La causa es que las líneas de los pilotes 2 y 3 se cortan por encima del cabezal, a $0.6(3)=\qty{1.8}{\m}$, y $H$ tiene ese brazo respecto del punto de corte: $100(1.8)=\qty{180}{\kN\m}$.
+
+::: {.nota-diseno titulo="Qué falta en este modelo"}
+Un grupo real tiene pilotes con rigidez a flexión y suelo que los sostiene lateralmente; ambos resisten parte de $H$. El modelo de barras articuladas sirve para entender el papel de la inclinación y para un predimensionamiento. El capítulo 10 añadirá el apoyo elástico lateral. Si algún pilote resultara traccionado, habría que comprobar que está anclado para ello.
+:::
+
+\finej
+
+::: {#exm-3-pretensado}
+## Un error de longitud elegido a propósito
+
+En la estructura del @exm-3-tres, el acero fluye a $f_y=\qty{250}{\MPa}$. La barra central trabaja a mayor esfuerzo que las inclinadas. **Se pide** (a) la longitud que debe modificarse en la barra central para que las tres tengan el mismo esfuerzo con $P=\qty{100}{\kN}$; (b) cuánto aumenta la carga que inicia la fluencia; y (c) si aumenta la carga última.
+:::
+
+**Estrategia.** Las deformaciones impuestas permiten recorrer todas las distribuciones en equilibrio. Se elige la deseada y se despeja $d_0$.
+
+**Solución. (a)** Sin ajuste, los esfuerzos son $60\,980/800=\qty{76.2}{\MPa}$ en la barra central y $24\,390/500=\qty{48.8}{\MPa}$ en las inclinadas. Si todas trabajan al mismo esfuerzo $\sigma$, el equilibrio vertical es
+$$
+2(0.8)(500\sigma)+800\sigma=1600\,\sigma=100\,000\ \text{N}\quad\Rightarrow\quad\sigma=\qty{62.5}{\MPa}.
+$$
+La barra 2 debe llevar $\qty{50.0}{\kN}$, es decir, $\qty{10.98}{\kN}$ menos. Las deformaciones impuestas añaden $-d_0/F_x$, así que $d_0=10.98(0.0640625)=\qty{+0.703}{\mm}$. La barra debe fabricarse $\qty{0.70}{\mm}$ **más larga**. Al montarla queda comprimida y las inclinadas, traccionadas.
+
+*(b)* Sin ajuste, la barra central fluye con $P=100(250/76.22)=\qty{328}{\kN}$. Con ajuste no basta una proporción, porque la autotensión no crece con la carga. Se diseña el ajuste para la carga de fluencia: si las tres barras deben llegar juntas a $\qty{250}{\MPa}$, $P=1600(0.250)=\qty{400}{\kN}$ y el ajuste necesario es cuatro veces mayor, $\qty{2.81}{\mm}$. La carga de primera fluencia aumenta un 22 %.
+
+*(c)* Si el acero es dúctil, al fluir la barra central conserva su fuerza, $\qty{200}{\kN}$, y las inclinadas toman los incrementos hasta $\qty{125}{\kN}$ cada una. La carga última es $200+1.6(125)=\qty{400}{\kN}$, **con ajuste o sin él**.
+
+**Verificación.** Con $d_0=\qty{0.703}{\mm}$ y $P=\qty{100}{\kN}$, el nudo baja $\qty{1.524}{\mm}$ por la carga y $0.703(40/65.6)=\qty{0.429}{\mm}$ por el ajuste: $\qty{1.953}{\mm}$. Desde una barra inclinada, el alargamiento es $31.25(0.050)=\qty{1.5625}{\mm}$ y el descenso, $1.5625/0.8=\qty{1.953}{\mm}$.
+
+**Interpretación.** Las autotensiones no aumentan la resistencia de una estructura dúctil; adelantan o retrasan la fluencia. Por eso un pequeño error de montaje, que cambia los esfuerzos elásticos, no debe reducir la carga última **si** el material es dúctil y ninguna barra pandea. Con barras esbeltas en compresión, uniones frágiles o fatiga, esa tranquilidad desaparece.
+
+### Nivel 4. Integrador {.unnumbered}
+
+::: {#exm-3-integrador}
+## La armadura con la barra corta
+
+La armadura de la @fig-3-motivo es de acero, con $E=\qty{200}{\GPa}$. Los cordones tienen $A=\qty{2000}{\mm\squared}$; las diagonales y los montantes, $\qty{1000}{\mm\squared}$. Soporta dos cargas de $\qty{60}{\kN}$ y la diagonal 8 se fabricó $\qty{3}{\mm}$ corta. **Se piden**: (a) las fuerzas debidas a la carga y al montaje, por separado y juntas; (b) el descenso de la punta; (c) la importancia de cada barra; (d) las respuestas a las preguntas del residente.
+:::
+
+Las barras se numeran así: cordón inferior 1 (1–3) y 2 (3–5); cordón superior 3 (2–4) y 4 (4–6); montantes 5 (3–4) y 6 (5–6); diagonales 7 (1–4), 8 (2–3), 9 (3–6) y 10 (4–5).
+
+**Estrategia.** Hay $10$ barras y $8$ desplazamientos libres: $g_h=2$. Se corta en cada panel la diagonal que baja hacia la derecha, 8 y 10. Cada redundante afecta solo a las barras de su panel.
+
+**Paso 1. Estructura primaria con las cargas.** Sin las barras 8 y 10:
+
+- Nudo 5: llegan solo la barra 2, horizontal, y la 6, vertical. Sin carga, $s_2=s_6=0$.
+- Nudo 6: las direcciones que salen del nudo son $(-1,0)$ para la barra 4 y $(-0.8,-0.6)$ para la 9. En vertical, $-0.6s_9-60=0$ y $s_9=\qty{-100}{\kN}$. En horizontal, $s_4=-0.8s_9=\qty{80}{\kN}$.
+- Nudo 3: en vertical, $s_5+0.6s_9=0$ y $s_5=\qty{60}{\kN}$. En horizontal, $-s_1+0.8s_9=0$ y $s_1=\qty{-80}{\kN}$.
+- Nudo 4: en vertical, $-s_5-0.6s_7-60=0$ y $s_7=\qty{-200}{\kN}$. En horizontal, $-s_3+s_4-0.8s_7=0$ y $s_3=\qty{240}{\kN}$.
+
+**Paso 2. Autotensiones.** Al tensar una diagonal con una fuerza unitaria en un panel de $4\times3$, la otra diagonal toma también $+1$, los lados horizontales, $-0.8$, y los verticales, $-0.6$. En el primer panel, el lado vertical izquierdo es el muro y no figura. El montante 5 pertenece a los dos paneles.
+
+**Paso 3. Tabla.** Las flexibilidades son $4000/(200\cdot2000)=0.010$ en cordones, $3000/(200\cdot1000)=0.015$ en montantes y $5000/(200\cdot1000)=\qty{0.025}{\mm\per\kN}$ en diagonales.
+
+\Needspace{20\baselineskip}
+
+| Barra | $C$ | $s_0$ | $g_1$ | $g_2$ | $Cg_1s_0$ | $Cg_2s_0$ | $Cg_1^2$ | $Cg_2^2$ | $Cg_1g_2$ |
+|:-:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| 1 | 0.010 | −80 | −0.8 | 0 | 0.640 | 0 | 0.0064 | 0 | 0 |
+| 2 | 0.010 | 0 | 0 | −0.8 | 0 | 0 | 0 | 0.0064 | 0 |
+| 3 | 0.010 | 240 | −0.8 | 0 | −1.920 | 0 | 0.0064 | 0 | 0 |
+| 4 | 0.010 | 80 | 0 | −0.8 | 0 | −0.640 | 0 | 0.0064 | 0 |
+| 5 | 0.015 | 60 | −0.6 | −0.6 | −0.540 | −0.540 | 0.0054 | 0.0054 | 0.0054 |
+| 6 | 0.015 | 0 | 0 | −0.6 | 0 | 0 | 0 | 0.0054 | 0 |
+| 7 | 0.025 | −200 | 1 | 0 | −5.000 | 0 | 0.0250 | 0 | 0 |
+| 8 | 0.025 | 0 | 1 | 0 | 0 | 0 | 0.0250 | 0 | 0 |
+| 9 | 0.025 | −100 | 0 | 1 | 0 | −2.500 | 0 | 0.0250 | 0 |
+| 10 | 0.025 | 0 | 0 | 1 | 0 | 0 | 0 | 0.0250 | 0 |
+| Suma | | | | | **−6.820** | **−3.680** | **0.0682** | **0.0736** | **0.0054** |
+
+: Método de flexibilidad en la armadura, con $C$ en mm/kN y $s_0$ en kN {#tbl-3-flex tbl-colwidths="[8,11,10,8,8,11,11,11,11,11]"}
+
+**Paso 4. Cargas.** El determinante de $\mat{F}_x$ es $0.0682(0.0736)-0.0054^2=0.00499036$. Se resuelve $\mat{F}_x\vet{x}=[\,6.820\;\;3.680\,]\T$:
+$$
+\begin{aligned}
+x_1&=\frac{6.820(0.0736)-3.680(0.0054)}{0.00499036}=\qty{96.60}{\kN},\\[3pt]
+x_2&=\frac{0.0682(3.680)-0.0054(6.820)}{0.00499036}=\qty{42.91}{\kN}.
+\end{aligned}
+$$
+
+**Paso 5. Montaje.** Con $d_{0,8}=\qty{-3}{\mm}$ y sin cargas, $\mat{G}\T\vet{d}_0=[\,-3\;\;0\,]\T$. Se resuelve $\mat{F}_x\vet{x}=[\,3\;\;0\,]\T$:
+$$
+x_1=\frac{3(0.0736)}{0.00499036}=\qty{44.25}{\kN},\qquad x_2=\frac{-3(0.0054)}{0.00499036}=\qty{-3.25}{\kN}.
+$$
+
+**Paso 6. Fuerzas.** $\vet{s}=\vet{s}_0+\vet{g}_1x_1+\vet{g}_2x_2$. Por ejemplo, el montante 5 con cargas: $60-0.6(96.60)-0.6(42.91)=\qty{-23.71}{\kN}$.
+
+| Barra | Carga (kN) | Montaje (kN) | Total (kN) | Esfuerzo total (MPa) | Redundancia $r_e$ |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| 1 | −157.28 | −35.40 | −192.68 | −96.3 | 0.094 |
+| 2 | −34.33 | 2.60 | −31.73 | −15.9 | 0.087 |
+| 3 | 162.72 | −35.40 | 127.32 | 63.7 | 0.094 |
+| 4 | 45.67 | 2.60 | 48.27 | 24.1 | 0.087 |
+| 5 | −23.71 | −24.60 | −48.31 | −48.3 | 0.142 |
+| 6 | −25.75 | 1.95 | −23.80 | −23.8 | 0.074 |
+| 7 | −103.40 | 44.25 | −59.15 | −59.2 | 0.369 |
+| 8 | 96.60 | 44.25 | 140.85 | 140.8 | 0.369 |
+| 9 | −57.09 | −3.25 | −60.33 | −60.3 | 0.342 |
+| 10 | 42.91 | −3.25 | 39.67 | 39.7 | 0.342 |
+
+: Resultados del @exm-3-integrador. Las redundancias suman 2 {#tbl-3-resultados tbl-colwidths="[9,17,18,17,21,18]"}
+
+**Paso 7. Descenso de la punta.** Se usa la carga unitaria hacia abajo en el nudo 6, aplicada a la estructura primaria. Las fuerzas, siguiendo el paso 1 con una carga de $1$ en lugar de $60$ y sin la del nudo 4, son $\bar s_9=-\frac53$, $\bar s_4=\frac43$, $\bar s_5=1$, $\bar s_1=-\frac43$, $\bar s_7=-\frac53$ y $\bar s_3=\frac83$. Para la carga,
+$$
+\begin{aligned}
+\Delta={}&0.010\left[\tfrac43(157.28)+\tfrac83(162.72)+\tfrac43(45.67)\right]+0.015(1)(-23.71)\\
+&+0.025\left(\tfrac53\right)(103.40+57.09)=7.045-0.356+6.687=\qty{13.38}{\mm}.
+\end{aligned}
+$$
+Para el montaje, la barra 8 no interviene en el estado unitario, de modo que solo cuentan las fuerzas:
+$$
+\begin{aligned}
+\Delta={}&0.010\left[\tfrac43(35.40)-\tfrac83(35.40)+\tfrac43(2.60)\right]+0.015(-24.60)\\
+&-0.025\left(\tfrac53\right)(44.25-3.25)=-0.437-0.369-1.708=\qty{-2.51}{\mm}.
+\end{aligned}
+$$
+El montaje **levanta** la punta $\qty{2.5}{\mm}$. En total, desciende $\qty{10.9}{\mm}$.
+
+**Paso 8. Verificación por rigidez.** El programa ensambla $\mat{K}$ de $8\times8$ y reproduce las diez fuerzas y los ocho desplazamientos con diferencias inferiores a $10^{-9}$ (@sec-3-python). El equilibrio global es independiente de ambos métodos. En el corte del primer panel, con el momento respecto del nudo 1, el total debe cumplir $3s_3+3(0.8)s_8=60(4+8)=\qty{720}{\kN\m}$:
+$$
+3(127.32)+2.4(140.85)=381.96+338.04=720.0 .
+$$
+
+**Paso 9. Interpretación y respuesta al residente.**
+
+1. *¿Qué esfuerzos quedan antes de cargar?* Con solo $\qty{3}{\mm}$, las diagonales 7 y 8 quedan a $\qty{44}{\MPa}$ y los cordones del primer panel, a $\qty{18}{\MPa}$. El segundo panel apenas se entera: la autotensión es local.
+2. *¿Ayudan o perjudican?* Ambas cosas. Alivian la diagonal comprimida 7, de $103$ a $\qty{59}{\kN}$, pero elevan un 46 % la traccionada 8 y un 23 % el cordón comprimido 1. La barra 8 pasa a ser la más esforzada. No hay una respuesta única: hay que revisar cada barra con el total.
+3. *¿Y si la barra corta fuera un cordón?* También habría autotensiones. Si faltaran $\qty{3}{\mm}$ en la barra 1, ella quedaría con $\qty{28.3}{\kN}$ y las diagonales con $\qty{-35.4}{\kN}$. Es el mismo $35.4$ que produce la barra 8 en la 1, porque $\mat{Z}$ es simétrica: es el teorema de Betti para deformaciones impuestas. Los cordones tienen redundancia pequeña, 0.09, y su propio error los esfuerza poco.
+4. *¿Qué barras son imprescindibles?* Ninguna, en cuanto a estabilidad: todas las redundancias son positivas. En resistencia es distinto. Si fallara la diagonal 8, la 7 pasaría de $103$ a $\qty{200}{\kN}$ de compresión y la punta descendería $\qty{18.9}{\mm}$ (@exr-3-falla). La armadura sobreviviría solo si la 7 no pandeara.
+
+::: {.nota-diseno titulo="Recomendación para la obra"}
+Una tolerancia de fabricación debe traducirse a esfuerzos antes de aceptarla o rechazarla. Aquí cada milímetro en una diagonal cuesta unos $\qty{15}{\MPa}$. Alternativas razonables: suplementar la unión, usar agujeros holgados y ajustar con la armadura apuntalada, o fabricar de nuevo la barra. Lo que no conviene es forzarla sin registrar la autotensión en el cálculo.
+:::

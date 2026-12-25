@@ -1,0 +1,495 @@
+## Ejemplos resueltos {#sec-6-ejemplos}
+
+### Nivel 1. Básico {.unnumbered}
+
+::: {#exm-6-barra}
+## La matriz de una barra inclinada
+
+Una barra va del punto $(0,0)$ al $(3,4)$ m, con $EA=\qty{1.2e6}{\kN}$ y $EI=\qty{24000}{\kN\m\squared}$. **Se piden** la matriz global y su comprobación con un giro rígido.
+:::
+
+**Estrategia.** Se calculan los cuatro coeficientes locales y se sustituyen en la @eq-6-kexplicita. Un movimiento rígido debe dar fuerzas nulas.
+
+**Solución.** $L=\sqrt{9+16}=\qty{5}{\m}$, $c=0.6$ y $s=0.8$. Los coeficientes, en kN y m, son
+$$
+\begin{aligned}
+a&=\frac{1.2\times10^6}5=240\,000, & b&=\frac{12(24\,000)}{125}=2304,\\
+g&=\frac{6(24\,000)}{25}=5760, & i&=\frac{24\,000}5=4800 .
+\end{aligned}
+$$
+Los términos combinados:
+$$
+\begin{aligned}
+D_{xx}&=240\,000(0.36)+2304(0.64)=87\,874.6,\\
+D_{yy}&=240\,000(0.64)+2304(0.36)=154\,429.4,\\
+D_{xy}&=(240\,000-2304)(0.48)=114\,094.1,
+\end{aligned}
+$$
+con $gs=4608$, $gc=3456$, $4i=19\,200$ y $2i=9600$. La matriz es
+$$
+\mat{k}=\begin{bmatrix}
+87\,875&114\,094&-4608&-87\,875&-114\,094&-4608\\
+114\,094&154\,429&3456&-114\,094&-154\,429&3456\\
+-4608&3456&19\,200&4608&-3456&9600\\
+-87\,875&-114\,094&4608&87\,875&114\,094&4608\\
+-114\,094&-154\,429&-3456&114\,094&154\,429&-3456\\
+-4608&3456&9600&4608&-3456&19\,200
+\end{bmatrix}.
+$$
+
+**Verificación.** Se gira la barra un ángulo pequeño $\omega=\num{e-3}$ rad alrededor del nudo 1. El nudo 2 se mueve $(-\omega\,y_2,\,\omega\,x_2)=(-4,3)$ mm y los dos giros valen $\omega$. La primera fila da
+$$
+10^{-3}\big[-4608-87\,874.6(-4)-114\,094.1(3)-4608\big]=10^{-3}(-9216+351\,498.4-342\,282.3)=0.0 .
+$$
+La tercera: $10^{-3}[19\,200+4608(-4)-3456(3)+9600]=10^{-3}(28\,800-28\,800)=0$. Las demás se comprueban igual.
+
+**Interpretación.** Los términos de la armadura dominan: el 98 % de $D_{xx}$ procede de $EA$. Pero la primera fila enseña algo más. Con números de seis cifras, el resultado correcto es cero por **cancelación**. Un programa que redondeara la matriz a tres cifras inventaría fuerzas en un movimiento que no las produce.
+
+\finej
+
+::: {#exm-6-ele}
+## Pórtico en L con una sola incógnita
+
+La columna AB, de $\qty{3}{\m}$, y la viga BC, de $\qty{4}{\m}$, tienen $EI=\qty{24000}{\kN\m\squared}$ y están empotradas en A y en C (@fig-6-ele). La viga soporta $\qty{42}{\kN\per\m}$. **Se piden** los diagramas con barras inextensibles y el efecto de $EA=\qty{1.2e6}{\kN}$.
+:::
+
+::: {#fig-6-ele fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=1]
+  \pic at(0,0){empotrado};\pic at(4.6,3){muroder};\draw[barra](0,0)--(0,3)--(4.6,3);
+  \node[nudo]at(0,0){};\node[nudo]at(0,3){};\node[nudo]at(4.6,3){};
+  \node[above right,font=\small,inner sep=5pt]at(0,0){A};\node[below right,font=\small,inner sep=5pt]at(0,3){B};\node[below left,font=\small,inner sep=5pt]at(4.6,3){C};
+  \cargaunif{0}{4.5}{3}{.65}{42 kN/m}
+  \draw[cota](0,-.6)--node[fill=white,font=\small]{4 m}(4.6,-.6);\draw[cota](-1,0)--node[fill=white,font=\small]{3 m}(-1,3);
+\end{tikzpicture}
+```
+Pórtico del @exm-6-ele.
+:::
+
+**Estrategia.** B está unido a dos puntos fijos por barras que no cambian de longitud: no se desplaza. Solo gira. El pórtico es intraslacional.
+
+**Solución. Bloquear.** $wL^2/12=42(16)/12=\qty{56}{\kN\m}$: $+56$ en B y $-56$ en C.
+
+**Soltar.** En B concurren $4(24\,000)/3=32\,000$ y $4(24\,000)/4=\qty{24000}{\kN\m}$:
+$$
+\theta_B=\frac{-56}{32\,000+24\,000}=\num{-1.0e-3}\text{ rad}.
+$$
+
+**Sumar.** Momentos nodales, en $\unit{\kN\m}$:
+$$
+\begin{aligned}
+\text{columna: } m_B&=-32, & m_A&=-16;\\
+\text{viga: } m_B&=-24+56=32, & m_C&=-12-56=-68 .
+\end{aligned}
+$$
+El nudo cierra: $-32+32=0$. *Cortantes.* En la viga, $f_B=84+(32-68)/4=\qty{75}{\kN}$ y $f_C=\qty{93}{\kN}$. En la columna, $V=-(32+16)/3=\qty{-16}{\kN}$. *Axiales, por el equilibrio de B:* $N_{AB}=\qty{-75}{\kN}$ y $N_{BC}=\qty{-16}{\kN}$.
+
+**Verificación.** *Equilibrio global.* Las reacciones verticales suman $75+93=168=42(4)$. Las horizontales, $16$ y $-16$. *Momentos respecto de A:* en C actúan $93$ kN hacia arriba con brazo 4, $16$ kN hacia la izquierda con brazo 3 y el momento $-68$; en A, $-16$; la carga da $-168(2)$. La suma es $372+48-68-16-336=0$.
+
+*Con deformación axial,* el programa da $\theta_B=\num{-0.985e-3}$ rad, $N_{AB}=\qty{-74.3}{\kN}$ y un momento de 30.7 en B en lugar de 32. El nudo baja $\qty{0.19}{\mm}$, que es $75(3)/1.2\times10^6$.
+
+**Interpretación.** El descenso de dos décimas de milímetro cambia el momento un 4 %. En el caso conductor cambiaba menos del 1 %, porque allí las dos columnas bajaban lo mismo. Lo que altera los momentos no es que un nudo baje, sino que baje **más que otro**: aquí C no baja. Es un asentamiento diferencial.
+
+\finej
+
+::: {#exm-6-inclinada}
+## Una rampa con dos formas de apoyarse
+
+Una rampa sube $\qty{3}{\m}$ en $\qty{4}{\m}$ horizontales y soporta $w_h=\qty{12}{\kN\per\m}$ por metro de proyección. Está articulada abajo. Arriba puede (a) descansar sobre un rodillo que solo la sostiene en vertical, o (b) apoyarse en un muro liso que solo la empuja en horizontal (@fig-6-rampa). **Se piden** $N$, $V$ y $M$ en los dos casos.
+:::
+
+::: {#fig-6-rampa fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.85]
+  \foreach\k/\t in{0/{(a) rodillo arriba},7.6/{(b) muro liso arriba}}{\begin{scope}[shift={(\k,0)}]
+    \draw[barra](0,0)--(4,3);\pic at(0,0){fijo};\node[nudo]at(0,0){};\node[nudo]at(4,3){};
+    \draw[terra,line width=.8pt](0,4.2)--(4,4.2);\foreach\x in{0,.8,1.6,2.4,3.2,4}{\draw[carga](\x,4.2)--(\x,{.75*\x+.12});}
+    \draw[cota](0,-1)--node[fill=white,font=\small]{4 m}(4,-1);\node[font=\small]at(2,-1.6){\t};\end{scope}}
+  \pic at(4,3){movil};\node[terra,above]at(2,4.2){12 kN/m};\node[terra,above]at(9.6,4.2){12 kN/m};
+  \pic[rotate=90]at(11.6,3){movil};
+  \draw[cota](5.1,0)--node[fill=white,font=\small]{3 m}(5.1,3);
+\end{tikzpicture}
+```
+Rampa del @exm-6-inclinada con sus dos apoyos superiores.
+:::
+
+**Estrategia.** Es isostática. El @thm-6-proyeccion da los momentos sin conocer las reacciones. Las axiales se obtienen proyectando las reacciones de cada caso sobre la barra.
+
+**Solución. Momentos,** iguales en los dos casos: $M_{\max}=w_hL_h^2/8=12(16)/8=\qty{24}{\kN\m}$.
+
+**Reacciones.** La carga total es $\qty{48}{\kN}$.
+
+*(a)* Todas verticales: $\qty{24}{\kN}$ abajo y arriba.
+
+*(b)* Arriba solo hay fuerza horizontal, $H$. El momento respecto del pie da $3H=48(2)$, es decir, $H=\qty{32}{\kN}$. Abajo, $48$ vertical y $32$ horizontal.
+
+**Proyección.** Con $c=0.8$ y $s=0.6$. En el extremo inferior, $N=-(F_xc+F_ys)$ y $V=-F_xs+F_yc$:
+
+| Caso | $V$ abajo | $V$ arriba | $N$ abajo | $N$ en el centro | $N$ arriba |
+|:-----------------|:------:|:------:|:------:|:------:|:------:|
+| (a) rodillo | 19.2 | −19.2 | −14.4 | 0 | +14.4 |
+| (b) muro liso | 19.2 | −19.2 | −54.4 | −40.0 | −25.6 |
+
+: Esfuerzos de la rampa, en kN {#tbl-6-rampa}
+
+**Verificación.** *Por componentes locales.* La @eq-6-componentes da $q=-12(0.64)=\qty{-7.68}{\kN\per\m}$ y $p=-12(0.48)=\qty{-5.76}{\kN\per\m}$ a lo largo de $\qty{5}{\m}$. Entonces $qL^2/8=7.68(25)/8=\qty{24}{\kN\m}$ y $qL/2=\qty{19.2}{\kN}$. La axial varía $5.76(5)=\qty{28.8}{\kN}$ entre los extremos, en los dos casos.
+
+**Interpretación.** El apoyo superior no cambia la flexión, pero cambia por completo la axial: en (a) la mitad superior está **colgada** y en tracción; en (b) toda la rampa está comprimida y empuja el pie con $\qty{32}{\kN}$. Quien calculara la rampa como viga de $\qty{5}{\m}$ con $\qty{12}{\kN\per\m}$ obtendría $\qty{37.5}{\kN\m}$, un 56 % de más, y ninguna fuerza axial.
+
+\finej
+
+### Nivel 2. Intermedio {.unnumbered}
+
+::: {#exm-6-bases}
+## El mismo pórtico con bases articuladas
+
+Las bases del caso conductor se construyen articuladas. **Se piden** los momentos por $w=\qty{32}{\kN\per\m}$ y por $H=\qty{45}{\kN}$, y la comparación con las bases empotradas.
+:::
+
+**Estrategia.** La base articulada tiene momento nulo. En lugar de añadir $\theta_A$ y $\theta_D$ como incógnitas, se eliminan. El @cor-5-natural con $m_1=0$ da $4\theta_1=-2\theta_2+6\psi$. Al sustituir,
+$$
+m_2=\frac{EI}L\,(2\theta_1+4\theta_2-6\psi)=\frac{3EI}L\,(\theta_2-\psi).
+$$
+
+**Solución. Carga vertical.** $u=0$ y $\theta_C=-\theta_B$. En B concurren $3i_c=18\,000$ de la columna y $2i_v=8000$ de la viga:
+$$
+\theta_B=\frac{-96}{26\,000}=\num{-3.692e-3}\text{ rad},\qquad m_B^{col}=18\,000\,\theta_B=\qty{-66.5}{\kN\m}.
+$$
+En el centro de la viga, $144-66.5=\qty{77.5}{\kN\m}$. El empuje es $66.5/4=\qty{16.6}{\kN}$.
+
+**Carga lateral.** Con $\theta_B=\theta_C=\theta$ y $\psi=-u/h$, el nudo B da $3i_c(\theta+u/h)+6i_v\theta=0$:
+$$
+\theta=-\frac{18\,000}{18\,000+24\,000}\cdot\frac uh=-\frac37\cdot\frac uh .
+$$
+La ecuación de piso, $2\cdot3i_c(\theta+u/h)/h=H$, queda $\frac{36\,000}4\cdot\frac47\cdot\frac uh=45$. Entonces $u/h=\num{8.75e-3}$, $u=\qty{35}{\mm}$ y $\theta=\num{-3.75e-3}$ rad. El momento en la cabeza es $18\,000(5.0\times10^{-3})=\qty{90}{\kN\m}$.
+
+| Resultado | Empotradas | Articuladas |
+|:---------------------------------|:------:|:------:|
+| Carga vertical: esquina (kN·m) | 72 | 66.5 |
+| Carga vertical: centro de la viga (kN·m) | 72 | 77.5 |
+| Carga vertical: empuje (kN) | 27 | 16.6 |
+| Carga lateral: desplazamiento (mm) | 8.0 | 35.0 |
+| Carga lateral: esquina (kN·m) | 36 | 90 |
+| Carga lateral: base (kN·m) | 54 | 0 |
+
+: Influencia de las bases {#tbl-6-bases tbl-colwidths="[56,22,22]"}
+
+**Verificación.** *Lateral.* Con las bases articuladas, cada columna lleva $22.5$ kN por simetría, y $22.5(4)=\qty{90}{\kN\m}$ es el momento en la cabeza, sin necesidad de rigideces. *Volcamiento:* las reacciones verticales son $\pm45(4)/6=\qty{30}{\kN}$; con bases empotradas eran 12, porque el resto lo tomaban los momentos: $12(6)+2(54)=180=45(4)$.
+
+**Interpretación.** Ante la carga vertical, la base importa poco. Ante la lateral, el pórtico articulado se mueve **4.4 veces** más. La carga lateral pone a prueba las bases; la vertical, las esquinas. Por eso el modelo de la cimentación merece más atención cuando gobierna el sismo o el viento.
+
+\finej
+
+::: {#exm-6-dilatacion}
+## Un día de calor: ¿hace falta una junta?
+
+La viga del caso conductor se calienta $\qty{30}{\degreeCelsius}$ respecto de las columnas, con $\alpha=\qty{12e-6}{\per\degreeCelsius}$. **Se piden** los momentos y la axial de la viga. Compárese con la viga de extremos fijos. ¿Qué ocurre en un pórtico de diez vanos iguales?
+:::
+
+**Estrategia.** El calor alarga la viga una cantidad conocida. Por simetría, cada esquina se desplaza la mitad hacia fuera. El desplazamiento es un dato y solo se desconoce el giro.
+
+**Solución.** $\varepsilon_0L=12\times10^{-6}(30)(6)=\qty{2.16}{\mm}$. Entonces $u_B=\qty{-1.08}{\mm}$ y $u_B/h=\num{-0.27e-3}$. El nudo B, con $\theta_C=-\theta_B$:
+$$
+\begin{gathered}
+i_c\Big(4\theta_B+\frac{6u_B}h\Big)+i_v(4-2)\,\theta_B=0,\\
+32\,000\,\theta_B=36\,000(0.27\times10^{-3})=9.72,\qquad \theta_B=\num{0.304e-3}\text{ rad}.
+\end{gathered}
+$$
+Los momentos nodales de la columna, en $\unit{\kN\m}$, son
+$$
+\begin{aligned}
+m_B&=6000[4(0.3038)-6(0.27)]\times10^{-3}=-2.43,\\
+m_A&=6000[2(0.3038)-6(0.27)]\times10^{-3}=-6.08 .
+\end{aligned}
+$$
+El cortante de la columna, $(2.43+6.08)/4=\qty{2.13}{\kN}$, es la compresión de la viga.
+
+**Verificación.** Con esa compresión, la viga se acorta $2.13(6)/1.2\times10^6=\qty{0.01}{\mm}$, el 0.5 % de los $2.16$: suponer conocido el desplazamiento era correcto. El programa, sin esa hipótesis, da $\qty{2.12}{\kN}$ y $\qty{-6.05}{\kN\m}$.
+
+*Entre muros fijos,* la viga soportaría $EA\,\varepsilon_0=1.2\times10^6(3.6\times10^{-4})=\qty{432}{\kN}$: doscientas veces más.
+
+**Diez vanos.** Las esquinas se alejan del centro. La columna extrema se desplazaría $5(2.16)=\qty{10.8}{\mm}$ si nada la frenara; el programa da $\qty{9.27}{\mm}$, porque las diez columnas restantes comprimen las vigas, con $\qty{85}{\kN}$ en las centrales. El momento en la base de la columna extrema sube a $\qty{60.2}{\kN\m}$, más que los $\qty{54}{\kN\m}$ del viento del caso conductor.
+
+**Interpretación.** El pórtico se protege con su flexibilidad: cede, y la fuerza no aparece. La protección se pierde con la longitud. El daño no se concentra en el centro, donde las vigas están más comprimidas, sino en las **columnas extremas**, que son las que más se desplazan. Una junta que divida el edificio en dos mitades reduce ese desplazamiento también a la mitad. Unas columnas esbeltas en los extremos ayudan más que unas robustas.
+
+\finej
+
+::: {#exm-6-corta}
+## La columna corta
+
+Un pórtico sobre una ladera tiene una columna de $\qty{4}{\m}$ y otra de $\qty{2}{\m}$ (@fig-6-corta). Las tres barras tienen $EI=\qty{24000}{\kN\m\squared}$ y la viga mide $\qty{6}{\m}$. Actúa $H=\qty{57}{\kN}$. **Se pide** el cortante de cada columna.
+:::
+
+::: {#fig-6-corta fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.85]
+  \pic at(0,0){empotrado};\pic at(6,2){empotrado};\draw[barra](0,0)--(0,4)--(6,4)--(6,2);
+  \draw[gris,line width=.7pt](.4,0)--(3.6,0)--(5.0,2)--(5.6,2);
+  \foreach\x/\y/\n/\p in{0/0/A/above right,0/4/B/below right,6/4/C/below left,6/2/D/above left}{\node[nudo]at(\x,\y){};\node[\p,font=\small,inner sep=5pt]at(\x,\y){\n};}
+  \draw[carga,line width=1.2pt](-1.5,4)node[left]{$H=57$ kN}--(-.1,4);
+  \draw[cota](0,4.7)--node[fill=white,font=\small]{6 m}(6,4.7);\draw[cota](7.1,2)--node[fill=white,font=\small]{2 m}(7.1,4);\draw[cota](-1,0)--node[fill=white,font=\small]{4 m}(-1,3.6);
+\end{tikzpicture}
+```
+Pórtico con columnas de distinta altura.
+:::
+
+**Estrategia.** Barras inextensibles: $u$, $\theta_B$ y $\theta_C$. Se ensambla con la @eq-6-columna para cada columna. Ya no hay simetría.
+
+**Solución.** $i_1=6000$, $i_2=12\,000$ e $i_v=\qty{4000}{\kN\m}$. Los términos nuevos son
+$$
+\frac{12i_1}{h_1^2}+\frac{12i_2}{h_2^2}=4500+36\,000=40\,500,\qquad \frac{6i_1}{h_1}=9000,\qquad \frac{6i_2}{h_2}=36\,000 .
+$$
+Antes de resolver ya se ve el problema: la columna corta aporta **ocho veces** más rigidez que la larga, $(4/2)^3$. El sistema es
+$$
+\begin{bmatrix}40\,500&9000&36\,000\\9000&40\,000&8000\\36\,000&8000&64\,000\end{bmatrix}\begin{bmatrix}u\\\theta_B\\\theta_C\end{bmatrix}=\begin{bmatrix}57\\0\\0\end{bmatrix}.
+$$
+Las dos últimas filas dan los giros en función de $u$. Se divide entre 1000 y se resta la segunda, multiplicada por 8, de la primera:
+$$
+\begin{gathered}
+40\theta_B+8\theta_C=-9u,\qquad 8\theta_B+64\theta_C=-36u,\\
+(320-8)\theta_B=(-72+36)u\ \Rightarrow\ \theta_B=-0.11538u,\qquad \theta_C=-0.54808u .
+\end{gathered}
+$$
+La primera fila: $u\,[40\,500-9000(0.11538)-36\,000(0.54808)]=19\,731\,u=57$, y
+$$
+u=\qty{2.889}{\mm},\qquad \theta_B=\num{-0.333e-3},\qquad \theta_C=\num{-1.583e-3}\text{ rad}.
+$$
+**Momentos y cortantes.** En la columna larga, $u/h_1=\num{0.7222e-3}$; en la corta, $u/h_2=\num{1.4444e-3}$:
+$$
+\begin{aligned}
+\text{larga: } m_A&=6000(-0.667+4.333)\times10^{-3}=22, & m_B&=6000(-1.333+4.333)\times10^{-3}=18;\\
+\text{corta: } m_D&=12\,000(-3.167+8.667)\times10^{-3}=66, & m_C&=12\,000(-6.333+8.667)\times10^{-3}=28 .
+\end{aligned}
+$$
+Los cortantes son $40/4=\qty{10}{\kN}$ y $94/2=\qty{47}{\kN}$.
+
+**Verificación.** Suman $\qty{57}{\kN}$. *Nudos:* la viga da en B $4000[4(-0.333)+2(-1.583)]\times10^{-3}=-18$ y en C, $4000[2(-0.333)+4(-1.583)]\times10^{-3}=-28$. *Momentos respecto de A:* la reacción vertical en D es $(18+28)/6=\qty{7.667}{\kN}$ hacia arriba. La carga da $-57(4)=-228$; las reacciones, $22+66+7.667(6)+47(2)=228$.
+
+**Interpretación.** La columna corta toma el **82 %** del cortante. No es más resistente: es más rígida. La demanda sobre ella es $47$ kN de cortante con $\qty{66}{\kN\m}$, una combinación que en concreto favorece la falla frágil por corte. El mismo efecto aparece cuando un muro de relleno deja libre solo la parte alta de una columna: el proyectista dibujó una columna larga y la obra construyó una corta. Las soluciones son separar el muro, igualar alturas o introducir un muro estructural que controle el desplazamiento.
+
+\finej
+
+### Nivel 3. Avanzado {.unnumbered}
+
+::: {#exm-6-aguas}
+## Nave a dos aguas: el mecanismo que no se ve
+
+La nave de la @fig-6-aguas tiene $\qty{12}{\m}$ de luz, columnas de $\qty{4}{\m}$ y la cumbrera a $\qty{6.5}{\m}$. Las columnas tienen $EI=\qty{24000}{\kN\m\squared}$ y las vigas inclinadas, $\qty{39000}{\kN\m\squared}$. La cubierta pesa $\qty{10}{\kN\per\m}$ de proyección. **Se piden**, con barras inextensibles, los desplazamientos, los momentos y el empuje.
+:::
+
+::: {#fig-6-aguas fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.74]
+  \pic at(0,0){empotrado};\pic at(12,0){empotrado};
+  \draw[barra](0,0)--(0,4)--(6,6.5)--(12,4)--(12,0);
+  \draw[deformada](0,0)..controls(0,1.6)and(-.35,2.9)..(-.6,4)..controls(1.6,5.3)and(4.4,5.15)..(6,5.05)..controls(7.6,5.15)and(10.4,5.3)..(12.6,4)..controls(12.35,2.9)and(12,1.6)..(12,0);
+  \foreach\x/\y in{0/0,0/4,6/6.5,12/4,12/0}{\node[nudo]at(\x,\y){};}
+  \node[right,font=\small]at(.2,.4){A};\node[right,font=\small]at(.15,3.55){B};\node[above,font=\small,inner sep=5pt]at(6,6.5){C};\node[left,font=\small]at(11.85,3.55){B$'$};
+  \draw[terra,line width=.8pt](0,7.4)--(12,7.4);\foreach\x in{0,1,2,3,4,5}{\draw[carga](\x,7.4)--(\x,{4.15+\x*2.5/6});\draw[carga](12-\x,7.4)--(12-\x,{4.15+\x*2.5/6});}
+  \node[terra,above]at(6,7.4){10 kN/m};
+  \draw[despl](0,4)--(-1.1,4)node[left,font=\small]{$u$};\draw[despl](6,6.4)--(6,5.15)node[pos=.6,right,font=\small]{$v_C$};
+  \draw[cota](0,-.8)--node[fill=white,font=\small]{6 m}(6,-.8);\draw[cota](6,-.8)--node[fill=white,font=\small]{6 m}(12,-.8);
+  \draw[cota](13.6,0)--node[fill=white,font=\small]{4 m}(13.6,4);\draw[cota](13.6,4)--node[fill=white,font=\small]{2.5 m}(13.6,6.5);
+\end{tikzpicture}
+```
+Nave del @exm-6-aguas. La cumbrera solo puede bajar si los aleros se abren.
+:::
+
+**Estrategia.** Por simetría se estudia la mitad izquierda: C no gira ni se desplaza en horizontal. La armadura articulada equivalente tiene un mecanismo simétrico, el de la figura. Las incógnitas son $u$, el desplazamiento de B (aquí se toma positivo hacia la derecha), y $\theta_B$.
+
+**Solución. Cinemática.** La viga BC mide $\qty{6.5}{\m}$ y tiene $c=12/13$ y $s=5/13$. No se alarga: $\vet{n}\T(\vet{u}_C-\vet{u}_B)=0$ da $-12u+5v_C=0$, es decir, $v_C=2.4u$. Los giros de las cuerdas son
+$$
+\psi_{AB}=-\frac u4,\qquad \psi_{BC}=\frac{-s(0-u)+c\,v_C}{6.5}=\frac{(5+28.8)\,u}{13(6.5)}=0.4u .
+$$
+Una regla de comprobación: $0.4=1/2.5$, el inverso del desnivel.
+
+**Rigideces.** $i_c=24\,000/4=6000$ e $i_v=39\,000/6.5=\qty{6000}{\kN\m}$. El momento de empotramiento, por el @thm-6-proyeccion, es $10(36)/12=\qty{30}{\kN\m}$.
+
+**Momentos nodales:**
+$$
+\begin{aligned}
+m_A&=6000(2\theta+1.5u), & m_B^{AB}&=6000(4\theta+1.5u),\\
+m_B^{BC}&=6000(4\theta-2.4u)+30, & m_C&=6000(2\theta-2.4u)-30 .
+\end{aligned}
+$$
+
+**Ecuación del nudo B:** $48\,000\,\theta-5400\,u=-30$.
+
+**Ecuación del mecanismo.** Se da $\delta u=1$. Las cuerdas giran $-\frac14$ y $0.4$. La carga de media cubierta, $\qty{60}{\kN}$ hacia abajo, se desplaza en promedio $v_C/2=1.2$ hacia arriba: su trabajo es $-72$. La @eq-6-mecanismo da
+$$
+\tfrac14\,(m_A+m_B^{AB})-0.4\,(m_B^{BC}+m_C)=-72 .
+$$
+Al sustituir, $6000(1.5\theta+0.75u)-2400(6\theta-4.8u)=-72$, es decir, $-5400\,\theta+16\,020\,u=-72$. La matriz es simétrica, como debía. El determinante es $48\,000(16\,020)-5400^2=\num{7.398e8}$ y
+$$
+\begin{aligned}
+u&=\frac{48\,000(-72)-5400(30)}{\num{7.398e8}}=\qty{-4.89}{\mm},\\
+\theta_B&=\frac{-30(16\,020)-72(5400)}{\num{7.398e8}}=\num{-1.175e-3}\text{ rad}.
+\end{aligned}
+$$
+Los aleros se abren $\qty{4.9}{\mm}$ y la cumbrera baja $2.4(4.89)=\qty{11.7}{\mm}$.
+
+**Resultados.** $m_A=\qty{-58.1}{\kN\m}$, $m_B=\mp72.2$ y $m_C=\qty{26.3}{\kN\m}$, que tracciona la cara inferior. El empuje es $(58.1+72.2)/4=\qty{32.6}{\kN}$.
+
+**Verificación.** *Por estática, sin rigideces.* Se corta en C y se toman momentos de la mitad izquierda respecto de C. La reacción vertical es 60, con brazo 6; el empuje, 32.6, con brazo 6.5; la carga, 60, con brazo 3. En magnitud y con tracción inferior positiva,
+$$
+M_C=60(6)-60(3)-32.58(6.5)+58.12=\qty{26.3}{\kN\m}.
+$$
+*Con deformación axial,* el programa da $u=\qty{-4.76}{\mm}$, $\qty{72.2}{\kN\m}$ en B y un empuje de $\qty{32.4}{\kN}$.
+
+**Interpretación.** Con una viga horizontal de la misma rigidez, el momento en la esquina sería $\qty{94.4}{\kN\m}$ y en el centro, $\qty{85.6}{\kN\m}$. La forma inclinada los reduce a 72 y a un máximo de 35.5 en el faldón, porque parte de la carga baja como compresión. El precio es el **empuje** y la apertura de los aleros. Si la cimentación cede en horizontal, el efecto de arco se pierde y los momentos vuelven a crecer. Un tirante entre aleros limita la apertura y reduce el empuje (@exr-6-tirante).
+
+\finej
+
+::: {#exm-6-esbelto}
+## ¿Cuándo cuenta el acortamiento de las columnas?
+
+Un pórtico de un vano de $B=\qty{6}{\m}$ y $n$ pisos de $\qty{3}{\m}$ recibe $\qty{10}{\kN}$ en cada piso. Las columnas tienen $EA=\qty{4e6}{\kN}$ y $EI=\qty{53333}{\kN\m\squared}$; las vigas, $EI=\qty{78125}{\kN\m\squared}$. **Se pide** la parte del desplazamiento superior debida a la deformación axial de las columnas, estimada a mano y calculada, para $n$ entre 3 y 30.
+:::
+
+**Estrategia.** El momento de volcamiento $M(z)$ lo resisten sobre todo las axiales de las dos columnas, $\pm M/B$. El edificio se comporta como un voladizo cuya sección son dos áreas separadas $B$. Su rigidez a flexión es
+$$
+(EI)_{eq}=2\,EA\left(\frac B2\right)^2=\frac{EA\,B^2}2=\frac{4\times10^6(36)}2=\qty{7.2e7}{\kN\m\squared}.
+$$
+
+**Solución.** Una fuerza $F$ a la altura $z_j$ de un voladizo de altura $H_t$ desplaza la punta $Fz_j^2(3H_t-z_j)/(6EI)$. Esta fórmula se obtiene sumando la flecha en $z_j$, $Fz_j^3/(3EI)$, y el giro, $Fz_j^2/(2EI)$, por el tramo restante. Con $z_j=3j$ y $H_t=3n$,
+$$
+u_{ax}=\frac{F\,(27)}{6\,(EI)_{eq}}\sum_{j=1}^nj^2(3n-j).
+$$
+Para $n=10$, $\sum j^2=385$ y $\sum j^3=3025$. La suma es $30(385)-3025=8525$ y
+$$
+u_{ax}=\frac{10(27)(8525)}{6(7.2\times10^7)}=\qty{5.33}{\mm}.
+$$
+
+La @tbl-6-esbelto la compara con el programa, que se ejecuta con y sin deformación axial.
+
+\Needspace{13\baselineskip}
+
+| $n$ | $H_t/B$ | Inextensible | Completo | Diferencia | Estimación | Aumento |
+|:---:|:---:|:------:|:------:|:------:|:------:|:-----:|
+| 3 | 1.5 | 3.41 | 3.46 | 0.05 | 0.06 | 1.5 % |
+| 5 | 2.5 | 9.69 | 10.05 | 0.36 | 0.37 | 3.7 % |
+| 10 | 5 | 39.18 | 44.41 | 5.23 | 5.33 | 13 % |
+| 15 | 7.5 | 88.34 | 113.96 | 25.62 | 25.88 | 29 % |
+| 20 | 10 | 157.2 | 236.7 | 79.6 | 80.1 | 51 % |
+| 30 | 15 | 353.9 | 749.1 | 395.2 | 396.7 | 112 % |
+
+: Desplazamiento superior, en mm {#tbl-6-esbelto tbl-colwidths="[8,11,18,15,17,17,14]"}
+
+**Verificación.** La estimación manual y la diferencia entre dos cálculos completos coinciden dentro del 2 % desde diez pisos. *Exponentes:* de 10 a 20 pisos, la parte de flexión se multiplica por 4, como $n^2$; la axial, por 15, casi $n^4$.
+
+**Interpretación.** En un pórtico bajo, la hipótesis inextensible es excelente. Con $H_t/B=5$ subestima la deriva un 13 %, y con 15, la mitad del movimiento es axial. Los dos modos piden remedios distintos. Contra la flexión de pisos sirven vigas y columnas con más inercia. Contra la axial solo sirven columnas con más **área** o más separadas: por eso los edificios altos llevan los elementos resistentes a la fachada.
+
+\finej
+
+### Nivel 4. Integrador {.unnumbered}
+
+::: {#exm-6-integrador}
+## Pórtico de tres pisos con carga gravitatoria y lateral
+
+El pórtico de concreto de la @fig-6-integrador tiene columnas de $\qtyproduct{0.40 x 0.40}{\m}$, vigas de $\qtyproduct{0.30 x 0.50}{\m}$ y $E=\qty{25}{\GPa}$. Las bases están empotradas. Todas las vigas soportan $w=\qty{30}{\kN\per\m}$ (caso G). Las fuerzas laterales son $40$, $60$ y $\qty{80}{\kN}$ (caso S), y pueden actuar en los dos sentidos. **Se piden**: (a) una estimación manual; (b) la solución; (c) los controles; (d) los valores de diseño de las combinaciones G ± S; (e) la influencia de las hipótesis; (f) recomendaciones.
+:::
+
+::: {#fig-6-integrador fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.62]
+  \foreach\x in{0,6,10}{\pic at(\x,0){empotrado};\draw[barra](\x,0)--(\x,9.5);}
+  \foreach\y/\F in{3.5/40,6.5/60,9.5/80}{\draw[barra](0,\y)--(10,\y);\draw[carga,line width=1.2pt](-2.2,\y)node[left,font=\small]{\F\ kN}--(-.15,\y);
+    \draw[terra,line width=.7pt](.25,\y+.75)--(9.75,\y+.75);\foreach\x in{.25,1.2,...,9.8}{\draw[carga](\x,\y+.75)--(\x,\y+.1);}}
+  \foreach\y in{0,3.5,6.5,9.5}{\foreach\x in{0,6,10}{\node[nudo]at(\x,\y){};}}
+  \foreach\x/\n in{0/A,6/B,10/C}{\node[font=\small]at(\x+.45,.45){\n};}
+  \node[terra,font=\small,anchor=west]at(10.2,10.2){30 kN/m en cada viga};
+  \draw[cota](0,-1)--node[fill=white,font=\small]{6 m}(6,-1);\draw[cota](6,-1)--node[fill=white,font=\small]{4 m}(10,-1);
+  \draw[cota](11.4,0)--node[fill=white,font=\small]{3.5 m}(11.4,3.5);\draw[cota](11.4,3.5)--node[fill=white,font=\small]{3 m}(11.4,6.5);\draw[cota](11.4,6.5)--node[fill=white,font=\small]{3 m}(11.4,9.5);
+\end{tikzpicture}
+```
+Pórtico del @exm-6-integrador.
+:::
+
+**Paso 1. Propiedades.** Columnas: $EA=25\times10^6(0.16)=\qty{4.0e6}{\kN}$ y $EI=25\times10^6(0.4^4/12)=\qty{53333}{\kN\m\squared}$. Vigas: $EA=\qty{3.75e6}{\kN}$ y $EI=25\times10^6(0.30)(0.125)/12=\qty{78125}{\kN\m\squared}$. Hay 12 nudos, 15 barras y 9 restricciones: $27$ movimientos libres y $g_h=45+9-36=18$.
+
+**Paso 2. Estimación manual** (a). *Cortantes de piso:* $180$, $140$ y $\qty{80}{\kN}$. En la @eq-6-piso, la suma de los momentos de cabeza y pie de las tres columnas es $V_{\text{piso}}h$: $630$, $420$ y $\qty{240}{\kN\m}$. Una columna interior tiene viga a ambos lados y trabaja como dos exteriores. Con esa regla, el primer piso reparte $180$ en $45$, $90$ y $45$. Si la inflexión está a media altura, el momento de la columna B es $90(1.75)=\qty{157}{\kN\m}$.
+
+*Desplazamiento.* Con vigas rígidas, como en el capítulo 1, la rigidez de un piso es $3(12)(53\,333)/h^3$: $\qty{44781}{\kN\per\m}$ en el primero y $\qty{71111}{\kN\per\m}$ en los otros. El desplazamiento superior, $\frac{180}{44.8}+\frac{140}{71.1}+\frac{80}{71.1}=\qty{7.1}{\mm}$, es una cota **inferior**: las vigas reales giran.
+
+**Paso 3. Solución** (b). El programa da los movimientos de la @tbl-6-derivas para el caso S y los momentos de la @fig-6-momentos.
+
+\Needspace{10\baselineskip}
+
+| Piso | Desplazamiento (mm) | Deriva del piso (mm) | Deriva / altura | Con vigas rígidas (mm) |
+|:---:|:------:|:------:|:------:|:------:|
+| 1 | 6.28 | 6.28 | 1/557 | 4.02 |
+| 2 | 11.58 | 5.29 | 1/567 | 5.99 |
+| 3 | 14.77 | 3.20 | 1/938 | 7.11 |
+
+: Desplazamientos del eje A en el caso S {#tbl-6-derivas tbl-colwidths="[8,24,24,18,26]"}
+
+```{python}
+#| label: fig-6-momentos
+#| fig-pos: H
+#| fig-cap: "Momentos del pórtico, en kN·m, dibujados del lado traccionado. (a) Carga gravitatoria. (b) Fuerzas laterales hacia la derecha."
+from edificios import marco
+kw = dict(alturas=(3.5, 3, 3), luces=(6, 4), EAc=4e6, EIc=25e6*.4**4/12, EAv=3.75e6, EIv=25e6*.3*.5**3/12)
+G, S = marco(**kw, w=30), marco(**kw, F=(40, 60, 80))
+fig, ax = plt.subplots(1, 2, figsize=(estilo.ANCHO, 3.1))
+dibujar(ax[0], G, "M", .011, "(a) gravedad, G", [(10, 0, 11, 6), (10, 2.9, 0, -7), (10, 6, -9, 7), (11, 0, 10, 4), (14, 0, 11, 6), (14, 2.84, 0, -7), (14, 6, -9, 7), (12, 6, -9, 7), (7, 3, -11, -4)])
+dibujar(ax[1], S, "M", .008, "(b) laterales, S", [(1, 0, -13, 2), (2, 0, -13, 2), (3, 0, -13, 2), (10, 0, 14, -5), (11, 4, 13, 2)])
+plt.show()
+```
+
+**Paso 4. Controles** (c).
+
+*Pisos, caso S.* Los momentos de pie y cabeza del primer piso son $115.9+67.7$, $136.0+108.7$ y $121.5+80.2$: suman $\qty{630.0}{\kN\m}$, igual que la estimación. Los cortantes de base, $52.5+69.9+57.6=\qty{180}{\kN}$.
+
+*Volcamiento, caso S.* La carga produce $40(3.5)+60(6.5)+80(9.5)=\qty{1290}{\kN\m}$. Las bases aportan momentos de $373.4$, y las axiales de B y C, con brazos 6 y 10 desde A, $129.1(10)-62.5(6)=\qty{916.5}{\kN\m}$. Suman $1289.9$. El **71 %** del volcamiento lo resisten las axiales.
+
+*Vertical, caso G.* Las axiales de base son $260.5+474.4+165.1=\qty{900}{\kN}=30(10)(3)$.
+
+*Nudo B del primer piso, caso G.* Las vigas entregan momentos nodales $-90.5$ y $+52.8$; las columnas, $+14.7$ y $+23.0$. Suman cero.
+
+*Tramo.* En la viga AB del primer piso, la media de los extremos es $80.9$, y $30(36)/8-80.9=\qty{54.1}{\kN\m}$ en el centro. El máximo, 54.3, está muy cerca.
+
+**Paso 5. Combinaciones** (d). El análisis es lineal: basta sumar y restar. El máximo dentro del tramo se busca en la suma de los diagramas, no en la suma de los máximos.
+
+\Needspace{15\baselineskip}
+
+| Sección | G | S | G + S | G − S |
+|:--------------------------------------|:----:|:----:|:----:|:----:|
+| Viga AB, piso 1, en A (kN·m) | −71.3 | +105.6 | +34.3 | −176.9 |
+| Viga AB, piso 1, máximo del tramo (kN·m) | 54.3 | -- | 84.0 | 59.2 |
+| Viga AB, piso 1, en B (kN·m) | −90.5 | −87.8 | −178.2 | −2.7 |
+| Viga BC, piso 1, en B (kN·m) | −52.8 | +118.0 | +65.2 | −170.8 |
+| Viga BC, piso 1, en C (kN·m) | −29.5 | −136.1 | −165.6 | +106.5 |
+| Columna A, base: $m$ (kN·m) | −13.2 | 115.9 | 102.7 | −129.1 |
+| Columna B, base: $m$ (kN·m) | 8.7 | 136.0 | 144.7 | −127.3 |
+| Columna A, base: $N$ (kN) | −260.5 | +66.7 | −193.9 | −327.2 |
+| Columna B, base: $N$ (kN) | −474.4 | +62.5 | −411.9 | −536.8 |
+| Columna C, base: $N$ (kN) | −165.1 | −129.1 | −294.3 | −36.0 |
+
+: Combinaciones de G y S sin factores de carga {#tbl-6-combinaciones tbl-colwidths="[48,13,13,13,13]"}
+
+**Paso 6. Influencia de las hipótesis** (e).
+
+\Needspace{9\baselineskip}
+
+| Modelo | Desplazamiento superior (mm) | Respecto del completo |
+|:-----------------------------------|:-------:|:------:|
+| Completo | 14.77 | -- |
+| Barras inextensibles | 14.46 | −2 % |
+| Vigas infinitamente rígidas | 7.11 | −52 % |
+| Bases articuladas | 34.20 | +132 % |
+
+: Efecto de cada simplificación, caso S {#tbl-6-hipotesis}
+
+**Paso 7. Recomendaciones** (f).
+
+1. *Acero inferior en los apoyos de las vigas.* En la viga BC, el momento en C pasa de $-165.6$ a $+106.5$. La viga corta casi no siente la gravedad y se invierte por completo con la fuerza lateral. Interrumpir el refuerzo inferior en la cara de la columna, como permitiría el caso G, sería un error grave.
+2. *Columna B.* Es la más solicitada por momento, 145 kN·m, aunque el caso G apenas la flexiona. Diseñarla solo por carga axial repetiría la omisión del problema inicial.
+3. *Columna C.* Su compresión baja a $\qty{36}{\kN}$. Con una fuerza lateral un 28 % mayor habría **tracción** en la base. La columna, el anclaje y la zapata deben verificarse con la combinación que resta la gravedad.
+4. *Cimentación.* La mayor incertidumbre del modelo está en las bases: entre empotrarlas y articularlas, el desplazamiento se multiplica por 2.3. Conviene calcular los dos extremos o usar resortes.
+5. *Rigidez.* Se usaron secciones brutas. El concreto fisurado es más flexible, y las derivas reales, mayores. Las reducciones de inercia, los factores de carga y los límites de deriva se toman de la norma aplicable, tema del capítulo 14.
+
+::: {.idea-clave titulo="Dos cargas, dos problemas"}
+La gravedad la resisten las vigas; la fuerza lateral, los nudos. Un pórtico bien dimensionado para la primera puede estar mal armado para la segunda. El diagrama de cada caso, por separado, dice más que el de la combinación.
+:::
+
+\finej

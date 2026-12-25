@@ -1,0 +1,176 @@
+## Implementación en Python {#sec-2-python}
+
+El módulo `energia.py` contiene la integración numérica, la carga unitaria y el método de Ritz.
+
+```python
+{{< include ../codigo/energia.py >}}
+```
+
+La cuadratura de Gauss con seis puntos por tramo integra sin error polinomios de grado 11. Cuando $EI$ varía, el integrando de la carga unitaria deja de ser polinómico; por eso se divide la luz en ocho tramos.
+
+**Comparación con el cálculo a mano.** Ménsula del @exm-2-integrador, en kN y m:
+
+```{python}
+#| echo: true
+from numpy.polynomial import Polynomial
+from energia import carga_unitaria, ritz
+
+L, w, P = 6.0, 30.0, 50.0
+EI = lambda x: 25e6*0.40*(1 - 0.5*x/L)**3/12      # x desde el empotramiento
+M = lambda x: -P*(L - x) - w*(L - x)**2/2
+M1 = lambda x: -(L - x)
+punta = carga_unitaria(M, M1, EI, 0, L)
+c = carga_unitaria(M1, M1, EI, 0, L)
+print(f"punta = {1e3*punta:.2f} mm   R = {punta/c:.1f} kN")
+
+for n in (1, 2, 3):
+    formas = [Polynomial([0]*(k + 2) + [L**-(k + 2)]) for k in range(n)]
+    a, v = ritz(formas, EI, L, lambda x: w + 0*x, [(L, P)])
+    print(f"Ritz {n}: punta = {1e3*v(L):.2f} mm   M(0) = {-EI(0)*v.deriv(2)(0):.0f} kN·m")
+```
+
+Los valores coinciden con los de la @tbl-2-integrador. Al añadir muchas potencias $x^k$, la matriz de Ritz se vuelve casi singular, porque esas funciones se parecen cada vez más entre sí. Los elementos finitos evitan el problema usando funciones sencillas en tramos pequeños.
+
+**Deducción simbólica.** `sympy` confirma las integrales exactas:
+
+```{python}
+#| echo: true
+import sympy as sp
+t = sp.symbols("t", positive=True)
+for k in (2, 3):
+    print(k, sp.simplify(sp.integrate(sp.apart(t**k/(1 + t)**3), (t, 0, 1))))
+```
+
+\Needspace{16\baselineskip}
+
+## Errores frecuentes y cómo detectarlos {#sec-2-errores}
+
+| Error | Síntoma | Control |
+|:------------------------|:------------------------|:------------------------|
+| Signos distintos en $M$ y $M_1$ | descensos negativos bajo la propia carga | dibujar ambos diagramas del lado traccionado |
+| Omitir un tramo | desplazamiento demasiado pequeño | comparar $\frac12P\Delta$ con la energía total |
+| Derivar respecto a un dato numérico | derivada nula | asignar un símbolo a cada carga y sustituir al final |
+| Usar el mismo símbolo para dos cargas iguales | se obtiene la suma de dos desplazamientos | nombrarlas $P_1$ y $P_2$ |
+| Aplicar $\partial U/\partial f_i$ fuera de lo lineal | resultado sistemáticamente falso | comprobar que $U=\frac12P\Delta$ |
+| Función de Ritz que viola un apoyo | descenso mayor que el exacto | evaluar $\varphi$ y $\varphi'$ en los apoyos |
+| Imponer $\partial U/\partial R=0$ con asentamiento | reacción sin efecto del asentamiento | igualar la derivada al movimiento impuesto |
+| Olvidar el corte en piezas cortas | reparto erróneo entre muros | calcular $3EI/(GA_sH^2)$ |
+
+: Errores, síntomas y controles {#tbl-2-errores tbl-colwidths="[36,32,32]"}
+
+::: {.error-frecuente titulo="Una igualdad de energía no valida cada desplazamiento"}
+La igualdad $\frac12\sum f_iu_i=U$ comprueba solo una combinación de resultados. Si hay varias cargas, dos errores pueden compensarse. Conviene repetir el cálculo de un desplazamiento con otro estado auxiliar.
+:::
+
+\clearpage
+
+## Resumen y formulario {#sec-2-resumen}
+
+**En cinco ideas.** (1) El equilibrio equivale a la igualdad de trabajos para todo movimiento virtual, sea cual sea el material. (2) En una estructura elástica estable, la solución hace mínima la energía potencial. (3) Una fuerza unitaria auxiliar extrae un solo desplazamiento. (4) En estructuras lineales, causa y efecto pueden intercambiarse. (5) Restringir las formas posibles rigidiza: Ritz subestima el trabajo de las cargas.
+
+```{=latex}
+\begin{tcolorbox}[cajabase,colback=white,colframe=azulosc,boxrule=.8pt,title={\sffamily\bfseries\small Formulario del capítulo},colbacktitle=azulosc,coltitle=white]
+\formula{Trabajos virtuales, discreto}{\delta\vet{u}\T\vet{f}=\delta\vet{d}\T\vet{s}}
+\formula{Trabajos virtuales, viga}{\textstyle\int M\,\delta v''\dd x=\int q\,\delta v\dd x+\text{trabajo en los extremos}}
+\formula{Energía de deformación}{U=\textstyle\int\left(\frac{N^2}{2EA}+\frac{M^2}{2EI}+\frac{V^2}{2GA_s}+\frac{M_t^2}{2GJ}\right)\dd x}
+\formula{Sección rectangular}{A_s=\tfrac56A}
+\formula{Energía complementaria}{U^{*}=\textstyle\sum f_iu_i-U\qquad(U^{*}=U\text{ si es lineal})}
+\formula{Energía potencial}{\Pi=U-\vet{f}_l\T\vet{u}_l,\qquad\Pi_{\min}=-U\text{ (lineal)}}
+\formula{Castigliano}{f_i=\partial U/\partial u_i,\qquad u_i=\partial U^{*}/\partial f_i}
+\formula{Mínimo trabajo}{\partial U/\partial R=0}
+\formula{Betti-Maxwell}{\vet{f}_a\T\vet{u}_b=\vet{f}_b\T\vet{u}_a,\qquad F_{ij}=F_{ji}}
+\formula{Carga unitaria}{\Delta=\textstyle\int\left(\frac{N_1N}{EA}+\frac{M_1M}{EI}+\frac{V_1V}{GA_s}+\frac{M_{t1}M_t}{GJ}\right)\dd x}
+\formula{Con acciones indirectas}{\Delta=\textstyle\int\left[N_1\left(\frac N{EA}+\varepsilon_0\right)+M_1\left(\frac M{EI}+\kappa_0\right)\right]\dd x-\sum r_{1i}c_i}
+\formula{Corte frente a flexión (viga simple, $w$)}{0.96\,(E/G)(h/L)^2}
+\formula{Diagramas lineales}{\textstyle\int M_1M\dd x=\frac L6(2a_1b_1+a_1b_2+a_2b_1+2a_2b_2)}
+\formula{Ritz}{K_{ij}=\textstyle\int EI\varphi_i''\varphi_j''\dd x,\qquad f_i=\int q\varphi_i\dd x+\sum_kP_k\varphi_i(a_k)}
+\formula{Voladizo con corte}{u/V=H^3/(3EI)+H/(GA_s)}
+\end{tcolorbox}
+```
+
+## Ejercicios propuestos {#sec-2-ejercicios}
+
+Las respuestas de todos los ejercicios y la solución completa de los impares están en el @sec-soluciones. Salvo indicación, $EI$ es constante y se desprecia el corte.
+
+### Básicos {.unnumbered .unlisted}
+
+::: {#exr-2-voladizo}
+Calcule, por carga unitaria, el descenso y el giro del extremo libre de un voladizo de luz $L$ con carga uniforme $w$.
+:::
+
+::: {#exr-2-puntual}
+Una viga simplemente apoyada soporta una carga $P$ a distancia $a$ del apoyo izquierdo y $b=L-a$ del derecho. Halle el descenso bajo la carga con el teorema de Castigliano.
+:::
+
+::: {#exr-2-tabla}
+Deduzca las tres últimas filas de la @tbl-2-integrales.
+:::
+
+::: {#exr-2-tirante}
+En el @exm-2-armadura se duplica el área del tirante. Calcule el nuevo descenso y la reducción en porcentaje.
+:::
+
+### Intermedios {.unnumbered .unlisted}
+
+::: {#exr-2-giro}
+Calcule el giro del extremo A de la ménsula del @exm-2-portico y compruébelo sumando los giros de columna y ménsula.
+:::
+
+::: {#exr-2-resorte}
+En la viga del @exm-2-apuntalada, el apoyo móvil se reemplaza por un resorte de rigidez $k$. Obtenga la reacción $R$ y verifique los límites $k\to0$ y $k\to\infty$.
+:::
+
+::: {#exr-2-influencia}
+Una viga de luz $L$, empotrada a la izquierda y con apoyo móvil a la derecha, soporta una carga $P$ a distancia $a$ del empotramiento. Use el teorema de Betti en el voladizo que resulta al retirar el apoyo para demostrar que $R=\dfrac{Pa^2(3L-a)}{2L^3}$.
+:::
+
+::: {#exr-2-temperatura}
+Un voladizo de $\qty{4}{\m}$ y peralte $\qty{0.50}{\m}$ se calienta de modo que la cara superior queda $\qty{20}{\celsius}$ por encima de la inferior, con variación lineal en la altura. Con $\alpha=10^{-5}$ por grado, calcule el movimiento del extremo libre con el @cor-2-general e indique su sentido.
+:::
+
+::: {#exr-2-cubico}
+Un resorte cumple $s=c\,d^3$. Obtenga $U$ y $U^{*}$, verifique las partes (a) y (b) del @thm-2-castigliano y calcule el error de usar $\partial U/\partial s$ como deformación.
+:::
+
+### Avanzados {.unnumbered .unlisted}
+
+::: {#exr-2-ritzuno}
+Aproxime la viga del @exm-2-apuntalada con la única función $\varphi=x^2(L-x)$, con $x$ desde el empotramiento. Compare con los valores exactos la flecha central y el trabajo de la carga.
+:::
+
+::: {#exr-2-hessiana}
+Sea $U(\vet{u})$ la energía de una estructura elástica, no necesariamente lineal, con segundas derivadas continuas. Demuestre que la matriz $\mat{K}_t=\partial\vet{f}/\partial\vet{u}$ es simétrica y que coincide con $\mat{K}_{ll}$ en el caso lineal. Explique qué revelaría una matriz tangente no simétrica en un ensayo.
+:::
+
+::: {#exr-2-muro}
+En un muro en voladizo de sección rectangular y longitud $\ell_w$, con $E/G=2.5$, halle la relación $H/\ell_w$ para la que flexión y corte aportan el mismo desplazamiento por una fuerza en la punta. Repita si el corte aporta solo el 5 % del total.
+:::
+
+::: {#exr-2-continua}
+Una viga continua de dos tramos iguales de luz $L$ soporta una carga uniforme $w$. El apoyo central desciende $\delta$. Obtenga su reacción y el momento sobre él. ¿Qué descenso anula ese momento?
+:::
+
+::: {#exr-2-programa}
+Con `energia.py`, analice la ménsula del @exm-2-integrador si el peralte varía como $h=h_0-(h_0-h_1)(x/L)^2$. Dé el descenso exacto de la punta y los de Ritz con una, dos y tres potencias.
+:::
+
+## Preguntas para sustentación oral {#sec-2-preguntas}
+
+1. ¿Por qué el principio de los trabajos virtuales vale para un material plástico y el teorema de Castigliano no?
+2. ¿Qué diferencia hay entre un desplazamiento virtual y uno real pequeño?
+3. ¿Por qué el trabajo de las cargas aparece sin el factor $\frac12$ en $\Pi$, pero con él en la energía de deformación?
+4. En una estructura hiperestática, ¿por qué es lícito calcular el estado unitario en una isostática? ¿Podría hacerse lo mismo con el estado real?
+5. ¿Qué hipótesis de Betti falla en un cable y cuál en un apoyo que solo trabaja a compresión?
+6. ¿Por qué Ritz da una estructura más rígida que la real? Dé una explicación física y otra matemática.
+7. ¿Qué condiciones deben cumplir las funciones de Ritz y cuáles se cumplen solas de forma aproximada?
+8. Un programa de elementos finitos da mayores desplazamientos al refinar la malla. ¿Es un síntoma de error?
+9. ¿Por qué la energía complementaria usa fuerzas como variables? ¿Para qué estructuras conviene?
+10. Un ensayo mide un descenso mayor que el calculado. Enumere causas del modelo y causas de la estructura.
+
+## Lecturas recomendadas {#sec-2-lecturas}
+
+- @argyris1960: presentación unificada de los teoremas de energía y del análisis matricial.
+- @maxwell1864: enunciado original de la reciprocidad de desplazamientos.
+- @cowper1966: coeficientes de corte para distintas secciones.
+- @bathe2014: del método de Ritz a los elementos finitos.
+- @ghali2017: aplicación de los métodos de energía a estructuras de barras.

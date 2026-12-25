@@ -1,0 +1,3 @@
+# Símbolos y convenios {.unnumbered}
+
+{{< include ../comun/_notacion.qmd >}}

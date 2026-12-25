@@ -1,0 +1,36 @@
+% Biblioteca TikZ de esquemas estructurales
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,patterns.meta,decorations.pathreplacing,decorations.pathmorphing}
+\tikzset{
+  barra/.style={line width=2pt,azulosc,line cap=round},
+  carga/.style={-{Latex[length=2.2mm]},terra,line width=.8pt},
+  cota/.style={{Latex[length=1.6mm]}-{Latex[length=1.6mm]},gris,line width=.4pt},
+  eje/.style={-{Latex[length=2mm]},gris,line width=.7pt},
+  deformada/.style={azul,line width=1pt,dashed},
+  suelo/.style={pattern={Lines[angle=45,distance=2.4pt,line width=.4pt]},pattern color=gris},
+  nudo/.style={circle,fill=azulosc,inner sep=0pt,minimum size=4.5pt},
+  pics/fijo/.style={code={\draw[azulosc,line width=.8pt,fill=white](0,0)--(-.24,-.38)--(.24,-.38)--cycle;
+    \fill[suelo](-.38,-.38)rectangle(.38,-.54);\draw[azulosc,line width=.8pt](-.38,-.38)--(.38,-.38);}},
+  pics/movil/.style={code={\draw[azulosc,line width=.8pt,fill=white](0,0)--(-.24,-.32)--(.24,-.32)--cycle;
+    \draw[azulosc,line width=.6pt](-.12,-.385)circle(.055)(.12,-.385)circle(.055);
+    \fill[suelo](-.38,-.45)rectangle(.38,-.61);\draw[azulosc,line width=.8pt](-.38,-.45)--(.38,-.45);}},
+  pics/empotrado/.style={code={\fill[suelo](-.4,0)rectangle(.4,-.17);
+    \draw[azulosc,line width=1pt](-.4,0)--(.4,0);}},
+}
+% \cargaunif{x1}{x2}{y base}{altura}{etiqueta}: carga uniforme hacia abajo
+\newcommand{\cargaunif}[5]{%
+  \draw[terra,line width=.8pt](#1,#3+#4)--(#2,#3+#4);
+  \foreach \k in {0,...,10}\draw[carga]({#1+(#2-#1)*\k/10},#3+#4)--({#1+(#2-#1)*\k/10},#3+.05);
+  \node[terra,above]at({(#1+#2)/2},#3+#4){#5};}
+% \resorte[opciones nodo]{(a)}{(b)}{etiqueta}: resorte entre dos puntos
+\newcommand{\resorte}[4][above=3pt]{%
+  \draw[azulosc,line width=.9pt]#2--($#2!.22!#3$);\draw[azulosc,line width=.9pt]($#2!.78!#3$)--#3;
+  \draw[azulosc,line width=.9pt,decorate,decoration={zigzag,segment length=5pt,amplitude=3pt}]($#2!.22!#3$)--($#2!.78!#3$);
+  \path#2--node[#1,font=\small]{#4}#3;}
+\tikzset{
+  nodo/.style={circle,draw=azulosc,fill=white,line width=.8pt,inner sep=0pt,minimum size=13pt,font=\footnotesize},
+  despl/.style={-{Latex[length=1.8mm]},azul,line width=.8pt},
+  bloque/.style={draw=azulosc,fill=azulcl,line width=.8pt},
+  pics/muroizq/.style={code={\fill[suelo](-.17,-.42)rectangle(0,.42);\draw[azulosc,line width=1pt](0,-.42)--(0,.42);}},
+  pics/muroder/.style={code={\fill[suelo](0,-.42)rectangle(.17,.42);\draw[azulosc,line width=1pt](0,-.42)--(0,.42);}},
+}

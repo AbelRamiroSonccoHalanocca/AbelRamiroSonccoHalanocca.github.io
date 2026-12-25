@@ -1,0 +1,456 @@
+## Ejemplos resueltos {#sec-8-ejemplos}
+
+### Nivel 1. Básico {.unnumbered}
+
+::: {#exm-8-transferencia}
+## Una viga alta de dos tramos
+
+Una viga de transferencia de $\qtyproduct{0.30 x 1.20}{\m}$ tiene dos tramos de $\qty{3}{\m}$ sobre tres apoyos simples y soporta $w=\qty{300}{\kN\per\m}$. $E=\qty{25}{\GPa}$ y $G=\qty{10}{\GPa}$. **Se piden** el momento en el apoyo central y el máximo del tramo, con y sin deformación por corte, y el momento que causa un asiento de $\qty{3}{\mm}$ en el apoyo central.
+:::
+
+::: {#fig-8-transferencia fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=1.15]
+  \draw[bloque](-.15,0)rectangle(6.15,1.0);\cargaunif{0}{6}{1.0}{.55}{300 kN/m}
+  \pic at(0,0){fijo};\pic at(3,0){movil};\pic at(6,0){movil};
+  \foreach\x/\n in{0/A,3/B,6/C}{\node[font=\small,above]at(\x,.08){\n};}
+  \draw[cota](0,-.95)--node[fill=white,font=\small]{3 m}(3,-.95);\draw[cota](3,-.95)--node[fill=white,font=\small]{3 m}(6,-.95);\draw[cota](6.6,0)--node[fill=white,font=\small]{1.20}(6.6,1.0);
+\end{tikzpicture}
+```
+Viga del @exm-8-transferencia.
+:::
+
+**Estrategia.** Por simetría, la sección B no gira. Cada tramo es una barra empotrada en B y articulada en el otro extremo. Con una sola incógnita, $m_B$, basta la flexibilidad.
+
+**Solución.** $EI=25\times10^6(0.30)(1.20^3)/12=\qty{1.08e6}{\kN\m\squared}$. $L/h=2.5$ y, por la @eq-8-phirect, $\Phi=3/2.5^2=0.48$.
+
+*Flexibilidad en B:* $F_{11}=\dfrac{L}{6EI}\Big(2+\dfrac\Phi2\Big)=\dfrac L{3EI}\Big(1+\dfrac\Phi4\Big)$. *Giro por la carga:* $wL^3/(24EI)$, sin efecto del corte (@cor-8-cargas). Se igualan:
+$$
+|M_B|=\frac{wL^3/(24EI)}{L(1+\Phi/4)/(3EI)}=\frac{wL^2}8\cdot\frac1{1+\Phi/4}=\frac{337.5}{1.12}=\qty{301.3}{\kN\m}.
+$$
+*Tramo.* La reacción en A es $150(3)-301.3/3=\qty{349.6}{\kN}$, y el máximo, $349.6^2/(2\cdot300)=\qty{203.6}{\kN\m}$. Sin corte serían $337.5$ y $\qty{189.8}{\kN\m}$.
+
+*Asiento.* B baja $\Delta=\qty{3}{\mm}$ sin girar: la cuerda gira $\Delta/L=\num{e-3}$, y ese es el giro impuesto:
+$$
+|M_B|=\frac{\Delta/L}{F_{11}}=\frac{3EI}{L(1+\Phi/4)}\cdot\frac\Delta L=\frac{1.08\times10^6\times10^{-3}}{1.12}=\qty{964}{\kN\m},
+$$
+frente a $\qty{1080}{\kN\m}$ sin corte.
+
+**Verificación.** *Equilibrio:* las reacciones son $349.6(2)+1100.9=\qty{1800}{\kN}=300(6)$. *Con matrices:* el programa `elementos.py`, con las matrices completas, da los mismos valores.
+
+**Interpretación.** El corte traslada un 11 % del momento del apoyo al tramo. El efecto es el mismo que tendría una unión algo flexible sobre B. La segunda pregunta es más seria: un asiento de tres milímetros produce el **triple** del momento de toda la carga. Las vigas cortas y altas no perdonan asientos diferenciales, y el corte apenas las alivia.
+
+\finej
+
+::: {#exm-8-rotula}
+## Eliminar un giro
+
+Una viga de $L=\qty{6}{\m}$ con $EI=\qty{24000}{\kN\m\squared}$ tiene una rótula en su extremo 2 y soporta $w=\qty{32}{\kN\per\m}$. **Se piden** la matriz y las fuerzas equivalentes de tres movimientos, por condensación, y el giro que tiene la barra en la rótula cuando los nudos no se mueven.
+:::
+
+**Estrategia.** En la rótula no hay momento: $m_2=0$. El giro $\theta_2$ de la barra es una incógnita interna. Se elimina con el @lem-8-schur.
+
+**Solución.** Con $i=4000$, $g=6i/L=4000$ y $b=12i/L^2=1333.3$, y conservando $(v_1,\theta_1,v_2)$:
+$$
+\mat{K}_{rc}=\begin{bmatrix}g\\2i\\-g\end{bmatrix}=\begin{bmatrix}4000\\8000\\-4000\end{bmatrix},\qquad K_{cc}=4i=16\,000 .
+$$
+El producto $\mat{K}_{rc}K_{cc}^{-1}\mat{K}_{cr}$ se resta de la matriz de $3\times3$:
+$$
+\mat{K}^{*}=\begin{bmatrix}1333.3&4000&-1333.3\\4000&16\,000&-4000\\-1333.3&-4000&1333.3\end{bmatrix}-\begin{bmatrix}1000&2000&-1000\\2000&4000&-2000\\-1000&-2000&1000\end{bmatrix}
+=\begin{bmatrix}333.3&2000&-333.3\\2000&12\,000&-2000\\-333.3&-2000&333.3\end{bmatrix}.
+$$
+*Fuerzas.* Las equivalentes de la barra completa son $(-96,-96,-96,+96)$. Con $\vet{f}_c=96$:
+$$
+\vet{f}^{*}=\begin{bmatrix}-96\\-96\\-96\end{bmatrix}-\frac{96}{16\,000}\begin{bmatrix}4000\\8000\\-4000\end{bmatrix}=\begin{bmatrix}-120\\-144\\-72\end{bmatrix}.
+$$
+*Giro interno,* con $\vet{u}_r=\vet{0}$: $\theta_2=96/16\,000=\num{6.0e-3}$ rad.
+
+**Verificación.** Los términos son $3EI/L^3=333.3$, $3EI/L^2=2000$ y $3EI/L=12\,000$. Las fuerzas, $\frac58wL=120$, $wL^2/8=144$ y $\frac38wL=72$. El giro, $wL^3/(48EI)=\num{6.0e-3}$. Es también el caso $\zeta_1=1$, $\zeta_2=0$ del @thm-8-semi.
+
+**Interpretación.** El término de giro bajó de 16 000 a 12 000 y ninguno de la diagonal subió, como exige el lema (c). El giro eliminado no se pierde: se recupera después, y es el dato que hace falta para comprobar que la junta tiene holgura.
+
+\finej
+
+::: {#exm-8-semi}
+## La unión que equilibra los momentos
+
+La viga del ejemplo anterior tiene ahora uniones atornilladas iguales en sus dos extremos, sobre apoyos que no giran. **Se piden** (a) la rigidez $k_\theta$ que iguala los momentos del extremo y del centro; (b) esos momentos si la rigidez real está entre un tercio y el triple de la prevista.
+:::
+
+**Estrategia.** Usar la @eq-8-semiw con $\zeta_1=\zeta_2=\zeta$. La suma del momento del extremo y el del centro es siempre $wL^2/8=\qty{144}{\kN\m}$.
+
+**Solución (a).** La mitad de $wL^2/8$ es $wL^2/16$:
+$$
+\frac{wL^2}{12}\cdot\frac{3\zeta}{2+\zeta}=\frac{wL^2}{16}\ \Rightarrow\ 4\zeta=2+\zeta\ \Rightarrow\ \zeta=\frac23 .
+$$
+De la @eq-8-zeta, $3EI/(k_\theta L)=\frac12$:
+$$
+k_\theta=\frac{6EI}L=\qty{24000}{\kN\m\per\radian}.
+$$
+
+\Needspace{9\baselineskip}
+
+**Solución (b).** Se repite el cálculo de $\zeta$ y del momento con las tres rigideces:
+
+| $k_\theta$ (kN·m/rad) | $\zeta$ | Extremo (kN·m) | Centro (kN·m) |
+|:-----:|:-----:|:-----:|:-----:|
+| 8 000 | 0.400 | 48.0 | 96.0 |
+| 24 000 | 0.667 | 72.0 | 72.0 |
+| 72 000 | 0.857 | 86.4 | 57.6 |
+
+: Sensibilidad a la rigidez de la unión {#tbl-8-sensibilidad tbl-colwidths="[31,19,25,25]"}
+
+**Verificación.** *Equilibrando giros.* Con $M=72$, la unión gira $72/24\,000=\num{3e-3}$. El extremo de la viga apoyada giraría $wL^3/(24EI)=\num{12e-3}$, y el momento lo devuelve $ML/(2EI)=\num{9e-3}$. Quedan $\num{3e-3}$: coinciden.
+
+**Interpretación.** Con la unión equilibrada, la viga se proyecta para 72, y no para 96 (empotrada) ni 144 (articulada). Lo más útil es la tabla: multiplicar o dividir la rigidez por tres cambia el momento de proyecto en un 33 % o menos. **No hace falta conocer bien la rigidez; hace falta saber en qué intervalo está,** y proyectar viga y unión para la envolvente.
+
+\finej
+
+### Nivel 2. Intermedio {.unnumbered}
+
+::: {#exm-8-portico}
+## El pórtico con uniones reales
+
+En el pórtico del capítulo 6 ($\qtyproduct{6 x 4}{\m}$, bases empotradas, $EI=\qty{24000}{\kN\m\squared}$, $w=\qty{32}{\kN\per\m}$ y $H=\qty{45}{\kN}$) las dos uniones de la viga resultan ser la unión equilibrada, $k_\theta=\qty{24000}{\kN\m\per\radian}$. **Se piden** la deriva y los momentos con barras inextensibles, y su variación con $k_\theta$.
+:::
+
+**Estrategia.** El pórtico es simétrico y las cargas se separan en una parte antisimétrica ($H$) y otra simétrica ($w$). En cada modo la viga ofrece al nudo una sola rigidez. La unión se añade en serie.
+
+**Solución. Carga $H$.** Los dos nudos giran igual. La viga rígidamente unida ofrece $6EI/L=\qty{24000}{\kN\m}$ a cada uno. En serie con la unión:
+$$
+k_v=\frac1{\frac1{24\,000}+\frac1{24\,000}}=\qty{12000}{\kN\m}.
+$$
+Es como si $\rho$ pasara de $\frac23$ a $\frac13$. Por el @thm-6-vigacolumna,
+$$
+k=\frac{12EI_c}{h^3}\cdot\frac{1+6\rho}{2+3\rho}=4500\cdot\frac{1+2}{2+1}=\qty{4500}{\kN\per\m},\qquad u=\frac{45}{4500}=\qty{10.0}{\mm}.
+$$
+La altura de la inflexión es $h\frac{1+3\rho}{1+6\rho}=\frac23h$. Con $\qty{22.5}{\kN}$ por columna, los momentos son $22.5(2.667)=60$ en la base y $\qty{30}{\kN\m}$ en la cabeza.
+
+**Carga $w$.** Los nudos giran en sentidos opuestos y no se desplazan. La viga ofrece $2EI/L=8000$, que en serie con la unión queda en $1/(1/8000+1/24\,000)=\qty{6000}{\kN\m}$. El momento con los nudos bloqueados es ese valor por el giro de la viga apoyada: $6000(0.012)=\qty{72}{\kN\m}$. Al soltar:
+$$
+\theta=\frac{72}{4(24\,000)/4+6000}=\frac{72}{30\,000}=\num{2.4e-3}\text{ rad},\qquad M=24\,000(0.0024)=\qty{57.6}{\kN\m}.
+$$
+En el centro de la viga, $144-57.6=\qty{86.4}{\kN\m}$, y en la base de las columnas, la mitad, $28.8$.
+
+| $k_\theta$ (kN·m/rad) | Deriva por $H$ (mm) | Base por $H$ | Cabeza por $H$ | Esquina por $w$ | Centro por $w$ |
+|:-----:|:-----:|:-----:|:-----:|:-----:|:-----:|
+| 0 (articulada) | 20.0 | 90.0 | 0 | 0 | 144.0 |
+| 8 000 | 12.5 | 67.5 | 22.5 | 41.1 | 102.9 |
+| 24 000 | 10.0 | 60.0 | 30.0 | 57.6 | 86.4 |
+| 72 000 | 8.75 | 56.2 | 33.8 | 66.5 | 77.5 |
+| rígida | 8.0 | 54.0 | 36.0 | 72.0 | 72.0 |
+
+: Efecto de la rigidez de la unión. Momentos en kN·m {#tbl-8-portico tbl-colwidths="[21,17,15,16,16,15]"}
+
+**Verificación.** *Piso:* $2(60+30)/4=\qty{45}{\kN}$. *Nudo:* columna $57.6$, viga $72-6000(0.0024)=57.6$. *Extremos de la tabla:* con uniones articuladas, dos voladizos: $22.5(64)/(3\cdot24\,000)=\qty{20}{\mm}$; con rígidas, los valores del capítulo 6. *Programa:* la clase `Marco` reproduce toda la tabla.
+
+**Interpretación.** Con uniones rígidas la deriva es 8 mm; con las reales, 10. Quien supuso uniones rígidas informó de una deriva un **20 %** menor que la verdadera, y quien proyectó la viga para 72 en el centro se quedó corto: son 86. La base de la columna también recibe más.
+
+\finej
+
+::: {#exm-8-muroviga}
+## Una viga que llega a un muro
+
+Una viga une el eje de un muro de $\qty{3}{\m}$ de largo con una columna situada a $\qty{6}{\m}$ de ese eje. $EI=\qty{90000}{\kN\m\squared}$, y el corte se desprecia. El muro gira $\num{2e-3}$ rad en ese nivel; la columna no gira ni se desplaza (@fig-8-muroviga). **Se piden** las fuerzas en la viga con y sin brazo rígido.
+:::
+
+::: {#fig-8-muroviga fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=1.05]
+  \fill[griscl](0,-1.1)rectangle(3,1.1);\draw[azulosc,line width=.9pt](0,-1.1)--(0,1.1)(3,-1.1)--(3,1.1);\draw[gris,densely dashed](1.5,-1.3)--(1.5,1.3);
+  \draw[azulosc,line width=3.6pt](1.5,0)--(3,0);\draw[barra](3,0)--(7.5,0);\node[nudo]at(1.5,0){};\pic at(7.5,0){muroder};
+  \draw[terra,-{Latex[length=2mm]},line width=.9pt](1.95,-.45)arc(-45:45:.63);\node[terra,font=\small]at(.75,-.5){2 mrad};
+  \node[font=\small,above]at(1.2,.05){1};\node[font=\small,above]at(3.4,.05){cara};\node[font=\small,above left]at(7.45,.05){2};
+  \draw[cota](1.5,-1.6)--node[fill=white,font=\small]{1.5 m}(3,-1.6);\draw[cota](3,-1.6)--node[fill=white,font=\small]{4.5 m}(7.5,-1.6);
+\end{tikzpicture}
+```
+Viga entre un muro y una columna.
+:::
+
+**Estrategia.** Aplicar el @thm-8-brazos con $c_1=1.5$, $c_2=0$ y $L=\qty{4.5}{\m}$, y comparar con la barra de $\qty{6}{\m}$.
+
+**Solución.** Coeficientes de la luz libre: $i=20\,000$, $g=6i/L=26\,667$ y $b=12i/L^2=11\,852$. Entonces
+$$
+\begin{aligned}
+k_{\theta1\theta1}&=80\,000+2(26\,667)(1.5)+11\,852(2.25)=\qty{186667}{\kN\m},\\
+k_{\theta1\theta2}&=40\,000+26\,667(1.5)=\qty{80000}{\kN\m},\\
+\text{fuerza:}\quad b\,c_1+g&=17\,778+26\,667=\qty{44444}{\kN}.
+\end{aligned}
+$$
+Se multiplican por $\num{2e-3}$:
+
+| Resultado | De eje a eje, 6 m | Con brazo | Cociente |
+|:--------------------------------|:-----:|:-----:|:-----:|
+| Cortante (kN) | 30.0 | 88.9 | 2.96 |
+| Momento en el eje del muro (kN·m) | 120.0 | 373.3 | 3.11 |
+| Momento en la cara del muro (kN·m) | 75.0 | 240.0 | 3.20 |
+| Momento en la columna (kN·m) | 60.0 | 160.0 | 2.67 |
+
+: Fuerzas en la viga para un giro del muro de 2 mrad {#tbl-8-muroviga tbl-colwidths="[43,21,18,18]"}
+
+**Verificación.** *Trasladando.* En la cara, $373.3-88.9(1.5)=240.0$. *Directamente:* la cara sube $1.5(2)=\qty{3}{\mm}$ y gira $\num{2e-3}$; $m=80\,000(0.002)+26\,667(0.003)=160+80=\qty{240}{\kN\m}$. *Equilibrio de la luz libre:* $(240+160)/4.5=\qty{88.9}{\kN}$.
+
+**Interpretación.** El muro no solo gira el extremo de la viga: lo **levanta**, y ese levantamiento aporta la tercera parte del momento en la cara. El modelo de eje a eje deja la viga con un tercio del refuerzo necesario. El momento del eje, 373, tampoco sirve para armar la viga: corresponde a un punto situado dentro del muro.
+
+\finej
+
+::: {#exm-8-cartela}
+## La ménsula del capítulo 2, como elemento
+
+La pieza del @exm-2-integrador mide $L=\qty{6}{\m}$ y su canto baja linealmente de $\qty{1.00}{\m}$ (extremo 1) a $\qty{0.50}{\m}$ (extremo 2), con $b=\qty{0.40}{\m}$ y $E=\qty{25}{\GPa}$. **Se piden** su matriz de rigidez al giro, exacta, con Gauss y con funciones de Hermite, y el descenso de la punta como voladizo con $w=30$ y $P=\qty{50}{\kN}$.
+:::
+
+**Estrategia.** Integrar la @eq-8-f. La exacta sale con la misma sustitución del capítulo 2; Gauss solo necesita evaluar $EI$ en unos puntos.
+
+**Solución. Exacta.** $EI_0=25\times10^6(0.40)(1)/12=\qty{833333}{\kN\m\squared}$ y $EI=EI_0(1-\xi/2)^3$. Con $\eta=2-\xi$, $EI=EI_0\eta^3/8$ y $\eta$ recorre de 2 a 1:
+$$
+\begin{aligned}
+\int_0^1\!\frac{8(1-\xi)^2}{(2-\xi)^3}\dd\xi&=8\int_1^2\frac{(\eta-1)^2}{\eta^3}\dd\eta=8\ln2-5=0.54518,\\
+\int_0^1\!\frac{8\xi(1-\xi)}{(2-\xi)^3}\dd\xi&=8\int_1^2\frac{(2-\eta)(\eta-1)}{\eta^3}\dd\eta=6-8\ln2=0.45482,\\
+\int_0^1\!\frac{8\xi^2}{(2-\xi)^3}\dd\xi&=8\int_1^2\frac{(2-\eta)^2}{\eta^3}\dd\eta=8\ln2-4=1.54518 .
+\end{aligned}
+$$
+Las tres se resuelven al desarrollar el numerador: $\int_1^2\eta^{-1}=\ln2$, $\int_1^2\eta^{-2}=\frac12$ y $\int_1^2\eta^{-3}=\frac38$. El determinante es $0.54518(1.54518)-0.45482^2=0.63554$, y
+$$
+\mat{F}^{-1}=\frac{EI_0}{L}\cdot\frac1{0.63554}\begin{bmatrix}1.54518&0.45482\\0.45482&0.54518\end{bmatrix}=\frac{EI_0}L\begin{bmatrix}2.431&0.716\\0.716&0.858\end{bmatrix}.
+$$
+
+**Gauss y Hermite.** En unidades de $EI_0/L$:
+
+| Método | $k_{22}$ | $k_{24}$ | $k_{44}$ |
+|:-------------------------|:-----:|:-----:|:-----:|
+| Flexibilidad, 2 puntos | 2.729 | 0.938 | 1.021 |
+| Flexibilidad, 3 puntos | 2.452 | 0.730 | 0.868 |
+| Flexibilidad, 4 puntos | 2.433 | 0.716 | 0.858 |
+| **Exacta** | **2.431** | **0.716** | **0.858** |
+| Hermite, integral exacta | 2.850 | 1.050 | 1.125 |
+
+: Rigidez al giro de la ménsula {#tbl-8-cartela tbl-colwidths="[40,20,20,20]"}
+
+**Voladizo.** Con el extremo 1 fijo queda un sistema de dos incógnitas. Con la matriz exacta y las cargas de empotramiento del @cor-8-cargas, el descenso de la punta es $\qty{15.57}{\mm}$. Con la matriz de Hermite, $\qty{15.39}{\mm}$.
+
+**Verificación.** El @exm-2-integrador dio, por carga unitaria, $7.07+8.50=\qty{15.57}{\mm}$. Además, $\mat{k}_H-\mat{k}$ debe ser semidefinida positiva (@thm-8-variable): $0.419>0$, $0.267>0$ y $0.419(0.267)-0.334^2=0.0003\ge0$.
+
+**Interpretación.** Cuatro puntos bastan para tres cifras. Con Hermite, la rigidez del extremo delgado sale un 31 % alta, y sin embargo el descenso del voladizo solo se equivoca un 1.2 %. Un solo resultado bueno no valida un elemento: el error aparecerá cuando ese extremo se una a otra barra y haya que repartir momentos.
+
+\finej
+
+### Nivel 3. Avanzado {.unnumbered}
+
+::: {#exm-8-zapata}
+## Una zapata combinada
+
+Una zapata de $\qty{8}{\m}$ de largo, $\qty{2}{\m}$ de ancho y $\qty{0.60}{\m}$ de canto recibe dos columnas a $\qty{1}{\m}$ de sus extremos, con $P_1=900$ y $P_2=\qty{1500}{\kN}$ (@fig-8-zapata). $E=\qty{25}{\GPa}$ y $k_0=\qty{20000}{\kN\per\m\cubed}$, dato del estudio de suelos supuesto. **Se piden** las presiones y los momentos, y su comparación con la zapata rígida. El peso propio no se incluye.
+:::
+
+::: {#fig-8-zapata fig-pos="H"}
+```{python}
+from elementos import Barra, Marco
+EI, kw = 9e5, 4e4
+def zapata(EI, n=80):
+    h = 8/n; x = np.linspace(0, 8, n + 1)
+    b = [(i, i + 1, Barra(1e9, EI, kw=kw)) for i in range(1, n + 1)]
+    m = Marco([(a, 0) for a in x], b, {(1, 0): 0}, {(1 + n//8, 1): -900, (1 + 7*n//8, 1): -1500})
+    M = [-m.caras(1)[1]] + [m.caras(e)[3] for e in range(1, n + 1)]
+    return x, -20000*m.u[:, 1], np.array(M)
+fig, axs = plt.subplots(2, 1, figsize=(estilo.ANCHO, 3.9), sharex=True)
+for f, t in ((1, "flexible (Winkler)"), (1e4, "rígida")):
+    x, p, M = zapata(f*EI)
+    axs[0].plot(x, p, label=t); axs[1].plot(x, M, label=t)
+axs[0].set(ylabel="presión (kPa)", ylim=(330, 0)); axs[1].set(ylabel="momento (kN·m)", xlabel="posición (m)")
+axs[1].invert_yaxis(); axs[1].axhline(0, color=estilo.GRIS, lw=.7, ls="-")
+for a in (1, 7): axs[1].axvline(a, color=estilo.TERRA, lw=.8, ls=":")
+axs[0].legend(fontsize=9, loc="lower center", bbox_to_anchor=(.5, 1), ncol=2)
+axs[1].annotate("$P_1=900$", (1, -1150), (4, 0), textcoords="offset points", fontsize=9, color=estilo.TERRA)
+axs[1].annotate("$P_2=1500$", (7, -1150), (-4, 0), textcoords="offset points", fontsize=9, color=estilo.TERRA, ha="right")
+plt.show()
+```
+Presiones y momentos de la zapata. El momento se dibuja hacia el lado traccionado: negativo, tracción arriba.
+:::
+
+**Estrategia.** Clasificar con $\lambda L$. Tres barras de Winkler: dos vuelos de $\qty{1}{\m}$ y un tramo de $\qty{6}{\m}$. Los extremos libres se eliminan con el complemento de Schur y quedan cuatro incógnitas, bajo las dos columnas.
+
+**Solución.** $EI=25\times10^6(2)(0.6^3)/12=\qty{900000}{\kN\m\squared}$ y $k_w=20\,000(2)=\qty{40000}{\kN\per\m\squared}$:
+$$
+\lambda=\sqrt[4]{\frac{40\,000}{3.6\times10^6}}=\qty{0.3247}{1\per\m},\qquad \lambda L=2.60 .
+$$
+Zona intermedia: ni rígida ni larga.
+
+*Tramo central,* $z=1.948$: $S=3.436$, $C=3.579$, $s=0.930$ y $c=-0.368$, con $D=10.94$. La @eq-8-kwterminos da, en kN y m,
+$$
+\mat{k}_{c}=10^3\begin{bmatrix}134.6&219.7&-23.2&110.8\\219.7&675.0&-110.8&245.3\\-23.2&-110.8&134.6&-219.7\\110.8&245.3&-219.7&675.0\end{bmatrix}.
+$$
+*Vuelos,* con su extremo libre eliminado, en el nudo de la columna: $k_{vv}=39\,911$, $k_{v\theta}=\mp19\,936$ y $k_{\theta\theta}=13\,287$, con el signo menos en el izquierdo. Son casi los de un trozo rígido de zapata: $k_w(1)=40\,000$, $k_w/2=20\,000$ y $k_w/3=13\,333$.
+
+*Sistema.* Al sumar los vuelos a los bloques diagonales, con $\vet{f}=(-900,0,-1500,0)$:
+$$
+v_1=\qty{-5.82}{\mm},\quad \theta_1=\num{0.750e-3},\quad v_2=\qty{-12.17}{\mm},\quad\theta_2=\num{-2.864e-3}.
+$$
+
+*Resultados.* La presión es $20\,000|v|$. El momento en el tramo sale de derivar la @eq-8-inicial.
+
+| Resultado | Flexible | Rígida | Rígida / flexible |
+|:------------------------------------------|:-----:|:-----:|:-----:|
+| Presión en el borde izquierdo (kPa) | 130.6 | 65.6 | 0.50 |
+| Presión mínima (kPa) | 96.7 | 65.6 | 0.68 |
+| Presión en el borde derecho (kPa) | 299.1 | 234.4 | 0.78 |
+| Momento bajo $P_1$ (kN·m) | +125.9 | +72.7 | 0.58 |
+| Momento máximo del tramo (kN·m) | −893.9 | −1202.3 | 1.35 |
+| Momento bajo $P_2$ (kN·m) | +280.7 | +227.3 | 0.81 |
+
+: Zapata combinada. Momento positivo: tracción abajo {#tbl-8-zapata tbl-colwidths="[49,16,16,19]"}
+
+*La rígida, a mano.* La resultante, $\qty{2400}{\kN}$, está en $x=(900+10\,500)/2400=\qty{4.75}{\m}$, con excentricidad $0.75$: $\frac{2400}{16}\big(1\pm\frac{6(0.75)}8\big)=65.6$ y $\qty{234.4}{\kPa}$.
+
+**Verificación.** *Otro modelo:* 320 barras del capítulo 5 sobre resortes aislados dan $130.6$ y $\qty{299.1}{\kPa}$, y $125.9$, $-893.9$ y $\qty{280.7}{\kN\m}$. *Límite:* al multiplicar $EI$ por $10^4$, el programa da los valores calculados a mano para la zapata rígida.
+
+**Interpretación.** La zapata flexible concentra la presión bajo las columnas. La hipótesis rígida es **insegura para el suelo**, porque oculta un 28 % de presión en el borde derecho, e insegura para el acero inferior, pero sobrada para el superior. El problema de fondo es otro: la excentricidad. Si la zapata se alarga $\qty{1.5}{\m}$ hacia la derecha, la resultante queda centrada y la presión máxima baja de 299 a $\qty{162}{\kPa}$. A cambio, el vuelo derecho es mayor y el momento bajo $P_2$ sube a $\qty{821}{\kN\m}$.
+
+\finej
+
+::: {#exm-8-pilote}
+## Un pilote empujado por la cabeza
+
+Un pilote de concreto de $\qty{0.60}{\m}$ de diámetro y $\qty{10}{\m}$ recibe $H=\qty{100}{\kN}$ horizontales en la cabeza. $E=\qty{25}{\GPa}$ y $k_w=\qty{20000}{\kN\per\m\squared}$, constante. **Se piden** el desplazamiento y el momento máximo con la cabeza libre y con la cabeza unida a un cabezal que impide su giro, y la longitud a partir de la cual alargar el pilote no sirve.
+:::
+
+**Estrategia.** Comprobar si $\lambda L>3$ y usar el @cor-8-larga.
+
+**Solución.** $I=\pi(0.6^4)/64=\qty{6.362e-3}{\m^4}$ y $EI=\qty{159043}{\kN\m\squared}$:
+$$
+\lambda=\sqrt[4]{\frac{20\,000}{4(159\,043)}}=\qty{0.4211}{1\per\m},\qquad \lambda L=4.21,\qquad \frac1\lambda=\qty{2.37}{\m}.
+$$
+*Cabeza libre.* $u=2H\lambda/k_w=200(0.4211)/20\,000=\qty{4.21}{\mm}$. El momento bajo la superficie es $M=\frac H\lambda e^{-z}\operatorname{sen}z$: cumple la ecuación, es nulo en la cabeza y su derivada allí es $H$. Es máximo donde $\operatorname{sen}z=\cos z$, en $z=\pi/4$, a $\qty{1.87}{\m}$:
+$$
+M_{\text{máx}}=\frac{100}{0.4211}\,e^{-\pi/4}\,\frac{\sqrt2}2=\qty{76.6}{\kN\m}.
+$$
+*Cabeza sin giro.* $u=\qty{2.11}{\mm}$ y $M=H/(2\lambda)=\qty{118.7}{\kN\m}$, en la cabeza.
+
+*Longitud útil.* Con la matriz exacta y la punta libre:
+
+| $L$ (m) | $\lambda L$ | $u$, cabeza libre (mm) | $u$, sin giro (mm) | $M$ en la cabeza sin giro (kN·m) |
+|:-----:|:-----:|:-----:|:-----:|:-----:|
+| 2 | 0.84 | 10.05 | 2.74 | 95.8 |
+| 4 | 1.68 | 5.36 | 2.29 | 129.0 |
+| 6 | 2.53 | 4.35 | 2.19 | 119.7 |
+| 10 | 4.21 | 4.21 | 2.11 | 118.7 |
+| muy largo | -- | 4.21 | 2.11 | 118.7 |
+
+: Efecto de la longitud del pilote {#tbl-8-pilote tbl-colwidths="[15,12,24,22,27]"}
+
+**Verificación.** *Pilote corto y rígido:* con $L=\qty{2}{\m}$ y punta y cabeza libres, un cuerpo rígido da $u=4H/(k_wL)=400/40\,000=\qty{10.0}{\mm}$, cerca de $10.05$. *Unidades:* $H\lambda/k_w$ es $\unit{\kN}\cdot\unit{\per\m}/(\unit{\kN\per\m\squared})=\unit{\m}$.
+
+**Interpretación.** A partir de unos $\qty{6}{\m}$, $2.5/\lambda$, alargar el pilote no mejora nada frente a $H$: solo trabajan los primeros metros. El cabezal reduce el desplazamiento a la mitad, a costa de un momento un 55 % mayor y situado justo en la unión, que debe armarse para él.
+
+\finej
+
+### Nivel 4. Integrador {.unnumbered}
+
+::: {#exm-8-integrador}
+## Un muro acoplado de ocho pisos
+
+Los dos muros de la @fig-8-motivo, de $\qty{0.25}{\m}$ de espesor, forman el sistema lateral de un edificio de ocho pisos de $\qty{3}{\m}$ (@fig-8-acoplado). Los unen dinteles como el del caso conductor. La carga lateral equivale a $w=\qty{40}{\kN\per\m}$, un dato del problema. $E=25$ y $G=\qty{10}{\GPa}$. **Se piden**: (a) una estimación con el medio continuo; (b) el modelo de barras y sus controles; (c) el error de los modelos simplificados; (d) el efecto de la fisuración de los dinteles y del giro de la cimentación; (e) recomendaciones.
+:::
+
+::: {#fig-8-acoplado fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.27]
+  \begin{scope}
+    \foreach\x in{0,4.8}{\fill[griscl](\x,0)rectangle(\x+3.6,24);\draw[azulosc,line width=.8pt](\x,0)rectangle(\x+3.6,24);}
+    \foreach\y in{3,6,...,24}{\fill[azulcl,draw=azulosc,line width=.6pt](3.6,\y-.6)rectangle(4.8,\y);\draw[gris,line width=.3pt](0,\y)--(3.6,\y)(4.8,\y)--(8.4,\y);}
+    \fill[suelo](-.8,0)rectangle(9.2,-.7);\draw[azulosc,line width=1pt](-.8,0)--(9.2,0);
+    \draw[terra,line width=.8pt](-3,0)--(-3,24);\foreach\y in{0,3,...,24}{\draw[carga](-3,\y)--(-.2,\y);}\node[terra,font=\small,rotate=90]at(-4,12){40 kN/m};
+    \draw[cota](10.6,0)--node[fill=white,font=\small]{24 m}(10.6,24);\draw[cota](0,-2)--node[fill=white,font=\scriptsize]{3.6}(3.6,-2);\draw[cota](3.6,-2)--(4.8,-2);\node[font=\scriptsize,below]at(4.2,-2.1){1.2};\draw[cota](4.8,-2)--node[fill=white,font=\scriptsize]{3.6}(8.4,-2);
+    \node[font=\small]at(4.2,-4.6){(a) alzado};
+  \end{scope}
+  \begin{scope}[shift={(20,0)}]
+    \foreach\x in{0,9.6}{\draw[barra](\x,0)--(\x,24);\pic at(\x,0){empotrado};}
+    \foreach\y in{3,6,...,24}{\draw[azulosc,line width=2.8pt](0,\y)--(3.6,\y)(6,\y)--(9.6,\y);\draw[azul,line width=1pt](3.6,\y)--(6,\y);\foreach\x in{0,9.6}{\node[nudo,minimum size=3pt]at(\x,\y){};}}
+    \draw[cota](0,-2)--node[fill=white,font=\scriptsize]{4.8 m}(9.6,-2);
+    \draw[terra,line width=1pt,-{Latex[length=2mm]}](-1.6,1)--(-1.6,5)node[above,font=\small]{$T$};\draw[terra,line width=1pt,-{Latex[length=2mm]}](11.2,5)node[above,font=\small]{$T$}--(11.2,1);
+    \node[font=\small]at(4.8,-4.6){(b) modelo de barras};
+  \end{scope}
+\end{tikzpicture}
+```
+Muro acoplado. En el modelo, los trazos gruesos horizontales son los brazos rígidos. $T$ son las axiales que los dinteles acumulan en los muros.
+:::
+
+**Paso 1. Propiedades.** Cada muro: $A=\qty{0.90}{\m\squared}$, $I=0.25(3.6^3)/12=\qty{0.972}{\m^4}$, $EA=\qty{22.5e6}{\kN}$, $EI=\qty{24.3e6}{\kN\m\squared}$ y $GA_s=\qty{7.5e6}{\kN}$. Dintel: $k_b=\qty{446429}{\kN\per\m}$, con el corte incluido.
+
+**Paso 2. Medio continuo** (a). $EI_s=48.6\times10^6$ y
+$$
+\alpha^2=\frac{446\,429}3\left(\frac{4.8^2}{48.6\times10^6}+\frac2{22.5\times10^6}\right)=148\,810\,(4.741+0.889)10^{-7}=\num{0.08377},
+$$
+$\alpha=\qty{0.2894}{1\per\m}$ y $\alpha H=6.95$. El factor de la @eq-8-t es
+$$
+r=\frac{446\,429(4.8)(40)}{2(3)(48.6\times10^6)(0.08377)}=\qty{3.509}{\kN\per\m\squared}.
+$$
+En la base, $x=24$. Con $\alpha H$ grande, $\operatorname{senh}\alpha H\approx\cosh\alpha H$ y el paréntesis vale $1-\alpha H=-5.95$:
+$$
+T(H)=3.509\Big[576+\frac{2}{0.08377}(-5.95)\Big]=3.509(576-142)=\qty{1523}{\kN}.
+$$
+*Reparto.* El momento de volteo es $40(24^2)/2=\qty{11520}{\kN\m}$. El par resiste $1523(4.8)=7309$, un **63 %**. A cada muro le queda $(11\,520-7309)/2=\qty{2105}{\kN\m}$, en lugar de los 5760 que tendría si trabajara suelto.
+
+*Dinteles.* El cortante por piso es $hT'$. Su máximo no está abajo ni arriba: $\qty{292}{\kN}$ a $\qty{6.7}{\m}$ de la base.
+
+**Paso 3. Modelo de barras** (b). `muro_acoplado.py` usa 18 nudos, 16 barras de muro con corte y 8 dinteles con corte y brazos de $\qty{1.80}{\m}$. La carga se aplica en los pisos: $\qty{120}{\kN}$ en cada uno y 60 en el último.
+
+::: {#fig-8-integrador fig-pos="H"}
+```{python}
+from muro_acoplado import muro_acoplado, continuo
+m = muro_acoplado(); x = np.linspace(0, 24, 300); T, q, _ = continuo(x); z = 3*np.arange(9)
+fig, axs = plt.subplots(1, 2, figsize=(estilo.ANCHO, 3.2), sharey=True)
+axs[0].plot(3*q, 24 - x, label="medio continuo"); axs[0].plot(-m.V, z[1:], "s", ls="none", color=estilo.TERRA, ms=4.5, label="modelo de barras")
+axs[0].set(xlabel="cortante del dintel (kN)", ylabel="altura (m)", yticks=[0, 6, 12, 18, 24]); axs[0].legend(fontsize=8.5, loc="lower center", bbox_to_anchor=(.5, 1))
+for d, t in ((dict(), "completo"), (dict(brazos=False), "sin brazos"), (dict(dintel=1e-7), "muros sueltos")):
+    axs[1].plot(1e3*muro_acoplado(**d).deriva, z, label=t)
+axs[1].set(xlabel="desplazamiento (mm)"); axs[1].legend(fontsize=8.5, loc="lower center", bbox_to_anchor=(.5, 1), ncol=2, columnspacing=1)
+plt.show()
+```
+A la izquierda, cortante de los dinteles por los dos caminos. A la derecha, desplazamientos con tres modelos.
+:::
+
+*Resultados.* Desplazamiento superior, $\qty{8.05}{\mm}$, es decir, $H/2980$. $T=\qty{1486}{\kN}$, acoplamiento del 62 % y $\qty{2193}{\kN\m}$ en la base de cada muro. El dintel más cargado es el del segundo nivel: $V=\qty{285.7}{\kN}$ y $M=285.7(0.6)=\qty{171.4}{\kN\m}$ en la cara.
+
+*Controles.*
+
+- *Volteo:* $2(2193.4)+1486.1(4.8)=4386.8+7133.2=\qty{11520}{\kN\m}$.
+- *Axial:* la suma de los ocho cortantes, $224.8+285.7+276.3+237.2+186.5+133.6+86.1+55.9$, es $\qty{1486.1}{\kN}$, la axial de la base.
+- *Medio continuo:* $T$ difiere un 2.5 %, y el mayor cortante, un 2.2 %.
+
+**Paso 4. Modelos simplificados** (c).
+
+| Modelo | Techo (mm) | Acoplamiento (%) | $M$ de un muro (kN·m) | Mayor $V$ de dintel (kN) |
+|:----------------------------|:-----:|:-----:|:-----:|:-----:|
+| muros sueltos | 35.1 | 0 | 5760 | 0 |
+| dinteles de eje a eje, sin brazos | 25.1 | 19 | 4686 | 65 |
+| brazos, sin corte en ninguna pieza | 6.6 | 66 | 1974 | 322 |
+| **completo** | **8.1** | **62** | **2193** | **286** |
+
+: Cuánto cuesta cada simplificación {#tbl-8-simplificado tbl-colwidths="[36,13,17,17,17]"}
+
+Sin brazos, el desplazamiento es el triple del real y el dintel recibe la **cuarta parte** de su cortante. El modelo parece prudente porque exagera la deriva; para el dintel es peligroso.
+
+**Paso 5. Fisuración y cimentación** (d). Los dinteles se agrietan los primeros. Se repite el cálculo con su rigidez reducida al 30 %, y con las bases de los muros sobre resortes de giro de $\qty{5e6}{\kN\m\per\radian}$, un valor supuesto para el estudio:
+
+| Caso | Techo (mm) | Acoplamiento (%) | $M$ de un muro (kN·m) | Mayor $V$ de dintel (kN) |
+|:----------------------------|:-----:|:-----:|:-----:|:-----:|
+| completo | 8.1 | 62 | 2193 | 286, nivel 2 |
+| dinteles al 30 % | 10.9 | 51 | 2847 | 202, nivel 3 |
+| bases con giro | 9.8 | 79 | 1234 | 452, nivel 1 |
+
+: Sensibilidad del muro acoplado {#tbl-8-escenarios tbl-colwidths="[30,14,17,18,21]"}
+
+**Paso 6. Recomendaciones** (e).
+
+1. *Muros.* Se proyectan con los dinteles fisurados: 2847 y no 2193. Un muro queda con $\qty{1486}{\kN}$ de tracción por la carga lateral, que debe compararse con su peso; el otro se comprime otro tanto.
+2. *Dinteles.* Se proyectan con el caso que más los carga. La tensión media con $\qty{286}{\kN}$ es $285.7/(0.25\cdot0.54)=\qty{2.1}{\MPa}$, alta para una pieza tan corta: su refuerzo se decide con las reglas para dinteles de la norma aplicable.
+3. *Cimentación.* Si las bases giran, el cortante del primer dintel **se duplica**. Es el resultado menos intuitivo del ejemplo: ablandar la base alivia el muro y castiga el dintel. Hay que calcular los dos casos.
+4. *Canto del dintel.* Subirlo de $0.60$ a $\qty{0.90}{\m}$ solo reduce el desplazamiento un 11 % (@exr-8-canto): con $\alpha H=7$, el acoplamiento está casi agotado.
+5. *Modelo.* Brazos rígidos y corte no son refinamientos opcionales en este edificio. Son el modelo.
+
+::: {.idea-clave titulo="El dintel es pequeño, pero manda"}
+Ocho piezas de $\qty{1.20}{\m}$, menos del 5 % del concreto, dividen entre cuatro el desplazamiento de dos muros de $\qty{24}{\m}$. Lo consiguen porque obligan a los muros a trabajar juntos, y por eso reciben tanta fuerza.
+:::
+
+\finej

@@ -1,0 +1,175 @@
+# Plan del libro {#sec-plan}
+
+El libro sigue una sola línea argumental: toda estructura de barras se describe con **equilibrio, compatibilidad y ley constitutiva**, y el método matricial es la forma ordenada de combinarlas. Tiene 14 capítulos en cuatro partes y cinco apéndices.
+
+## Prerrequisitos y dependencias
+
+Del pregrado se supone estática, resistencia de materiales, cálculo diferencial e integral y nociones de programación. El álgebra lineal, el cálculo variacional elemental y los métodos numéricos se repasan en el capítulo que los usa. La @fig-dependencias muestra el orden de lectura.
+
+::: {#fig-dependencias}
+```{=latex}
+\begin{tikzpicture}[c/.style={draw=azulosc,line width=.7pt,minimum width=2.45cm,minimum height=.95cm,align=center,font=\sffamily\footnotesize,fill=white},
+  d/.style={-{Latex[length=2mm]},gris,line width=.7pt}]
+  \node[c](1)at(0,0){1 Sistemas\\discretos};\node[c](2)at(3.2,0){2 Energía};
+  \node[c](3)at(6.4,0){3 Flexibilidad\\y rigidez};
+  \node[c](4)at(0,-1.8){4 Armaduras};\node[c](5)at(3.2,-1.8){5 Vigas};
+  \node[c](6)at(6.4,-1.8){6 Pórticos\\planos};\node[c](7)at(9.6,-1.8){7 Parrillas y\\pórticos 3D};
+  \node[c](8)at(0,-3.6){8 Elementos\\especiales};\node[c](9)at(3.2,-3.6){9 Acciones y\\restricciones};
+  \node[c](10)at(6.4,-3.6){10 Condensación\\y simetría};\node[c](11)at(9.6,-3.6){11 Cálculo\\numérico};
+  \node[c](12)at(3.2,-5.4){12 Líneas de\\influencia};\node[c](13)at(9.6,-5.4){13 Segundo orden\\y pandeo};
+  \node[c,fill=azulcl](14)at(6.4,-5.4){14 Proyecto\\integrador};
+  \draw[d](1)--(2);\draw[d](2)--(3);\draw[d](1)--(4);\draw[d](2)--(5);
+  \draw[d](4)--(5);\draw[d](5)--(6);\draw[d](6)--(7);
+  \draw[d](6)--(6.4,-2.7)-|(8);\draw[d](6.4,-2.7)-|(9);\draw[d](6)--(10);\draw[d](6.4,-2.7)-|(11);
+  \draw[d](9)--(12);\draw[d](10)--(14);\draw[d](11)--(13);\draw[d](12)--(14);\draw[d](13)--(14);
+\end{tikzpicture}
+```
+Dependencias principales entre capítulos. El capítulo 3 puede leerse después del 6 sin perder continuidad; los capítulos 7 a 11 admiten cualquier orden después del 6.
+:::
+
+## Parte I. Fundamentos
+
+### Capítulo 1. La estructura como sistema discreto (piloto) {.unnumbered}
+
+- **Matemática que se repasa:** operaciones con matrices, sistemas lineales, rango, núcleo e imagen; formas cuadráticas.
+- **Secciones:** 1.1 Del edificio al modelo. 1.2 Nudos, elementos y grados de libertad. 1.3 Las tres leyes: equilibrio, compatibilidad y constitutiva. 1.4 El resorte y su matriz. 1.5 Ensamblaje como suma de equilibrios y como $\sum\mat{L}^{e\mathsf T}\mat{k}^e\mat{L}^e$. 1.6 Condiciones de borde, reacciones y singularidad. 1.7 Linealidad y superposición. 1.8 Indeterminación estática y cinemática.
+- **Demostraciones:** simetría de $\mat{K}$; $\mat{K}$ es semidefinida positiva y su núcleo son los movimientos rígidos y mecanismos; existencia y unicidad con apoyos suficientes.
+- **Integrador:** edificio de corte de varios pisos con arriostre parcial.
+
+### Capítulo 2. Trabajo y energía {.unnumbered}
+
+- **Matemática que se repasa:** integración por partes, primera variación, mínimos de funciones cuadráticas.
+- **Secciones:** 2.1 Trabajos virtuales: desplazamientos y fuerzas. 2.2 Energía de deformación y complementaria. 2.3 Energía potencial mínima. 2.4 Teoremas de Castigliano. 2.5 Maxwell-Betti. 2.6 Método de la carga unitaria. 2.7 Aproximación de Rayleigh-Ritz.
+- **Demostraciones:** equivalencia entre trabajos virtuales y equilibrio; mínimo de $\Pi$; reciprocidad; el método de Ritz nunca subestima la rigidez.
+- **Integrador:** viga de sección variable: Ritz frente a la solución exacta.
+
+### Capítulo 3. Flexibilidad y rigidez: dos caminos duales {.unnumbered}
+
+- **Matemática que se repasa:** transpuesta y espacios ortogonales, inversa, matrices por bloques.
+- **Secciones:** 3.1 Matriz de equilibrio y matriz de compatibilidad. 3.2 Contragradiencia. 3.3 Redundantes y método de flexibilidad. 3.4 Método de rigidez. 3.5 Autotensiones y mecanismos. 3.6 Comparación de costo y de sensibilidad numérica.
+- **Demostraciones:** contragradiencia; $\mat{F}=\mat{K}^{-1}$ en el sistema estable; relación entre los grados de indeterminación.
+- **Integrador:** armadura hiperestática con error de montaje, por ambos métodos.
+
+## Parte II. Método directo de rigidez
+
+### Capítulo 4. Armaduras planas y espaciales {.unnumbered}
+
+- **Matemática que se repasa:** cosenos directores, rotaciones y matrices ortogonales.
+- **Secciones:** 4.1 Barra axial en ejes locales. 4.2 Transformación. 4.3 Ensamblaje por numeración de grados de libertad. 4.4 Reacciones y fuerzas de barra. 4.5 Armaduras espaciales. 4.6 Estabilidad geométrica.
+- **Demostraciones:** $\mat{k}=\mat{T}\T\loc{\mat{k}}\mat{T}$ por energía y por equilibrio; invariancia ante rotación de ejes.
+- **Integrador:** cubierta espacial, con detección de un mecanismo.
+
+### Capítulo 5. Vigas {.unnumbered}
+
+- **Matemática que se repasa:** ecuaciones diferenciales lineales, interpolación de Hermite.
+- **Secciones:** 5.1 Hipótesis de Euler-Bernoulli. 5.2 Rigidez por integración directa. 5.3 Rigidez por funciones de forma. 5.4 Cargas nodales equivalentes. 5.5 Viga continua. 5.6 Recuperación de $V$, $M$ y elástica.
+- **Demostraciones:** ambas deducciones coinciden; los desplazamientos nodales son exactos con $EI$ constante y cargas consistentes.
+- **Integrador:** viga continua de tres tramos con cargas alternadas.
+
+### Capítulo 6. Pórticos planos {.unnumbered}
+
+- **Matemática que se repasa:** suma directa de subespacios, transformación por bloques.
+- **Secciones:** 6.1 Elemento de seis grados de libertad. 6.2 Desacoplamiento axial y de flexión. 6.3 Ensamblaje general. 6.4 Diagramas y equilibrio de nudos. 6.5 Deformación axial despreciada y sus efectos. 6.6 Casos límite viga-columna.
+- **Demostraciones:** transformación $6\times6$; límites de pórtico con viga infinitamente rígida y flexible.
+- **Integrador:** pórtico de varios pisos con carga gravitatoria y lateral.
+
+### Capítulo 7. Parrillas y pórticos espaciales {.unnumbered}
+
+- **Matemática que se repasa:** producto vectorial, ternas ortonormales, ángulo de giro propio.
+- **Secciones:** 7.1 Torsión de Saint-Venant. 7.2 Elemento de parrilla. 7.3 Elemento espacial de doce grados de libertad. 7.4 Orientación de la sección. 7.5 Ejes principales y centro de corte. 7.6 Límites: alabeo.
+- **Demostraciones:** ortogonalidad de la rotación; desacoplamiento en ejes principales.
+- **Integrador:** pórtico espacial asimétrico con torsión.
+
+## Parte III. Modelación y cálculo
+
+### Capítulo 8. Elementos y conexiones especiales {.unnumbered}
+
+- **Matemática que se repasa:** complemento de Schur; integración numérica de Gauss.
+- **Secciones:** 8.1 Deformación por corte: Timoshenko. 8.2 Articulaciones y liberaciones. 8.3 Conexiones semirrígidas. 8.4 Brazos rígidos. 8.5 Sección variable. 8.6 Viga sobre fundación de Winkler.
+- **Demostraciones:** rigidez con parámetro $\Phi$ y su límite $\Phi\to0$; rigidez exacta sobre Winkler.
+- **Integrador:** muro acoplado con dinteles.
+
+### Capítulo 9. Acciones no mecánicas y restricciones {.unnumbered}
+
+- **Matemática que se repasa:** multiplicadores de Lagrange, penalización.
+- **Secciones:** 9.1 Temperatura uniforme y gradiente. 9.2 Asentamientos. 9.3 Errores de fabricación. 9.4 Apoyos inclinados y elásticos. 9.5 Restricciones multipunto. 9.6 Diafragma rígido.
+- **Demostraciones:** una estructura isostática no desarrolla esfuerzos por temperatura o asentamiento; equivalencia entre transformación y multiplicadores; error de penalización.
+- **Integrador:** puente continuo con asentamiento y gradiente térmico.
+
+### Capítulo 10. Condensación, subestructuras y simetría {.unnumbered}
+
+- **Matemática que se repasa:** eliminación por bloques, descomposición simétrica y antisimétrica.
+- **Secciones:** 10.1 Condensación estática. 10.2 Subestructuras y superelementos. 10.3 Simetría y antisimetría. 10.4 Rigidez lateral de un pórtico. 10.5 Edificio de tres grados de libertad por piso. 10.6 Centro de rigidez.
+- **Demostraciones:** la condensación conserva simetría y definición positiva; el desacoplamiento por simetría es exacto.
+- **Integrador:** distribución de fuerza lateral en un edificio irregular en planta.
+
+### Capítulo 11. Implementación y precisión numérica {.unnumbered}
+
+- **Matemática que se repasa:** factorizaciones $\mat{L}\mat{D}\mat{L}\T$ y de Cholesky, normas, valores propios.
+- **Secciones:** 11.1 Arquitectura del programa. 11.2 Banda, perfil y matrices dispersas. 11.3 Factorización. 11.4 Número de condición. 11.5 Errores y residuos. 11.6 Diagnóstico de mecanismos. 11.7 Protocolo de verificación de modelos.
+- **Demostraciones:** existencia de Cholesky; cota del error relativo por el número de condición.
+- **Integrador:** auditoría de un modelo defectuoso.
+
+### Capítulo 12. Líneas de influencia y envolventes {.unnumbered}
+
+- **Matemática que se repasa:** lectura de matrices inversas por filas, optimización por tramos.
+- **Secciones:** 12.1 Definición. 12.2 Müller-Breslau. 12.3 Cálculo matricial. 12.4 Carga móvil. 12.5 Combinaciones y envolventes. 12.6 Alternancia de sobrecarga.
+- **Demostraciones:** principio de Müller-Breslau a partir de Betti; posición crítica de un tren de cargas.
+- **Integrador:** envolventes de un puente continuo con tren de cargas propio.
+
+## Parte IV. Extensiones y cierre
+
+### Capítulo 13. Segundo orden y pandeo {.unnumbered}
+
+- **Matemática que se repasa:** problema de valores propios generalizado, cociente de Rayleigh, iteración.
+- **Secciones:** 13.1 Equilibrio en la configuración deformada. 13.2 Rigidez geométrica. 13.3 Funciones de estabilidad. 13.4 P-$\Delta$ y P-$\delta$. 13.5 Pandeo linealizado. 13.6 Amplificación y validez.
+- **Demostraciones:** $\mat{K}_G$ por energía; límite de las funciones de estabilidad cuando $N\to0$; carga crítica como cota superior.
+- **Integrador:** pórtico esbelto: primer orden, segundo orden y pandeo.
+
+### Capítulo 14. Proyecto integrador {.unnumbered}
+
+Análisis completo de un edificio: modelo, acciones, combinaciones, resultados, verificación independiente e informe. No introduce teoría nueva y conserva solo las secciones de la plantilla que le corresponden.
+
+## Apéndices
+
+A. Compendio de álgebra lineal. B. Fuerzas de empotramiento perfecto, deducidas y verificadas. C. Manual del código. D. Respuestas y soluciones de los impares. E. Formulario general. El libro abre con la lista de símbolos y cierra con el índice alfabético.
+
+## Límites con otros cursos
+
+Para no duplicar contenidos, quedan fuera los elementos de placa y sólido (curso 3), la masa y las vibraciones (curso 4), la plasticidad (curso 7) y el pandeo de placas (curso 8). Aquí solo se dejan preparados los puentes hacia ellos.
+
+## Código
+
+Un único módulo crece con el libro: `matricial.py`, con elementos, ensamblaje, solución y posproceso. Cada capítulo añade funciones y una prueba por ejemplo. Los resultados impresos en el texto se calculan al compilar o se comprueban en `pruebas/`.
+
+## Notación
+
+{{< include ../../comun/_notacion.qmd >}}
+
+## Bibliografía base
+
+La @tbl-biblio indica para qué se usará cada obra. Los datos editoriales se contrastaron con catálogos o editoriales; las obras se citan como referencia y no se copian problemas ni figuras.
+
+| Uso | Obras |
+|:------------------|:----------------------------------------|
+| Textos principales | @mcguire2000; @kassimali2022; @ghali2017 |
+| Formulación rigurosa | @przemieniecki1985; @livesley1975; @weaver1990 |
+| Energía y dualidad | @argyris1960; @maxwell1864 |
+| Álgebra y cálculo numérico | @strang2023; @golub2013; @bathe2014 |
+| Corte, condensación y estabilidad | @cowper1966; @guyan1965; @timoshenko1961 |
+| Historia | @turner1956; @samuelsson2006; @felippa2001 |
+
+: Bibliografía base por uso {#tbl-biblio tbl-colwidths="[42,58]"}
+
+**Normas.** El curso casi no depende de ellas; solo intervienen en cargas y combinaciones de los capítulos 12 y 14. Situación por confirmar antes de usarlas:
+
+- **[VERIFICAR]** NTE E.030: se localizó una modificación de 2026 (RM 183-2026-VIVIENDA) y un ajuste de su régimen transitorio (RM 217-2026-VIVIENDA). Falta leer el texto oficial consolidado.
+- **[VERIFICAR]** NTE E.020: no se halló una modificación posterior a 2006, pero la búsqueda no basta para descartarla.
+
+## Decisiones por aprobar
+
+1. **Índice:** 14 capítulos en el orden de la @fig-dependencias.
+2. **Signos:** los de la @eq-convenio, con momentos dibujados del lado traccionado.
+3. **Decimales:** punto decimal en texto, gráficos y código, para que coincidan.
+4. **Numeración:** ejemplos, ecuaciones, figuras y tablas por capítulo.
+5. **Autoría:** la portada no lleva nombre hasta que se indique cuál debe figurar.

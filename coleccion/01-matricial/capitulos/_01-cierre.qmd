@@ -1,0 +1,212 @@
+## Implementación en Python {#sec-python}
+
+El módulo `matricial.py` traduce el procedimiento de la @sec-procedimiento. Los capítulos siguientes le añadirán elementos, pero la secuencia de ensamblar, separar, resolver y recuperar fuerzas no cambiará.
+
+```python
+{{< include ../codigo/matricial.py >}}
+```
+
+Tres decisiones merecen comentario:
+
+- Se usa la factorización de Cholesky (@lem-cholesky), que exige una matriz definida positiva. El @thm-unicidad garantiza que lo es cuando la estructura es estable. No se calcula la inversa: cuesta más y es menos precisa [@golub2013].
+- La estabilidad se comprueba antes de resolver, con el menor valor propio de $\mat{K}_{ll}$. Es un control claro para modelos pequeños; el capítulo de precisión numérica presentará otros más económicos.
+- Las reacciones se obtienen con las filas completas de $\mat{K}$, no con las de $\mat{K}_{ll}$.
+
+**Comparación con el cálculo a mano.** Primero, el caso conductor de la @sec-conductor, calculado con las tres leyes de forma explícita para ver cada matriz:
+
+```{python}
+#| echo: true
+import numpy as np
+from matricial import compatibilidad, ensamblar
+
+soporte = [(1, 2, 40), (2, 3, 20), (1, 3, 10)]
+B = compatibilidad(3, soporte)
+S = np.diag([40, 20, 10])
+K = B.T @ S @ B                                   # las tres leyes encadenadas
+print("K =", K.tolist(), " igual al ensamblaje:", np.allclose(K, ensamblar(3, soporte)))
+ul = np.linalg.solve(K[1:, 1:], [20, 40])         # se tacha el nudo 1
+u = np.array([0, *ul])
+print("u =", u.round(3), "mm   s =", (S @ B @ u).round(1), "kN   r1 =", (K @ u)[0].round(1), "kN")
+```
+
+Después, la red del @exm-red, ya con la función `resolver`:
+
+```{python}
+#| echo: true
+from matricial import resolver, diagnostico
+
+red = [(1, 2, 200), (2, 3, 100), (1, 3, 150), (3, 4, 250), (2, 4, 50)]
+u, r, s = resolver(4, red, cargas={2: 40, 3: 130}, apoyos={1: 0, 4: 0})
+print("u (mm):", u.round(3))
+print("r (kN):", r.round(1))
+print("s (kN):", s.round(1))
+print(diagnostico(4, red, {1: 0, 4: 0}))
+```
+
+Coincide con la @tbl-red. Ahora, los tres casos del @exm-integrador. En el código la base es el nudo 1 y el piso $p$, el nudo $p+1$:
+
+```{python}
+#| echo: true
+from edificio import columna, diagonal, cadena
+
+k = [8*columna(25e9, 0.40**4/12, h)/1e6 for h in (4, 3, 3, 3)]   # kN/mm
+kb = 2*diagonal(200e9, 1600e-6, luz=3, h=4)/1e6
+F = {2: 100, 3: 200, 4: 300, 5: 400}                             # kN
+casos = {"sin refuerzo": cadena(k),
+         "(b) piso 1": cadena([k[0] + kb] + k[1:]),
+         "(c) base a piso 2": cadena(k) + [(1, 3, 40.0)]}
+for nombre, elementos in casos.items():
+    u, r, s = resolver(5, elementos, F, {1: 0})
+    W = sum(F[n]*u[n - 1] for n in F)/2
+    print(f"{nombre:18s} u = {u[1:].round(2)} mm   W = {W:.0f} kN·mm")
+```
+
+Por último, el programa rechaza una estructura sin apoyos, como la del @exm-libre, en lugar de devolver números sin sentido:
+
+```{python}
+#| echo: true
+try:
+    resolver(3, [(1, 2, 100), (2, 3, 200)], {1: -30, 2: 10, 3: 40}, apoyos={})
+except ValueError as error:
+    print("Error:", error)
+```
+
+\clearpage
+
+## Errores frecuentes y cómo detectarlos {#sec-errores}
+
+| Error | Síntoma | Control |
+|:----------------------------|:---------------------------|:---------------------------|
+| Unidades mezcladas (GPa con kN, mm con m) | resultados errados en potencias de 1000 | estimar un caso simple antes de calcular |
+| Signo positivo fuera de la diagonal | filas de $\mat{K}$ que no suman cero | sumar las filas antes de imponer apoyos |
+| Elemento omitido o duplicado | equilibrio correcto, pero $K_{ii}$ incorrecto | comparar $K_{ii}$ con los elementos que llegan al nudo |
+| Olvidar $\mat{K}_{lr}\vet{u}_r$ con apoyos que se mueven | fuerzas nulas en una estructura que debería tenerlas | revisar el caso sin cargas |
+| Calcular reacciones sin restar $\vet{f}_r$ | la suma global no es cero | equilibrio global |
+| Apoyo insuficiente | desplazamientos enormes o fallo de Cholesky | rango de $\mat{B}_l$; un apoyo por parte conexa |
+| Tratar como lineal un arriostre de cable | compresión en un elemento que no la resiste | revisar los signos de $s_e$ |
+
+: Errores, síntomas y controles {#tbl-errores tbl-colwidths="[36,32,32]"}
+
+::: {.error-frecuente titulo="El equilibrio no detecta todos los errores"}
+Si una rigidez está mal calculada, la solución sigue en equilibrio y conserva la energía: es la respuesta exacta de **otra** estructura. Esos controles validan la solución del sistema, no los datos. Los datos se validan con estimaciones independientes.
+:::
+
+\clearpage
+
+## Resumen y formulario {#sec-resumen}
+
+**En cinco ideas.** (1) Un modelo discreto reduce la estructura a desplazamientos nodales. (2) Compatibilidad, ley constitutiva y equilibrio, combinadas, dan $\mat{K}=\mat{B}\T\mat{S}\mat{B}$. (3) Sin apoyos, $\mat{K}$ es singular porque la estructura puede moverse sin deformarse. (4) Con un apoyo en cada parte conexa, $\mat{K}_{ll}$ es definida positiva y la solución es única. (5) La fuerza sigue a la rigidez, salvo en estructuras isostáticas, donde solo importa el equilibrio.
+
+```{=latex}
+\begin{tcolorbox}[cajabase,colback=white,colframe=azulosc,boxrule=.8pt,title={\sffamily\bfseries\small Formulario del capítulo},colbacktitle=azulosc,coltitle=white]
+\formula{Barra axial}{k=EA/L}
+\formula{Columna sin giro en los extremos}{k=12EI/h^3}
+\formula{Diagonal, rigidez lateral}{k=(EA/L_d)\cos^2\alpha}
+\formula{Serie y paralelo}{k^{-1}=\textstyle\sum k_i^{-1},\qquad k=\sum k_i}
+\formula{Compatibilidad}{\vet{d}=\mat{B}\vet{u},\qquad d_e=u_j-u_i}
+\formula{Ley constitutiva}{\vet{s}=\mat{S}\vet{d}}
+\formula{Equilibrio}{\vet{f}=\mat{B}\T\vet{s}}
+\formula{Elemento}{\mat{k}^e=k_e\begin{bmatrix}1&-1\\-1&1\end{bmatrix}}
+\formula{Ensamblaje}{\mat{K}=\mat{B}\T\mat{S}\mat{B}=\textstyle\sum_e\mat{L}^{e\mathsf{T}}\mat{k}^e\mat{L}^e}
+\formula{Desplazamientos}{\mat{K}_{ll}\vet{u}_l=\vet{f}_l-\mat{K}_{lr}\vet{u}_r}
+\formula{Reacciones}{\vet{r}=\mat{K}_{rl}\vet{u}_l+\mat{K}_{rr}\vet{u}_r-\vet{f}_r}
+\formula{Cholesky}{\mat{K}_{ll}=\mat{U}\T\mat{U},\qquad \mat{U}\T\vet{y}=\vet{f}_l,\qquad \mat{U}\vet{u}_l=\vet{y}}
+\formula{Energía (apoyos fijos)}{U=\tfrac12\vet{u}\T\mat{K}\vet{u}=\tfrac12\vet{f}_l\T\vet{u}_l=\textstyle\sum_e s_e^2/(2k_e)}
+\formula{Conteo}{g_h-g_m=n_e-n_l}
+\formula{Estabilidad}{g_m=0\iff\text{cada parte conexa tiene un apoyo}}
+\formula{Efecto P-$\Delta$ en un piso}{\Delta=\dfrac{V/k}{1-\theta},\qquad \theta=P_v/(kh)}
+\formula{Añadir un resorte $k_d$ entre dos puntos de separación $d^0$ y flexibilidad relativa $c$}{s=\dfrac{k_d\,d^0}{1+c\,k_d}}
+\end{tcolorbox}
+```
+
+## Ejercicios propuestos {#sec-ejercicios}
+
+Las respuestas de todos los ejercicios y la solución completa de los impares están en el @sec-soluciones. Los símbolos y signos son los del capítulo.
+
+### Básicos {.unnumbered .unlisted}
+
+::: {#exr-mixto}
+Dos resortes en paralelo, de $60$ y $\qty{40}{\kN\per\mm}$, unen un muro con el nudo 2. Un tercero, de $\qty{150}{\kN\per\mm}$, une los nudos 2 y 3. En el nudo 3 actúan $\qty{90}{\kN}$. Calcule los desplazamientos y la fuerza de cada resorte.
+:::
+
+::: {#exr-ensamble}
+Una red de cuatro nudos tiene los elementos 1–2, 2–3, 2–4 y 3–4, con rigideces $10$, $20$, $30$ y $\qty{40}{\kN\per\mm}$. Ensamble $\mat{K}$ y compruebe que sus filas suman cero. Fije el nudo 1, aplique $\qty{12}{\kN}$ en el nudo 4 y calcule los desplazamientos.
+:::
+
+::: {#exr-posicion}
+Una barra prismática de longitud $L$ y rigidez $EA$ está fija en ambos extremos. Una carga axial $P$ actúa a una distancia $a$ del extremo izquierdo. Con $b=L-a$, deduzca las reacciones y el desplazamiento del punto cargado. ¿Para qué valor de $a$ es máximo ese desplazamiento?
+:::
+
+::: {#exr-porticotres}
+Un pórtico de un piso con viga rígida tiene tres columnas de $\qtyproduct{0.35 x 0.35}{\m}$, $E=\qty{25}{\GPa}$ y $h=\qty{3.2}{\m}$. Para $V=\qty{120}{\kN}$, calcule el desplazamiento. Halle después el área de una diagonal de acero, en un vano de $\qty{4}{\m}$, que lo reduzca a la mitad.
+:::
+
+### Intermedios {.unnumbered .unlisted}
+
+::: {#exr-redapoyo}
+En la red del @exm-red se retiran las cargas y el apoyo 4 se desplaza $\qty{0.4}{\mm}$ hacia la derecha. Calcule desplazamientos, fuerzas y reacciones.
+:::
+
+::: {#exr-conteo}
+Una red tiene seis nudos, con apoyo solo en el nudo 1, y los elementos 1–2, 2–3, 1–3, 4–5 y 5–6. Calcule $n_e-n_l$, el rango de $\mat{B}_l$, $g_h$ y $g_m$. Explique por qué el conteo induce a error.
+:::
+
+::: {#exr-cotas}
+Demuestre que en toda matriz semidefinida positiva $\mat{K}$ se cumple $K_{ij}^2\le K_{ii}K_{jj}$. Deduzca que, si un término diagonal es nulo, toda su fila lo es. Interprete el resultado en una red de resortes.
+:::
+
+::: {#exr-nudointerior}
+Los resortes $k_1$ (nudos 1 y 2) y $k_2$ (nudos 2 y 3) están en serie, y en el nudo 2 actúa una fuerza $P$. Elimine $u_2$ de las ecuaciones y obtenga la matriz de $2\times2$ que relaciona los nudos 1 y 3, con sus cargas equivalentes.
+:::
+
+::: {#exr-flexibilidad}
+En un edificio de corte de $n$ pisos con rigideces $k_1,\dots,k_n$, demuestre que la matriz de flexibilidad $\mat{F}=\mat{K}_{ll}^{-1}$ tiene los elementos
+$F_{ij}=\sum_{p=1}^{\min(i,j)}1/k_p$. Escríbala para el edificio del @exm-integrador sin refuerzo y recupere el desplazamiento del techo.
+:::
+
+### Avanzados {.unnumbered .unlisted}
+
+::: {#exr-diafragma}
+En el @exm-diafragma, ¿qué rigidez $k_d$ se necesita para que los pórticos extremos tomen al menos el 95 % de la fuerza que les corresponde con losa infinitamente rígida?
+:::
+
+::: {#exr-falla}
+En la red del @exm-red falla el elemento 3 y las cargas se mantienen. Calcule la nueva solución. ¿Qué elemento sufre el mayor aumento de fuerza y por qué el sistema sobrevive?
+:::
+
+::: {#exr-punta}
+Al pilote del @exm-pilote se le añade un resorte de punta $k_b=\qty{200}{\MN\per\m}$. Demuestre que la rigidez exacta de la cabeza es
+$$
+K_0=EA\lambda\,\frac{\tanh\lambda L+\beta}{1+\beta\tanh\lambda L},\qquad \beta=\frac{k_b}{EA\lambda},
+$$
+y calcule su valor.
+:::
+
+::: {#exr-paradoja}
+Dos nudos se unen a tierra con sendos resortes de $\qty{100}{\kN\per\mm}$, y en el nudo 1 actúan $\qty{50}{\kN}$. Se añade entre ellos un resorte de $\qty{100}{\kN\per\mm}$. Muestre que un desplazamiento aumenta y explique por qué no contradice el @thm-monotonia.
+:::
+
+::: {#exr-programa}
+Con el módulo del capítulo, analice un edificio de corte de diez pisos de $\qty{3}{\m}$. Las rigideces disminuyen linealmente de $200$ (piso 1) a $\qty{110}{\kN\per\mm}$ (piso 10), y la fuerza del piso $p$ es $\qty[parse-numbers=false]{10p}{\kN}$. Dé el desplazamiento del techo y la mayor deriva, e indique en qué piso se produce.
+:::
+
+## Preguntas para sustentación oral {#sec-preguntas}
+
+1. ¿Por qué la misma matriz $\mat{B}$ aparece en compatibilidad y, transpuesta, en equilibrio? ¿Qué ocurriría con la simetría de $\mat{K}$ si no fuera así?
+2. ¿Qué significa físicamente la columna $j$ de $\mat{K}$? ¿Y la columna $j$ de $\mat{K}_{ll}^{-1}$?
+3. ¿Por qué $\mat{K}$ suele tener muchos ceros y su inversa no?
+4. Un programa advierte de que la matriz es singular. Enumere tres causas físicas distintas y cómo distinguirlas.
+5. ¿Puede una estructura con $n_e>n_l$ ser inestable? Dé un ejemplo.
+6. ¿En qué estructuras un asentamiento no produce fuerzas internas? Justifíquelo con el rango de $\mat{B}_l$.
+7. Si duplica todas las rigideces, ¿qué ocurre con los desplazamientos, las fuerzas internas y las reacciones? Distinga cargas y movimientos de apoyo.
+8. ¿Por qué cumplir el equilibrio no garantiza que un modelo sea correcto?
+9. ¿Qué hipótesis hay que abandonar para analizar un arriostre de cable? ¿Qué teoremas del capítulo dejan de valer?
+10. Un colega refuerza el elemento más esforzado de una estructura hiperestática y el esfuerzo apenas baja. Explíquele por qué.
+
+## Lecturas recomendadas {#sec-lecturas}
+
+- @mcguire2000 y @kassimali2022: exposición gradual del método de rigidez, con muchos ejercicios.
+- @strang2023: núcleo, imagen y matrices definidas positivas, con enfoque geométrico.
+- @livesley1975: tratamiento breve que relaciona los métodos de rigidez y de flexibilidad.
+- @maxwell1864: uno de los trabajos fundacionales sobre estructuras hiperestáticas.
+- @samuelsson2006 y @felippa2001: historia del método de rigidez.

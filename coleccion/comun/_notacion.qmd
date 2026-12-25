@@ -1,0 +1,79 @@
+**Reglas generales.** Las matrices van en negrita mayúscula ($\mat{K}$) y los vectores en negrita minúscula ($\vet{u}$). Los escalares van en cursiva ($E$). La barra superior indica ejes locales del elemento ($\loc{\mat{k}}$); sin barra, ejes globales. El superíndice $e$ identifica al elemento, y los subíndices $l$ y $r$, los grados de libertad libres y restringidos.
+
+| Símbolo | Significado | Unidad SI |
+|:----|:-----------------------------------|:---------|
+| $x,\,y,\,z$ | ejes globales; $\loc{x}$ sigue el eje del elemento | m |
+| $L,\,A,\,I$ | longitud, área e inercia de la sección | m, m², m⁴ |
+| $J$ | constante de torsión de Saint-Venant | m⁴ |
+| $A_s$ | área efectiva de corte | m² |
+| $E,\,G,\,\nu$ | módulos de elasticidad y de corte; coeficiente de Poisson | Pa, Pa, -- |
+| $\alpha$ | coeficiente de dilatación térmica | 1/°C |
+| $u,\,v,\,\theta$ | desplazamiento axial, transversal y giro | m, m, rad |
+| $q$ | carga distribuida, positiva según $+\loc{y}$ | N/m |
+| $w$ | intensidad de carga gravitatoria, $w=-q$ | N/m |
+| $N,\,V,\,M,\,M_t$ | fuerza axial, cortante, momento flector y torsor | N, N, N·m, N·m |
+| $\vet{u},\,\vet{f}$ | desplazamientos y fuerzas nodales | m, rad; N, N·m |
+| $\mat{K},\,\mat{k}^e$ | matriz de rigidez de la estructura y del elemento | N/m y afines |
+| $\mat{F}$ | matriz de flexibilidad | m/N y afines |
+| $\mat{R},\,\mat{T}$ | rotación de ejes globales a locales en un nudo; transformación del elemento, formada por bloques $\mat{R}$ | -- |
+| $\vet{n}$ | vector unitario de una barra (cosenos directores) | -- |
+| $g,\,n_n$ | movimientos por nudo; número de nudos | -- |
+| $\lambda_i,\,\vet{q}_i$ | valores y vectores propios de una matriz | según la matriz |
+| $\mat{L}^e$ | matriz booleana de ensamblaje: $\vet{u}^e=\mat{L}^e\vet{u}$ | -- |
+| $\mat{B}$ | matriz de compatibilidad, $\vet{d}=\mat{B}\vet{u}$ | -- |
+| $\mat{S},\,\vet{s}$ | matriz diagonal de rigideces $k_e$ de los elementos; fuerzas internas de los elementos | N/m; N |
+| $\mat{C},\,\vet{d}_0$ | flexibilidad de los elementos, $\mat{C}=\mat{S}^{-1}$; deformaciones impuestas | m/N; m |
+| $\mat{G}_0,\,\mat{G}$ | fuerzas de la estructura primaria por cargas unitarias; base de autotensiones | -- |
+| $\vet{x},\,\mat{F}_x$ | fuerzas redundantes y su matriz de flexibilidad, $\mat{G}\T\mat{C}\mat{G}$ | N; m/N |
+| $\mat{Z},\,r_e$ | fuerzas por deformaciones impuestas unitarias, con signo cambiado; redundancia del elemento $e$ | N/m; -- |
+| $\mat{U}$ | factor triangular superior de Cholesky, $\mat{K}_{ll}=\mat{U}\T\mat{U}$ | -- |
+| $P_v,\,\theta$ | en el efecto P-$\Delta$: carga vertical del piso y coeficiente $P_v/(kh)$ | N, -- |
+| $\varepsilon_0,\,\kappa_0$ | deformación axial y curvatura impuestas (temperatura) | --, 1/m |
+| $\vet{r}$ | reacciones en los grados de libertad restringidos | N, N·m |
+| $n_e,\,n_l$ | número de elementos (o de fuerzas internas) y de grados de libertad libres | -- |
+| $g_h,\,g_m$ | grado de hiperestaticidad y número de mecanismos | -- |
+| $\mat{N},\,\vet{d}$ | funciones de forma; deformaciones de los elementos | -- ; m, rad |
+| $\vet{f}_0,\,\vet{f}_{\mathrm{eq}}$ | fuerzas de empotramiento perfecto y nodales equivalentes, $\vet{f}_{\mathrm{eq}}=-\vet{f}_0$ | N, N·m |
+| $\xi$ | coordenada relativa, $x/L$ | -- |
+| $\psi$ | inclinación de la cuerda de un elemento, $(v_2-v_1)/L$ | rad |
+| $v_h,\,v_p$ | elástica interpolada desde los nudos; elástica del tramo biempotrado con su carga | m |
+| $a,\,b,\,g,\,i$ | coeficientes de la barra de pórtico: $EA/L$, $12EI/L^3$, $6EI/L^2$ y $EI/L$ | N/m, N/m, N, N·m |
+| $\rho$ | relación de rigideces de viga y columna, $(EI_v/L)/(EI_c/h)$ | -- |
+| $n_r,\,\eta$ | giros añadidos por rótulas; factor de las rigideces axiales | -- |
+| $L_h,\,w_h,\,p$ | proyección horizontal; carga vertical por metro de proyección; carga axial repartida | m, N/m, N/m |
+| $\mat{Z}_u$ | base de los movimientos sin alargamiento de barras | -- |
+| $u_x,\,u_y,\,u_z$; $\theta_x,\,\theta_y,\,\theta_z$ | desplazamientos y giros en el espacio (capítulo 7) | m; rad |
+| $\omega,\,I_\omega$ | función y constante de alabeo | m²; m⁶ |
+| $\phi,\,C_J$ | función de tensiones de Prandtl; coeficiente de torsión del rectángulo | m²; -- |
+| $A_m,\,q_f$ | área encerrada por la línea media de un tubo; flujo cortante $\tau t$ | m²; N/m |
+| $c_t,\,\beta$ | rigidez a torsión de una barra, $GJ/L$; relación $GJ/EI$ | N·m; -- |
+| $\gamma,\,\gamma_p$ | giro propio de la sección; ángulo de los ejes principales | rad |
+| $e$ | distancia del alma al centro de corte; excentricidad del centro de masa | m |
+| $m_t$ | momento torsor repartido | N·m/m |
+| $U,\,V,\,\Theta$ | traslaciones y giro de un diafragma rígido | m, m, rad |
+| $\mat{K}^{*},\,\vet{f}^{*}$ | matriz y fuerzas condensadas (complemento de Schur) | -- |
+| $t_i,\,p_i$ | puntos y pesos de Gauss | -- |
+| $\mat{F},\,\vet{e},\,\vet{e}_0$ | flexibilidad de la barra apoyada; giros respecto de la cuerda; los debidos a la carga (capítulo 8) | 1/(N·m); rad |
+| $k_\theta,\,\zeta$ | rigidez al giro de una unión; factor de empotramiento | N·m/rad; -- |
+| $c_1,\,c_2,\,\ell,\,\mat{H}$ | brazos rígidos; distancia entre nudos; matriz de los brazos | m; m; -- |
+| $k_0,\,k_w,\,\lambda$ | módulo de balasto; rigidez del apoyo por metro de viga; su parámetro | N/m³; N/m²; 1/m |
+| $K_1$ a $K_4$ | funciones de la viga sobre apoyo elástico | -- |
+| $T,\,\alpha,\,k_b$ | axial de acoplamiento; parámetro del medio continuo; rigidez de un dintel | N; 1/m; N/m |
+| $\mat{K}_G,\,\lambda$ | rigidez geométrica; factor de carga | N/m; -- |
+| $\Phi$ | parámetro de corte, $12EI/(GA_sL^2)$ | -- |
+| $U,\,U^{*},\,\Pi$ | energía de deformación, complementaria y potencial total | J |
+| $\delta\vet{u},\,\delta v$ | desplazamientos virtuales o variaciones | m, rad |
+| $\kappa$ | curvatura, $\kappa=v''$ | 1/m |
+| $\varphi_i,\,a_i$ | funciones de forma del método de Ritz y sus coeficientes | --; m |
+| $M_1,\,N_1,\,V_1$ | esfuerzos debidos a una fuerza unitaria auxiliar | m, --, -- |
+| $R$ | reacción o fuerza redundante | N |
+
+: Símbolos principales {#tbl-simbolos tbl-colwidths="[15,67,18]"}
+
+**Convenio de signos.** Ejes dextrógiros; giros y momentos nodales positivos en sentido antihorario. $N$ es positiva en tracción. $M$ es positivo si tracciona la fibra inferior ($-\loc{y}$). $V$ es positiva si hace girar la rebanada en sentido horario. Con ello:
+
+$$
+\dv{V}{x}=q,\qquad \dv{M}{x}=V,\qquad M=EI\,\dvn{v}{x}{2}.
+$$ {#eq-convenio}
+
+En los extremos $1$ y $2$ del elemento, $\loc{f}_{y1}=V(0)$, $\loc{m}_1=-M(0)$, $\loc{f}_{y2}=-V(L)$ y $\loc{m}_2=M(L)$. Los diagramas de momento flector se dibujan del lado traccionado.

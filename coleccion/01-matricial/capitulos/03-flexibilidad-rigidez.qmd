@@ -1,0 +1,752 @@
+# Flexibilidad y rigidez: dos caminos duales {#sec-dualidad}
+
+```{python}
+#| include: false
+import sys
+sys.path[:0] = ["codigo", "../comun"]
+import estilo_libro as estilo
+estilo.activar()
+import matplotlib.pyplot as plt, numpy as np
+```
+
+## Un problema real: la barra que llegó corta {#sec-3-motivo}
+
+La armadura de la @fig-3-motivo está casi montada. Al colocar la última diagonal, la cuadrilla descubre que mide $\qty{3}{\mm}$ menos de lo previsto. Con un tensor podría estirarse hasta que los agujeros coincidan. El residente pregunta:
+
+- Si se fuerza la barra, ¿qué esfuerzos quedan en la armadura antes de aplicar cualquier carga?
+- ¿Esos esfuerzos ayudan o perjudican cuando llegue la carga de servicio?
+- ¿Habría sucedido lo mismo si la barra corta fuera un cordón?
+- ¿Qué barras son imprescindibles y cuáles podrían fallar sin que la armadura colapse?
+
+::: {#fig-3-motivo}
+```{=latex}
+\begin{tikzpicture}[scale=.95]
+  \pic at(0,0){muroizq};\pic at(0,3){muroizq};
+  \draw[barra](0,0)--(4,0)--(8,0)(0,3)--(4,3)--(8,3)(4,0)--(4,3)(8,0)--(8,3)(0,0)--(4,3)(4,0)--(8,3)(4,3)--(8,0);
+  \draw[terra,line width=2pt](0,3)--(3.55,.34);\draw[terra,line width=.7pt,densely dotted](3.55,.34)--(4,0);
+  \foreach\x/\y/\n/\p in{0/0/1/below right,0/3/2/above right,4/0/3/below,4/3/4/above left,8/0/5/below,8/3/6/above right}{\node[nudo]at(\x,\y){};\node[\p,font=\small]at(\x,\y){\n};}
+  \draw[carga,line width=1.2pt](4,4.1)node[right]{60 kN}--(4,3.12);\draw[carga,line width=1.2pt](8,4.1)node[left]{60 kN}--(8,3.12);
+  \draw[cota](0,-.85)--node[fill=white,font=\small]{4 m}(4,-.85);\draw[cota](4,-.85)--node[fill=white,font=\small]{4 m}(8,-.85);
+  \draw[cota](8.8,0)--node[fill=white,font=\small]{3 m}(8.8,3);
+  \node[terra,font=\small,align=left]at(2,.38){falta 3 mm};
+\end{tikzpicture}
+```
+Armadura en voladizo con una diagonal corta. Las diagonales se cruzan sin conectarse.
+:::
+
+El capítulo 1 respondería ensamblando una matriz de $8\times8$. Es correcto, pero la matriz no explica nada: no dice por qué una barra corta produce fuerzas y otra no. Este capítulo ofrece un segundo camino, con solo **dos** incógnitas, que sí lo explica. Después demuestra que ambos son la misma teoría vista desde dos lados.
+
+El @exm-3-integrador resuelve el problema completo.
+
+## Objetivos y conocimientos previos
+
+Al terminar el capítulo, el lector podrá:
+
+1. Construir las matrices de compatibilidad y de equilibrio de una estructura y explicar por qué una es la transpuesta de la otra.
+2. Decidir qué cargas puede soportar una estructura y qué deformaciones impuestas no la esfuerzan.
+3. Resolver una estructura hiperestática por el método de flexibilidad y por el de rigidez, con cargas, temperatura, errores de montaje y asentamientos.
+4. Demostrar que ambos métodos dan el mismo resultado.
+5. Repartir el grado de hiperestaticidad entre las barras y usarlo para juzgar cuáles son críticas.
+6. Elegir el método según el tamaño del problema y la precisión numérica.
+
+Se usan los resultados de los dos capítulos anteriores, sobre todo la relación $\vet{f}=\mat{B}\T\vet{s}$, la regla de conteo (@thm-conteo), los trabajos virtuales (@thm-2-ptvdiscreto) y el mínimo de una función cuadrática (@lem-2-cuadratica).
+
+::: {.nota-diseno titulo="Aligerar la notación"}
+En este capítulo solo intervienen los grados de libertad libres, así que se omite el subíndice $l$: $\mat{B}$, $\mat{K}$, $\vet{u}$ y $\vet{f}$ significan $\mat{B}_l$, $\mat{K}_{ll}$, $\vet{u}_l$ y $\vet{f}_l$. La matriz $\mat{B}$ tiene $n_e$ filas, una por deformación, y $n_l$ columnas, una por desplazamiento libre. Los movimientos conocidos de los apoyos se tratarán como deformaciones impuestas (@sec-3-impuestas).
+:::
+
+## Matemática necesaria {#sec-3-matematica}
+
+### Los cuatro subespacios de una matriz
+
+Una matriz $\mat{A}$ de $m\times n$ transforma vectores de $n$ componentes en vectores de $m$. Hay cuatro conjuntos asociados a ella, dos en cada lado:
+
+- en el lado de llegada, de dimensión $m$: la imagen de $\mat{A}$ y el núcleo de $\mat{A}\T$;
+- en el lado de partida, de dimensión $n$: la imagen de $\mat{A}\T$ y el núcleo de $\mat{A}$.
+
+La pregunta útil es práctica: dado un vector $\vet{b}$, ¿existe $\vet{x}$ con $\mat{A}\vet{x}=\vet{b}$? Resolver el sistema para averiguarlo es una opción. El siguiente lema da otra: comprobar unos pocos productos escalares.
+
+::: {#lem-3-ortogonal}
+## Subespacios ortogonales
+
+El sistema $\mat{A}\vet{x}=\vet{b}$ tiene solución si y solo si $\vet{z}\T\vet{b}=0$ para todo $\vet{z}$ del núcleo de $\mat{A}\T$. Además, todo vector $\vet{b}$ se descompone de una sola manera como suma de un vector de la imagen de $\mat{A}$ y otro del núcleo de $\mat{A}\T$.
+:::
+
+::: {.proof}
+*Necesidad.* Si $\vet{b}=\mat{A}\vet{x}$ y $\mat{A}\T\vet{z}=\vet{0}$, entonces $\vet{z}\T\vet{b}=\vet{z}\T\mat{A}\vet{x}=(\mat{A}\T\vet{z})\T\vet{x}=0$.
+
+*Suficiencia.* Sea $\mathcal{W}$ el conjunto de los vectores ortogonales al núcleo de $\mat{A}\T$. Por lo anterior, la imagen de $\mat{A}$ está contenida en $\mathcal{W}$. Se comparan sus dimensiones. Si el núcleo de $\mat{A}\T$ tiene dimensión $p$, pertenecer a $\mathcal{W}$ exige cumplir $p$ ecuaciones independientes, de modo que $\dim\mathcal{W}=m-p$. La @eq-rango, aplicada a $\mat{A}\T$, que tiene $m$ columnas, da $\rango\mat{A}\T=m-p$. Como $\rango\mat{A}=\rango\mat{A}\T$ (@lem-gram), la imagen de $\mat{A}$ también tiene dimensión $m-p$. Un subespacio contenido en otro de igual dimensión coincide con él.
+
+*Descomposición.* Se reúnen una base de la imagen de $\mat{A}$, con $m-p$ vectores, y una del núcleo de $\mat{A}\T$, con $p$. Son $m$ vectores. También son independientes: si $\vet{y}+\vet{z}=\vet{0}$, con $\vet{y}$ en la imagen y $\vet{z}$ en el núcleo, entonces $\vet{z}\T\vet{z}=-\vet{z}\T\vet{y}=0$, luego $\vet{z}=\vet{0}$ e $\vet{y}=\vet{0}$. Forman, por tanto, una base de todo el espacio, y las coordenadas en una base son únicas.
+:::
+
+**Ejemplo numérico.** Sea
+$$
+\mat{A}=\begin{bmatrix}1&0\\0&1\\1&1\end{bmatrix},\qquad \mat{A}\T\vet{z}=\vet{0}\;\Rightarrow\;z_1+z_3=0,\ z_2+z_3=0\;\Rightarrow\;\vet{z}=\begin{bmatrix}1\\1\\-1\end{bmatrix}.
+$$
+El sistema $\mat{A}\vet{x}=\vet{b}$ tiene solución solo si $b_1+b_2-b_3=0$. Con $\vet{b}=[\,2\;\;3\;\;5\,]\T$ se cumple, y $\vet{x}=[\,2\;\;3\,]\T$. Con $\vet{b}=[\,2\;\;3\;\;6\,]\T$ no hay solución. La condición es evidente al mirar $\mat{A}$: la tercera ecuación es la suma de las dos primeras. En estructuras, $\vet{z}$ será una distribución de fuerzas que se equilibra sola.
+
+### Cómo construir una base del núcleo {#sec-3-base}
+
+Se buscan todas las soluciones de $\mat{A}\T\vet{s}=\vet{f}$ cuando hay más incógnitas que ecuaciones. La idea es la del álgebra elemental: despejar unas incógnitas en función de las otras.
+
+::: {#lem-3-particion}
+## Solución general por partición
+
+Sea $\mat{A}\T$ de $n\times m$, con $m>n$ y rango $n$. Se eligen $n$ columnas independientes, se agrupan en $\mat{A}_p\T$ (cuadrada e invertible) y las restantes en $\mat{A}_x\T$. Al ordenar $\vet{s}$ de la misma forma, la solución general de $\mat{A}\T\vet{s}=\vet{f}$ es
+$$
+\begin{bmatrix}\vet{s}_p\\\vet{s}_x\end{bmatrix}
+=\begin{bmatrix}\mat{A}_p^{-\mathsf{T}}\\\mat{0}\end{bmatrix}\vet{f}
++\begin{bmatrix}-\mat{A}_p^{-\mathsf{T}}\mat{A}_x\T\\\mat{I}\end{bmatrix}\vet{x},
+$$ {#eq-3-particion}
+con $\vet{x}=\vet{s}_x$ arbitrario. Las columnas de la segunda matriz son una base del núcleo de $\mat{A}\T$.
+:::
+
+::: {.proof}
+El sistema se escribe $\mat{A}_p\T\vet{s}_p+\mat{A}_x\T\vet{s}_x=\vet{f}$. Para cada $\vet{s}_x$ hay un único $\vet{s}_p=\mat{A}_p^{-\mathsf{T}}(\vet{f}-\mat{A}_x\T\vet{s}_x)$, que es la primera fila de la @eq-3-particion; la segunda es la identidad $\vet{s}_x=\vet{x}$. Con $\vet{f}=\vet{0}$ se obtienen todos los vectores del núcleo como combinaciones de las columnas de la segunda matriz. Son independientes, porque el bloque $\mat{I}$ impide que una combinación con algún coeficiente distinto de cero se anule.
+:::
+
+El lema tiene una lectura física inmediata. Elegir las columnas $\mat{A}_x\T$ equivale a **cortar** $m-n$ barras. Que $\mat{A}_p\T$ sea invertible significa que lo que queda es estable e isostático.
+
+### Número de condición {#sec-3-condicion}
+
+Un computador guarda unas dieciséis cifras decimales. Al resolver $\mat{A}\vet{x}=\vet{b}$, los pequeños errores de redondeo en $\vet{b}$ pueden aparecer amplificados en $\vet{x}$. El número de condición mide la peor amplificación.
+
+::: {#def-3-condicion}
+## Número de condición
+
+Para una matriz simétrica definida positiva, el [número de condición]{.indice} es el cociente entre sus valores propios extremos: $\operatorname{cond}\mat{A}=\lambda_{\max}/\lambda_{\min}$.
+:::
+
+::: {#lem-3-condicion}
+## Amplificación de errores
+
+Si $\mat{A}\vet{x}=\vet{b}$ y $\mat{A}(\vet{x}+\delta\vet{x})=\vet{b}+\delta\vet{b}$, entonces
+$$
+\frac{\lVert\delta\vet{x}\rVert}{\lVert\vet{x}\rVert}\le\operatorname{cond}(\mat{A})\,\frac{\lVert\delta\vet{b}\rVert}{\lVert\vet{b}\rVert}.
+$$ {#eq-3-condicion}
+:::
+
+::: {.proof}
+Una matriz simétrica tiene una base de vectores propios ortonormales $\vet{q}_i$ [@strang2023]. Se escribe $\vet{x}=\sum c_i\vet{q}_i$. Entonces $\mat{A}\vet{x}=\sum\lambda_ic_i\vet{q}_i$ y $\lVert\mat{A}\vet{x}\rVert^2=\sum\lambda_i^2c_i^2$. Como $\lambda_{\min}\le\lambda_i\le\lambda_{\max}$,
+$$
+\lambda_{\min}\lVert\vet{x}\rVert\le\lVert\mat{A}\vet{x}\rVert\le\lambda_{\max}\lVert\vet{x}\rVert .
+$$
+La desigualdad derecha da $\lVert\vet{b}\rVert\le\lambda_{\max}\lVert\vet{x}\rVert$. Al restar los dos sistemas, $\mat{A}\,\delta\vet{x}=\delta\vet{b}$, y la izquierda da $\lVert\delta\vet{x}\rVert\le\lVert\delta\vet{b}\rVert/\lambda_{\min}$. Al multiplicar ambas y dividir entre $\lVert\vet{x}\rVert\lVert\vet{b}\rVert$ se obtiene la @eq-3-condicion.
+:::
+
+**Regla práctica.** Si $\operatorname{cond}\mat{A}\approx10^p$, pueden perderse unas $p$ cifras. Con dieciséis disponibles, $10^4$ no preocupa y $10^{14}$ deja solo dos cifras fiables.
+
+**Ejemplo numérico.** La matriz $\begin{bmatrix}1&0.99\\0.99&1\end{bmatrix}$ tiene valores propios $1.99$ y $0.01$: $\operatorname{cond}=199$. Con $\vet{b}=[\,1.99\;\;1.99\,]\T$, la solución es $[\,1\;\;1\,]\T$. Si $\vet{b}$ cambia a $[\,2.00\;\;1.98\,]\T$, apenas un 0.5 %, la solución pasa a ser $[\,2\;\;0\,]\T$. Las dos ecuaciones dicen casi lo mismo, y la diferencia entre ellas decide el resultado.
+
+## La idea física antes de las ecuaciones {#sec-3-idea}
+
+Una barra está fija entre dos muros y recibe una carga $P$ en un punto intermedio (@fig-3-idea). Los tramos tienen rigideces $k_1$ y $k_2$. Hay dos formas de razonar.
+
+**Preguntar por el desplazamiento.** Se supone que el punto cargado está sujeto por un bloqueo ficticio. Con el bloqueo no hay deformación, y él soporta toda la carga $P$. Después se retira poco a poco, dejando avanzar el punto una distancia $u$, hasta que ya no hace fuerza. En ese momento
+$$
+k_1u+k_2u=P .
+$$
+La incógnita es un desplazamiento, y la ecuación es de **equilibrio**.
+
+**Preguntar por la fuerza.** Se corta el apoyo derecho. La estructura que queda es isostática: el tramo 1 lleva $P$, el 2 no lleva nada, y el extremo suelto avanza $P/k_1$. Después se empuja ese extremo con una fuerza $x$ hasta devolverlo al muro:
+$$
+\frac{P}{k_1}-x\left(\frac1{k_1}+\frac1{k_2}\right)=0 .
+$$
+La incógnita es una fuerza, y la ecuación es de **compatibilidad**.
+
+::: {#fig-3-idea}
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}
+  \node[font=\small]at(2.7,1.7){(a) Rigidez: bloquear y soltar};
+  \pic at(0,0){muroizq};\pic at(5.4,0){muroder};\draw[bloque](0,-.15)rectangle(5.4,.15);
+  \fill[terra](2.1,-.32)rectangle(2.3,.32);\node[terra,font=\small]at(2.2,-.58){bloqueo};\draw[carga,line width=1.2pt](2.35,.5)--(3.4,.5)node[right]{$P$};
+  \begin{scope}[shift={(0,-2)}]\pic at(0,0){muroizq};\pic at(5.4,0){muroder};\draw[bloque](0,-.15)rectangle(5.4,.15);
+  \draw[gris,dashed](2.2,-.5)--(2.2,.5);\draw[azul,line width=1.2pt](2.8,-.3)--(2.8,.3);\draw[despl](2.2,-.5)--(2.8,-.5)node[right]{$u$};
+  \node[font=\small]at(1.1,.42){$k_1u$};\node[font=\small]at(4.1,.42){$k_2u$};\end{scope}
+  \end{scope}
+  \begin{scope}[shift={(7.4,0)}]
+  \node[font=\small]at(2.8,1.7){(b) Flexibilidad: cortar y cerrar};
+  \pic at(0,0){muroizq};\pic at(5.8,0){muroder};\draw[bloque](0,-.15)rectangle(5.2,.15);\draw[carga,line width=1.2pt](2.2,.5)--(3.25,.5)node[right]{$P$};
+  \draw[gris,dashed](4.8,-.55)--(4.8,.4);\draw[despl](4.8,-.5)--(5.3,-.5);\node[azul,font=\small]at(5.05,-.8){$P/k_1$};
+  \begin{scope}[shift={(0,-2)}]\pic at(0,0){muroizq};\pic at(5.8,0){muroder};\draw[bloque](0,-.15)rectangle(4.8,.15);
+  \draw[carga,line width=1.2pt](5.7,0)--(4.86,0);\node[terra,font=\small]at(5.3,.32){$x$};\end{scope}
+  \end{scope}
+\end{tikzpicture}
+```
+Un mismo problema, dos preguntas. En (b), la separación con el muro está exagerada.
+:::
+
+Las dos respuestas coinciden. De la primera, $u=P/(k_1+k_2)$, y el tramo 2 lleva $k_2u=Pk_2/(k_1+k_2)$. De la segunda, $x=\dfrac{P/k_1}{1/k_1+1/k_2}=\dfrac{Pk_2}{k_1+k_2}$, la misma fuerza.
+
+La @tbl-3-paralelo muestra la simetría. Cada palabra de una columna tiene su pareja en la otra; a esa correspondencia se le llama [dualidad]{.indice entrada="dualidad estática-cinemática"}.
+
+| | Método de rigidez | Método de flexibilidad |
+|:---------------------|:--------------------------|:----------------------------|
+| Punto de partida | bloquear todos los nudos | cortar las redundantes |
+| Incógnitas | desplazamientos $\vet{u}$ | fuerzas redundantes $\vet{x}$ |
+| Se cumple desde el inicio | la compatibilidad | el equilibrio |
+| Se impone al final | el equilibrio | la compatibilidad |
+| Número de incógnitas | $n_l$ | $g_h$ |
+| Matriz del sistema | $\mat{B}\T\mat{S}\mat{B}$ | $\mat{G}\T\mat{C}\mat{G}$ |
+
+: Los dos métodos, frente a frente. Las matrices se definen en las secciones siguientes {#tbl-3-paralelo tbl-colwidths="[26,36,38]"}
+
+## Las matrices de compatibilidad y de equilibrio {#sec-3-matrices}
+
+### Compatibilidad de una barra en el plano {#sec-3-barra}
+
+En el capítulo 1 todos los nudos se movían en una sola dirección. Para tratar armaduras hay que saber cuánto se alarga una barra cuando sus extremos se mueven en el plano.
+
+Sea una barra de longitud $L$ que va del nudo $i$ al nudo $j$, con dirección dada por el vector unitario $(c,s_\alpha)$: $c$ es el coseno del ángulo con el eje $x$ y $s_\alpha$, el seno. El desplazamiento relativo de $j$ respecto de $i$ es $(\Delta u,\Delta v)=(u_j-u_i,\,v_j-v_i)$. La longitud deformada es
+$$
+L'=\sqrt{(Lc+\Delta u)^2+(Ls_\alpha+\Delta v)^2}=L\sqrt{1+2\,\frac{c\,\Delta u+s_\alpha\,\Delta v}{L}+\frac{\Delta u^2+\Delta v^2}{L^2}},
+$$
+donde se usó $c^2+s_\alpha^2=1$. Si los desplazamientos son pequeños frente a $L$, el último sumando es despreciable y $\sqrt{1+2\varepsilon}\approx1+\varepsilon$. El alargamiento $d=L'-L$ resulta
+$$
+d=c\,(u_j-u_i)+s_\alpha\,(v_j-v_i) .
+$$ {#eq-3-alargamiento}
+Es la **proyección del desplazamiento relativo sobre la barra**. La componente perpendicular solo la hace girar.
+
+¿Cuánto se desprecia? Un desplazamiento relativo perpendicular $\Delta$ alarga realmente $\Delta^2/(2L)$. En una barra de $\qty{4}{\m}$ con $\Delta=\qty{10}{\mm}$ son $\qty{0.0125}{\mm}$, mil veces menos que $\Delta$. La aproximación es excelente, salvo cuando ninguna barra se opone al movimiento, como en el @exm-3-colineal.
+
+Cada barra aporta una fila a $\mat{B}$: $-c,\,-s_\alpha$ en las columnas del nudo $i$ y $+c,\,+s_\alpha$ en las del nudo $j$. Las columnas de los apoyos no se escriben.
+
+### Equilibrio de un nudo
+
+Una barra en tracción $s$ tira de sus dos nudos hacia su interior. Sobre el nudo $j$ actúa la fuerza $-s\,(c,s_\alpha)$, y sobre el $i$, $+s\,(c,s_\alpha)$. La carga exterior debe compensarlas, de modo que la barra aporta $+s\,(c,s_\alpha)$ a las cargas de $j$ y $-s\,(c,s_\alpha)$ a las de $i$. Son los mismos cuatro coeficientes de la fila de $\mat{B}$. Al reunir todas las barras,
+$$
+\mat{B}\T\vet{s}=\vet{f} .
+$$ {#eq-3-equilibrio}
+
+A $\mat{B}\T$ se le llama [matriz de equilibrio]{.indice entrada="matriz!de equilibrio"}. En la barra se ha comprobado directamente que es la transpuesta de la de compatibilidad. El siguiente teorema asegura que ocurre siempre, también con vigas, placas o piezas rígidas, sin necesidad de dibujar un solo diagrama de cuerpo libre.
+
+### Contragradiencia {#sec-3-contra}
+
+::: {#thm-3-contra}
+## Contragradiencia
+
+Sean $\vet{q}$ y $\vet{p}$ dos conjuntos de desplazamientos relacionados por $\vet{q}=\mat{A}\vet{p}$, con $\mat{A}$ constante. Sean $\vet{Q}$ y $\vet{P}$ las fuerzas asociadas, definidas de modo que $\vet{Q}\T\delta\vet{q}$ y $\vet{P}\T\delta\vet{p}$ son sus trabajos virtuales. Si ambos sistemas de fuerzas son estáticamente equivalentes, es decir, si realizan el mismo trabajo en todo movimiento, entonces
+$$
+\vet{P}=\mat{A}\T\vet{Q}.
+$$ {#eq-3-contra}
+:::
+
+::: {.proof}
+De $\vet{q}=\mat{A}\vet{p}$ se sigue $\delta\vet{q}=\mat{A}\,\delta\vet{p}$. La igualdad de trabajos es
+$$
+\vet{P}\T\delta\vet{p}=\vet{Q}\T\mat{A}\,\delta\vet{p}\quad\Rightarrow\quad(\vet{P}-\mat{A}\T\vet{Q})\T\delta\vet{p}=0\quad\text{para todo }\delta\vet{p}.
+$$
+Se elige $\delta\vet{p}$ con un uno en la posición $i$ y ceros en las demás. Queda la componente $i$ del paréntesis, que debe ser nula. Al repetirlo para cada $i$ se obtiene la @eq-3-contra.
+:::
+
+Los desplazamientos se transforman en un sentido y las fuerzas, en el **contrario** y con la transpuesta: de ahí el nombre de [contragradiencia]{.indice}. El teorema se usará de tres maneras a lo largo del libro:
+
+- **Compatibilidad y equilibrio.** Con $\vet{q}=\vet{d}$, $\vet{p}=\vet{u}$ y $\mat{A}=\mat{B}$ se recupera $\vet{f}=\mat{B}\T\vet{s}$.
+- **Cambio de ejes.** Si $\loc{\vet{u}}=\mat{T}\vet{u}$, las fuerzas cumplen $\vet{f}=\mat{T}\T\loc{\vet{f}}$. Será la base del capítulo 4.
+- **Piezas rígidas.** Si muchos puntos se mueven con un solo sólido, sus fuerzas se reducen a la resultante y al momento. Lo muestra el @exm-3-zapata.
+
+::: {.idea-clave titulo="Media tarea gratis"}
+La geometría suele ser más fácil de ver que el equilibrio. Basta escribir cómo se deforman los elementos cuando se mueven los nudos; las ecuaciones de equilibrio salen al transponer. Y si se han escrito ambas por separado, comparar una con la transpuesta de la otra detecta casi cualquier error de signo.
+:::
+
+### Un caso para acompañar la teoría: el panel cuadrado {#sec-3-panel}
+
+El panel de la @fig-3-panel tiene $\qty{3}{\m}$ de lado y seis barras. El nudo 1 es fijo y el nudo 2 solo puede moverse en horizontal. Se ordenan los grados de libertad como $\vet{u}=[\,u_2\;\;u_3\;\;v_3\;\;u_4\;\;v_4\,]\T$ y se escribe $r=1/\sqrt2=0.7071$. Las barras son 1 (1–2), 2 (2–3), 3 (4–3), 4 (1–4), 5 (1–3) y 6 (2–4).
+
+::: {#fig-3-panel}
+```{=latex}
+\begin{tikzpicture}[scale=.85]
+  \begin{scope}
+  \draw[barra](0,0)--node[below,font=\small]{1}(3,0)--node[right,font=\small]{2}(3,3)--node[above,font=\small]{3}(0,3)--node[left,font=\small]{4}(0,0)--node[pos=.3,above,font=\small]{5}(3,3)(3,0)--node[pos=.3,above,font=\small]{6}(0,3);
+  \pic at(0,0){fijo};\pic at(3,0){movil};
+  \foreach\x/\y/\n/\p in{0/0/1/left,3/0/2/right,3/3/3/right,0/3/4/left}\node[nodo,fill=white]at(\x,\y){\n};
+  \node[font=\small]at(1.5,-1.3){(a) Numeración};
+  \end{scope}
+  \begin{scope}[shift={(5.3,0)}]
+  \draw[azul,line width=1.6pt](0,0)rectangle(3,3);\draw[terra,line width=1.6pt,dashed](0,0)--(3,3)(3,0)--(0,3);
+  \node[azul,font=\small,fill=white]at(1.5,3){$-r$};\node[azul,font=\small,fill=white]at(1.5,0){$-r$};\node[azul,font=\small,fill=white]at(0,1.5){$-r$};\node[azul,font=\small,fill=white]at(3,1.5){$-r$};
+  \node[terra,font=\small,fill=white]at(1.5,1.5){$1$};
+  \node[font=\small]at(1.5,-1.3){(b) Autotensión};
+  \end{scope}
+  \begin{scope}[shift={(10.6,0)}]
+  \draw[gris,dashed](0,0)rectangle(3,3);\draw[barra](0,0)--(3,0)--(3.7,3)--(.7,3)--cycle;\pic at(0,0){fijo};\pic at(3,0){movil};
+  \draw[despl](0,3.35)--(.7,3.35);\draw[despl](3,3.35)--(3.7,3.35);
+  \node[font=\small]at(1.6,-1.3){(c) Mecanismo sin diagonales};
+  \end{scope}
+\end{tikzpicture}
+```
+Panel cuadrado. Las diagonales se cruzan sin conectarse. En (b), un número positivo es tracción.
+:::
+
+La @eq-3-alargamiento, aplicada barra por barra, da
+$$
+\mat{B}=\begin{bmatrix}1&0&0&0&0\\0&0&1&0&0\\0&1&0&-1&0\\0&0&0&0&1\\0&r&r&0&0\\r&0&0&-r&r\end{bmatrix}
+\begin{array}{l}\text{barra 1}\\\text{barra 2}\\\text{barra 3}\\\text{barra 4}\\\text{barra 5}\\\text{barra 6}\end{array}
+$$ {#eq-3-bpanel}
+Por ejemplo, la barra 6 va del nudo 2 al 4, con dirección $(-r,r)$. Su alargamiento es $-r(u_4-u_2)+r(v_4-0)=ru_2-ru_4+rv_4$.
+
+La primera **columna**, leída de arriba abajo, es el equilibrio horizontal del nudo 2: $s_1+rs_6=f_{x2}$. No hizo falta aislar el nudo para obtenerla.
+
+## Autotensiones y mecanismos {#sec-3-autotensiones}
+
+### Dos conjuntos especiales
+
+::: {#def-3-autotension}
+## Autotensión y mecanismo
+
+Una [autotensión]{.indice} es un conjunto de fuerzas internas $\vet{s}\neq\vet{0}$ en equilibrio sin cargas: $\mat{B}\T\vet{s}=\vet{0}$. Un mecanismo es un movimiento $\vet{u}\neq\vet{0}$ que no deforma ningún elemento: $\mat{B}\vet{u}=\vet{0}$.
+:::
+
+El número de autotensiones independientes es $g_h$ y el de mecanismos, $g_m$ (@def-indeterminacion). Antes eran dos números; ahora interesa la **forma** de esos vectores.
+
+**En el panel.** Se tienen $n_e=6$ y $n_l=5$. Se busca $\vet{s}$ con $\mat{B}\T\vet{s}=\vet{0}$. Las cinco columnas de la @eq-3-bpanel dan
+$$
+s_1+rs_6=0,\quad s_3+rs_5=0,\quad s_2+rs_5=0,\quad -s_3-rs_6=0,\quad s_4+rs_6=0 .
+$$
+Se fija $s_6=1$. De la primera, $s_1=-r$; de la cuarta, $s_3=-r$; de la quinta, $s_4=-r$; de la segunda, $s_5=1$; de la tercera, $s_2=-r$. Resulta
+$$
+\vet{g}=\begin{bmatrix}-r&-r&-r&-r&1&1\end{bmatrix}\T .
+$$ {#eq-3-gpanel}
+Si las diagonales se tensan, los lados se comprimen, y en cada nudo las tres fuerzas se anulan. Es lo que ocurre al apretar el tensor de una diagonal. Como la solución quedó determinada salvo un factor, $g_h=1$. La regla de conteo da entonces $g_m=g_h-(n_e-n_l)=1-1=0$: no hay mecanismos.
+
+**Sin diagonales.** Quedan cuatro barras y cinco desplazamientos. Las primeras cuatro filas de $\mat{B}$ exigen $u_2=0$, $v_3=0$, $u_3=u_4$ y $v_4=0$. Hay un mecanismo, $\vet{u}=[\,0\;\;1\;\;0\;\;1\;\;0\,]\T$: el panel se inclina como un paralelogramo.
+
+### Qué cargas se pueden soportar y qué deformaciones encajan
+
+::: {#thm-3-admisibles}
+## Condiciones de solución
+
+(a) Existe un conjunto de fuerzas internas que equilibra $\vet{f}$ si y solo si $\vet{f}$ no realiza trabajo en ningún mecanismo.
+
+(b) Existe un conjunto de desplazamientos que produce las deformaciones $\vet{d}$ si y solo si ninguna autotensión realiza trabajo en ellas: $\vet{g}\T\vet{d}=0$ para toda autotensión $\vet{g}$.
+:::
+
+::: {.proof}
+*Parte (a).* El sistema es $\mat{B}\T\vet{s}=\vet{f}$. El @lem-3-ortogonal, con $\mat{A}=\mat{B}\T$, dice que hay solución si y solo si $\vet{z}\T\vet{f}=0$ para todo $\vet{z}$ con $\mat{B}\vet{z}=\vet{0}$. Esos $\vet{z}$ son los mecanismos, y $\vet{z}\T\vet{f}$ es el trabajo de las cargas en ellos.
+
+*Parte (b).* El sistema es $\mat{B}\vet{u}=\vet{d}$. El mismo lema, con $\mat{A}=\mat{B}$, exige $\vet{z}\T\vet{d}=0$ para todo $\vet{z}$ con $\mat{B}\T\vet{z}=\vet{0}$: las autotensiones.
+:::
+
+La parte (a) es intuitiva: si una carga trabaja en un movimiento al que nada se opone, el sistema se acelera. La parte (b) es su imagen en el espejo y suele sorprender. Se interpreta así: un conjunto de barras con longitudes arbitrarias no siempre puede ensamblarse. Las longitudes deben cumplir $g_h$ condiciones, una por autotensión, y las autotensiones **son los coeficientes** de esas condiciones.
+
+**En el panel.** Las seis barras encajan sin forzarlas solo si
+$$
+-r(d_1+d_2+d_3+d_4)+d_5+d_6=0,\qquad\text{es decir,}\qquad d_5+d_6=\frac{d_1+d_2+d_3+d_4}{\sqrt2}.
+$$ {#eq-3-encaje}
+Una comprobación rápida: si todo el panel se dilata un 1 ‰, cada lado crece $\qty{3}{\mm}$ y cada diagonal, $3\sqrt2=\qty{4.24}{\mm}$. El primer miembro vale $\qty{8.49}{\mm}$, y el segundo, $12/\sqrt2=\qty{8.49}{\mm}$. Encajan, como debe ser: una dilatación uniforme solo cambia la escala.
+
+| Lado | Conjunto | Dimensión | Significado |
+|:-----------------|:-------------------------|:------:|:--------------------------------|
+| Fuerzas internas y deformaciones ($n_e$) | imagen de $\mat{B}$ | $n_l-g_m$ | deformaciones que encajan |
+| | núcleo de $\mat{B}\T$ | $g_h$ | autotensiones |
+| Desplazamientos y cargas ($n_l$) | imagen de $\mat{B}\T$ | $n_e-g_h$ | cargas soportables |
+| | núcleo de $\mat{B}$ | $g_m$ | mecanismos |
+
+: Los cuatro subespacios en el lenguaje de estructuras. En cada lado, los dos conjuntos son ortogonales {#tbl-3-subespacios tbl-colwidths="[29,24,15,32]"}
+
+Con esta tabla se clasifica cualquier estructura:
+
+- $g_h=0$ y $g_m=0$: isostática y estable. Soporta toda carga y admite cualquier error de longitud sin esforzarse.
+- $g_h>0$ y $g_m=0$: hiperestática y estable. Soporta toda carga, pero los errores de longitud la esfuerzan.
+- $g_h=0$ y $g_m>0$: mecanismo. Solo soporta algunas cargas.
+- $g_h>0$ y $g_m>0$: ambas cosas a la vez. Existe, y el @exm-3-colineal la estudia.
+
+## Deformaciones impuestas {#sec-3-impuestas}
+
+Hasta aquí, la deformación de un elemento se debía a su fuerza. Hay otras causas. La deformación total es
+$$
+\vet{d}=\mat{C}\,\vet{s}+\vet{d}_0,
+$$ {#eq-3-constitutiva}
+donde $\mat{C}$ es la matriz de [flexibilidad de los elementos]{.indice entrada="matriz!de flexibilidad"}, inversa de $\mat{S}$, y $\vet{d}_0$ reúne las [deformaciones impuestas]{.indice}: las que habría sin fuerza alguna. En una barra, $C_{ee}=L/(EA)$. Los tres orígenes habituales son:
+
+**Temperatura.** Una barra libre que se calienta $\Delta T$ se alarga $d_0=\alpha\,\Delta T\,L$.
+
+**Error de montaje.** Una barra fabricada $\delta$ más corta que la distancia teórica entre sus nudos tiene $d_0=-\delta$: para ella, el estado «sin fuerza» corresponde a un acortamiento.
+
+**Movimiento de apoyos.** Sean $\vet{u}_r$ los movimientos conocidos y $\mat{B}_r$ las columnas de la matriz completa que les corresponden. El alargamiento total es $\mat{B}\vet{u}+\mat{B}_r\vet{u}_r$. Al igualarlo a $\mat{C}\vet{s}$ y pasar el término conocido al otro lado,
+$$
+\mat{B}\vet{u}=\mat{C}\vet{s}-\mat{B}_r\vet{u}_r .
+$$
+Un asentamiento equivale, por tanto, a una deformación impuesta $\vet{d}_0=-\mat{B}_r\vet{u}_r$.
+
+En los tres casos, las ecuaciones del problema son las mismas:
+$$
+\boxed{\;\mat{B}\T\vet{s}=\vet{f}\qquad\text{(equilibrio)},\qquad \mat{B}\vet{u}=\mat{C}\vet{s}+\vet{d}_0\qquad\text{(compatibilidad y material)}\;}
+$$ {#eq-3-sistema}
+Son $n_l+n_e$ ecuaciones con $n_l+n_e$ incógnitas, $\vet{u}$ y $\vet{s}$. Los dos métodos solo difieren en cuál se elimina primero.
+
+::: {.error-frecuente titulo="Error frecuente: el signo de la barra corta"}
+Una barra **corta** tiene $d_0<0$ y queda **traccionada** si la estructura se opone: hay que estirarla para montarla. Una barra **caliente** tiene $d_0>0$ y queda **comprimida**. Si el resultado sale al revés, el signo de $\vet{d}_0$ está cambiado.
+:::
+
+## El método de flexibilidad {#sec-3-flexibilidad}
+
+### Deducción
+
+Se supone la estructura estable, $g_m=0$. Entonces $\rango\mat{B}\T=n_l$ y puede aplicarse el @lem-3-particion.
+
+**Paso 1. Cumplir el equilibrio.** Se eligen $g_h$ fuerzas [redundantes]{.indice entrada="redundante"} $\vet{x}$. La estructura que queda al cortarlas, isostática y estable, se llama [estructura primaria]{.indice}. La @eq-3-particion se escribe
+$$
+\vet{s}=\mat{G}_0\,\vet{f}+\mat{G}\,\vet{x},\qquad \mat{B}\T\mat{G}_0=\mat{I},\qquad \mat{B}\T\mat{G}=\mat{0}.
+$$ {#eq-3-fuerzas}
+Cada columna de $\mat{G}_0$ contiene las fuerzas de la estructura primaria debidas a una carga unitaria. Cada columna de $\mat{G}$ contiene las debidas a una redundante unitaria: es una autotensión. A mano, $\mat{G}_0\vet{f}=\vet{s}_0$ se obtiene directamente resolviendo la estructura primaria con las cargas reales. Cualquier $\vet{x}$ da fuerzas en equilibrio; falta averiguar cuál es el verdadero.
+
+**Paso 2. Imponer la compatibilidad.** Las deformaciones $\mat{C}\vet{s}+\vet{d}_0$ deben encajar. Por el @thm-3-admisibles (b), deben ser ortogonales a las autotensiones:
+$$
+\mat{G}\T(\mat{C}\vet{s}+\vet{d}_0)=\vet{0}.
+$$ {#eq-3-compatibilidad}
+
+**Paso 3. Resolver.** Al sustituir la @eq-3-fuerzas,
+$$
+\mat{F}_x\,\vet{x}=-\mat{G}\T(\mat{C}\vet{s}_0+\vet{d}_0),\qquad \mat{F}_x=\mat{G}\T\mat{C}\,\mat{G}.
+$$ {#eq-3-fx}
+
+**Paso 4. Desplazamientos.** De la @eq-3-sistema, $\mat{B}\vet{u}=\mat{C}\vet{s}+\vet{d}_0$. Se multiplica por $\mat{G}_0\T$ y se usa $\mat{G}_0\T\mat{B}=(\mat{B}\T\mat{G}_0)\T=\mat{I}$:
+$$
+\vet{u}=\mat{G}_0\T(\mat{C}\vet{s}+\vet{d}_0).
+$$ {#eq-3-despl}
+
+### Qué significa cada término
+
+La componente $i$ de $\mat{G}\T(\mat{C}\vet{s}_0+\vet{d}_0)$ es $\sum_e G_{ei}(C_es_{0e}+d_{0e})$. Es exactamente la fórmula de la carga unitaria (@thm-2-unitaria) para el movimiento relativo de los labios del corte $i$, causado por las cargas y las deformaciones impuestas. El elemento $(\mat{F}_x)_{ij}$ es ese movimiento en el corte $i$ causado por $x_j=1$. La @eq-3-fx dice, entonces, que las redundantes **cierran los cortes**.
+
+De igual forma, la @eq-3-despl es la carga unitaria aplicada a la estructura primaria: la columna $i$ de $\mat{G}_0$ es el estado auxiliar isostático. El capítulo anterior aseguró que podía usarse, y aquí la libertad de elegirlo aparece como la identidad $\mat{B}\T\mat{G}_0=\mat{I}$, que muchas matrices $\mat{G}_0$ cumplen.
+
+::: {#thm-3-flexibilidad}
+## El método de flexibilidad siempre funciona
+
+En una estructura estable, con todos los elementos de flexibilidad positiva, $\mat{F}_x$ es simétrica y definida positiva. La @eq-3-fx tiene solución única para cualesquiera cargas y deformaciones impuestas.
+:::
+
+::: {.proof}
+$\mat{F}_x\T=\mat{G}\T\mat{C}\T\mat{G}=\mat{F}_x$, porque $\mat{C}$ es simétrica. Para $\vet{x}\neq\vet{0}$, el vector $\mat{G}\vet{x}$ no es nulo, ya que las columnas de $\mat{G}$ son independientes. Entonces $\vet{x}\T\mat{F}_x\vet{x}=(\mat{G}\vet{x})\T\mat{C}(\mat{G}\vet{x})>0$, porque $\mat{C}$ es definida positiva. Una matriz definida positiva es invertible (@lem-inversa).
+:::
+
+### Aplicación al panel
+
+Todas las barras del panel tienen $A=\qty{1000}{\mm\squared}$ y $E=\qty{200}{\GPa}$, así que $EA=\qty{200000}{\kN}$. Los lados tienen $C=3000/200\,000=\qty{0.0150}{\mm\per\kN}$ y las diagonales, $C=4243/200\,000=\qty{0.02121}{\mm\per\kN}$. Actúa una carga horizontal de $\qty{60}{\kN}$ hacia la derecha en el nudo 3.
+
+*Estructura primaria.* Se corta la diagonal 6. En el nudo 4 no hay carga, y sin la barra 6 sus dos barras son perpendiculares: $s_3=s_4=0$. En el nudo 3, $rs_5=60$ da $s_5=\qty{84.85}{\kN}$, y $s_2+rs_5=0$ da $s_2=\qty{-60}{\kN}$. En el nudo 2, $s_1=0$.
+
+*Autotensión.* Es la @eq-3-gpanel, que ya tiene un uno en la barra 6.
+
+*Compatibilidad.* La flexibilidad y el movimiento del corte son
+$$
+F_x=\sum_eC_eg_e^2=4(0.0150)(0.5)+2(0.02121)(1)=\qty{0.07243}{\mm\per\kN},
+$$
+$$
+\sum_eC_eg_es_{0e}=0.0150(-0.7071)(-60)+0.02121(1)(84.85)=0.6364+1.8000=\qty{2.4364}{\mm}.
+$$
+*Redundante.* $x=-2.4364/0.07243=\qty{-33.64}{\kN}$. La diagonal 6 trabaja en compresión.
+
+*Fuerzas.* $\vet{s}=\vet{s}_0+x\,\vet{g}$:
+$$
+\vet{s}=\begin{bmatrix}0\\-60\\0\\0\\84.85\\0\end{bmatrix}-33.64\begin{bmatrix}-0.7071\\-0.7071\\-0.7071\\-0.7071\\1\\1\end{bmatrix}=\begin{bmatrix}23.79\\-36.21\\23.79\\23.79\\51.21\\-33.64\end{bmatrix}\text{ kN}.
+$$
+*Comprobación.* En el nudo 3, el equilibrio horizontal es $s_3+rs_5=23.79+36.21=60.00$. El encaje de la @eq-3-encaje exige que $d_5+d_6=0.02121(51.21-33.64)=\qty{0.3728}{\mm}$ sea igual a $0.0150(23.79-36.21+23.79+23.79)/\sqrt2=\qty{0.3729}{\mm}$. La última cifra difiere por redondeo.
+
+Con una sola incógnita se ha resuelto un problema que el método de rigidez plantea con cinco.
+
+### La elección de las redundantes no cambia el resultado {#sec-3-eleccion}
+
+¿Y si se hubiera cortado otra barra? Las redundantes serían distintas y los pasos intermedios también. El resultado, no.
+
+::: {#thm-3-eleccion}
+## Invariancia respecto de la estructura primaria
+
+Sean $(\mat{G}_0,\mat{G})$ y $(\mat{G}_0',\mat{G}')$ las matrices de dos estructuras primarias válidas. Ambas conducen a las mismas fuerzas $\vet{s}$ y a los mismos desplazamientos $\vet{u}$.
+:::
+
+::: {.proof}
+Las columnas de $\mat{G}$ y las de $\mat{G}'$ son dos bases del mismo espacio, el núcleo de $\mat{B}\T$. Entonces $\mat{G}'=\mat{G}\mat{H}$, con $\mat{H}$ invertible. Como $\mat{B}\T(\mat{G}_0'-\mat{G}_0)=\mat{I}-\mat{I}=\mat{0}$, las columnas de la diferencia también son autotensiones: $\mat{G}_0'=\mat{G}_0+\mat{G}\mat{M}$ para cierta matriz $\mat{M}$.
+
+Sea $\vet{s}'=\mat{G}_0'\vet{f}+\mat{G}'\vet{x}'$ la segunda solución. Puede escribirse $\vet{s}'=\mat{G}_0\vet{f}+\mat{G}(\mat{M}\vet{f}+\mat{H}\vet{x}')$, que tiene la forma de la @eq-3-fuerzas con $\vet{x}=\mat{M}\vet{f}+\mat{H}\vet{x}'$. Cumple además ${\mat{G}'}\T(\mat{C}\vet{s}'+\vet{d}_0)=\mat{H}\T\mat{G}\T(\mat{C}\vet{s}'+\vet{d}_0)=\vet{0}$. Al multiplicar por la inversa de $\mat{H}\T$ se obtiene la @eq-3-compatibilidad con las matrices de la primera estructura. Su solución es única (@thm-3-flexibilidad), luego $\vet{s}'=\vet{s}$.
+
+En los desplazamientos, $\vet{u}'={\mat{G}_0'}\T(\mat{C}\vet{s}+\vet{d}_0)=\vet{u}+\mat{M}\T\mat{G}\T(\mat{C}\vet{s}+\vet{d}_0)=\vet{u}$.
+:::
+
+El teorema vale en aritmética exacta. Con números redondeados, unas elecciones son mucho mejores que otras, como se verá en la @sec-3-costo.
+
+## El método de rigidez, con deformaciones impuestas {#sec-3-rigidez}
+
+Ahora se elimina $\vet{s}$ en lugar de $\vet{u}$. De la @eq-3-sistema se despeja la fuerza,
+$$
+\vet{s}=\mat{S}(\mat{B}\vet{u}-\vet{d}_0),
+$$ {#eq-3-srigidez}
+y se lleva al equilibrio: $\mat{B}\T\mat{S}\mat{B}\vet{u}-\mat{B}\T\mat{S}\vet{d}_0=\vet{f}$. Es decir,
+$$
+\mat{K}\vet{u}=\vet{f}+\mat{B}\T\mat{S}\,\vet{d}_0,\qquad \mat{K}=\mat{B}\T\mat{S}\mat{B}.
+$$ {#eq-3-krigidez}
+
+El término nuevo se entiende con la imagen de bloquear y soltar:
+
+1. **Bloquear.** Con todos los nudos fijos, $\vet{u}=\vet{0}$, los elementos no pueden adoptar su deformación $\vet{d}_0$ y aparecen las fuerzas $-\mat{S}\vet{d}_0$. Para sostener los nudos, los bloqueos ejercen $-\mat{B}\T\mat{S}\vet{d}_0$.
+2. **Soltar.** Retirar los bloqueos equivale a aplicar las fuerzas opuestas, $+\mat{B}\T\mat{S}\vet{d}_0$. La estructura se mueve $\vet{u}$ y los elementos ganan $\mat{S}\mat{B}\vet{u}$.
+3. **Sumar.** La fuerza final es la suma de las dos etapas, la @eq-3-srigidez.
+
+Las cargas repartidas en vigas se tratarán igual en el capítulo 5: la viga bloqueada tendrá momentos de empotramiento, y las fuerzas opuestas serán las cargas nodales equivalentes.
+
+::: {.error-frecuente titulo="Error frecuente: olvidar la primera etapa"}
+Con temperatura o errores de montaje, la fuerza **no** es $\mat{S}\mat{B}\vet{u}$. Hay que restar $\mat{S}\vet{d}_0$. El caso extremo lo deja claro: una barra calentada entre dos muros rígidos no se mueve, $\vet{u}=\vet{0}$, y sin embargo está comprimida con $EA\,\alpha\,\Delta T$.
+:::
+
+**En el panel, con la carga de $\qty{60}{\kN}$.** El sistema es de $5\times5$. Con el programa resulta $\vet{u}=[\,0.357\;\;2.080\;\;-0.543\;\;1.723\;\;0.357\,]\T$ mm. La fuerza en la diagonal 5 es $s_5=r(u_3+v_3)/C_5=0.7071(2.080-0.543)/0.02121=\qty{51.2}{\kN}$, igual que con el método de flexibilidad.
+
+## Los dos métodos son equivalentes {#sec-3-equivalencia}
+
+### La demostración
+
+::: {#thm-3-equivalencia}
+## Equivalencia
+
+En una estructura estable con elementos de rigidez finita y positiva:
+
+(a) El sistema de la @eq-3-sistema tiene solución única, y los métodos de rigidez y de flexibilidad la obtienen.
+
+(b) La matriz de flexibilidad de la estructura, que da $\vet{u}=\mat{F}\vet{f}$ cuando $\vet{d}_0=\vet{0}$, es la inversa de la de rigidez:
+$$
+\mat{F}=\mat{K}^{-1}=\mat{G}_0\T\left(\mat{C}-\mat{C}\mat{G}\mat{F}_x^{-1}\mat{G}\T\mat{C}\right)\mat{G}_0 .
+$$ {#eq-3-inversa}
+
+(c) Las fuerzas debidas solo a deformaciones impuestas son $\vet{s}=-\mat{Z}\,\vet{d}_0$, con
+$$
+\mat{Z}=\mat{G}\mat{F}_x^{-1}\mat{G}\T=\mat{S}-\mat{S}\mat{B}\mat{K}^{-1}\mat{B}\T\mat{S}.
+$$ {#eq-3-z}
+:::
+
+::: {.proof}
+*Parte (a), unicidad.* La diferencia de dos soluciones cumple $\mat{B}\T\vet{s}=\vet{0}$ y $\mat{B}\vet{u}=\mat{C}\vet{s}$. Se multiplica la segunda por $\vet{s}\T$: $\vet{s}\T\mat{C}\vet{s}=\vet{s}\T\mat{B}\vet{u}=(\mat{B}\T\vet{s})\T\vet{u}=0$. Como $\mat{C}$ es definida positiva, $\vet{s}=\vet{0}$. Entonces $\mat{B}\vet{u}=\vet{0}$ y, al no haber mecanismos, $\vet{u}=\vet{0}$.
+
+*Parte (a), rigidez.* $\mat{K}=\mat{B}\T\mat{S}\mat{B}$ es definida positiva porque $\nucleo\mat{B}=\{\vet{0}\}$: si $\vet{u}\neq\vet{0}$, $\vet{u}\T\mat{K}\vet{u}=(\mat{B}\vet{u})\T\mat{S}(\mat{B}\vet{u})>0$. La @eq-3-krigidez tiene, pues, solución, y por construcción cumple las dos ecuaciones del sistema.
+
+*Parte (a), flexibilidad.* La fuerza $\vet{s}=\mat{G}_0\vet{f}+\mat{G}\vet{x}$ cumple el equilibrio. La @eq-3-compatibilidad y el @thm-3-admisibles (b) aseguran que existe $\vet{u}$ con $\mat{B}\vet{u}=\mat{C}\vet{s}+\vet{d}_0$, y la @eq-3-despl lo calcula. Es también solución del sistema. Como solo hay una, ambas coinciden.
+
+*Parte (b).* Con $\vet{d}_0=\vet{0}$, el método de rigidez da $\vet{u}=\mat{K}^{-1}\vet{f}$. En el de flexibilidad, $\vet{x}=-\mat{F}_x^{-1}\mat{G}\T\mat{C}\mat{G}_0\vet{f}$, de donde $\vet{s}=(\mat{G}_0-\mat{G}\mat{F}_x^{-1}\mat{G}\T\mat{C}\mat{G}_0)\vet{f}$ y $\vet{u}=\mat{G}_0\T\mat{C}\vet{s}$. Al sustituir aparece la matriz de la @eq-3-inversa. Ambas expresiones coinciden para todo $\vet{f}$, luego las matrices son iguales.
+
+*Parte (c).* Con $\vet{f}=\vet{0}$, el método de flexibilidad da $\vet{x}=-\mat{F}_x^{-1}\mat{G}\T\vet{d}_0$ y $\vet{s}=\mat{G}\vet{x}=-\mat{G}\mat{F}_x^{-1}\mat{G}\T\vet{d}_0$. El de rigidez da $\vet{u}=\mat{K}^{-1}\mat{B}\T\mat{S}\vet{d}_0$ y $\vet{s}=\mat{S}\mat{B}\vet{u}-\mat{S}\vet{d}_0=-(\mat{S}-\mat{S}\mat{B}\mat{K}^{-1}\mat{B}\T\mat{S})\vet{d}_0$. De nuevo coinciden para todo $\vet{d}_0$.
+:::
+
+::: {#cor-3-isostatica}
+## Estructuras isostáticas
+
+Si $g_h=0$, las deformaciones impuestas no producen fuerzas, y $\mat{F}=\mat{G}_0\T\mat{C}\mat{G}_0$ con $\mat{G}_0=\mat{B}^{-\mathsf{T}}$.
+:::
+
+::: {.proof}
+Sin autotensiones no hay columnas en $\mat{G}$. El término con $\mat{F}_x$ desaparece de la @eq-3-inversa y $\mat{Z}=\mat{0}$. La matriz $\mat{B}\T$ es cuadrada e invertible, y $\mat{B}\T\mat{G}_0=\mat{I}$ obliga a $\mat{G}_0=(\mat{B}\T)^{-1}$.
+:::
+
+El corolario responde una pregunta clásica: por qué una viga isostática no se esfuerza con un asentamiento y una continua sí. La razón no es la forma, sino la existencia de autotensiones. Un asentamiento solo puede producir fuerzas que se equilibren sin carga; si no hay ninguna distribución así, no hay fuerzas.
+
+### Lo que las cargas y las deformaciones tienen de distinto {#sec-3-escala}
+
+Se multiplican todas las rigideces por un mismo factor $\beta$: $\mat{S}\to\beta\mat{S}$, $\mat{C}\to\mat{C}/\beta$.
+
+- **Con cargas.** $\mat{F}_x$ y $\mat{G}\T\mat{C}\vet{s}_0$ se dividen entre $\beta$. Las redundantes no cambian: las fuerzas dependen solo de las **relaciones** entre rigideces. Los desplazamientos se dividen entre $\beta$.
+- **Con deformaciones impuestas.** $\mat{F}_x$ se divide entre $\beta$, pero $\mat{G}\T\vet{d}_0$ no cambia. Las fuerzas se **multiplican** por $\beta$. Los desplazamientos no cambian.
+
+La consecuencia para el diseño es importante: aumentar todas las secciones reduce los esfuerzos debidos a cargas, pero no los debidos a asentamientos o temperatura. Las fuerzas crecen en la misma proporción que las áreas.
+
+::: {.nota-diseno titulo="Rigidez a corto y a largo plazo"}
+En concreto, las deformaciones impuestas lentas, como la retracción o un asentamiento gradual, producen fuerzas menores que las calculadas con el módulo instantáneo, porque la fluencia lenta reduce la rigidez efectiva. En la notación de esta sección, equivale a $\beta<1$. Los valores que deben usarse los fija la norma aplicable.
+:::
+
+## Cuánta redundancia tiene cada barra {#sec-3-redundancia}
+
+### Reparto del grado de hiperestaticidad
+
+El número $g_h=2$ de la armadura inicial es un dato global. No distingue una diagonal, que tiene una compañera cruzada, de un cordón, que no la tiene. La matriz $\mat{Z}$ permite repartirlo.
+
+En lo que sigue, cada elemento tiene una sola deformación, de modo que $\mat{S}$ es diagonal con términos $k_e$. Se impone una deformación $d_0$ solo en la barra $e$. Si la barra estuviera entre muros rígidos, la fuerza sería $-k_ed_0$. En la estructura real es $-Z_{ee}d_0$, menor, porque los nudos ceden. El cociente entre ambas mide cuánto se opone el resto de la estructura.
+
+::: {#def-3-redundancia}
+## Redundancia de un elemento
+
+La [redundancia]{.indice entrada="redundancia de un elemento"} del elemento $e$ es $r_e=Z_{ee}/k_e$. En función de la rigidez,
+$$
+r_e=1-k_e\,\vet{b}_e\T\mat{K}^{-1}\vet{b}_e ,
+$$ {#eq-3-redundancia}
+donde $\vet{b}_e\T$ es la fila $e$ de $\mat{B}$.
+:::
+
+La segunda expresión sale del término diagonal de la @eq-3-z: $Z_{ee}=k_e-k_e\vet{b}_e\T\mat{K}^{-1}\vet{b}_ek_e$.
+
+::: {#thm-3-redundancia}
+## Propiedades de la redundancia
+
+En una estructura estable con $k_e>0$:
+
+(a) $0\le r_e\le1$ y $\sum_er_e=g_h$.
+
+(b) Al retirar la barra $e$, la estructura queda estable si y solo si $r_e>0$.
+
+(c) Si las cargas son fijas y no hay deformaciones impuestas, $\displaystyle\frac{\partial s_e}{\partial k_e}\,\frac{k_e}{s_e}=r_e$ siempre que $s_e\neq0$.
+:::
+
+::: {.proof}
+*Parte (a).* $Z_{ee}$ es el término diagonal de $\mat{G}\mat{F}_x^{-1}\mat{G}\T$, semidefinida positiva, luego $r_e\ge0$. Y $\vet{b}_e\T\mat{K}^{-1}\vet{b}_e\ge0$ porque $\mat{K}^{-1}$ es definida positiva, luego $r_e\le1$. Para la suma se usa la traza, que es la suma de los términos diagonales y cumple $\operatorname{tr}(\mat{X}\mat{Y})=\operatorname{tr}(\mat{Y}\mat{X})$, puesto que ambas valen $\sum_{ij}X_{ij}Y_{ji}$:
+$$
+\sum_ek_e\vet{b}_e\T\mat{K}^{-1}\vet{b}_e=\operatorname{tr}(\mat{S}\mat{B}\mat{K}^{-1}\mat{B}\T)=\operatorname{tr}(\mat{K}^{-1}\mat{B}\T\mat{S}\mat{B})=\operatorname{tr}\mat{I}=n_l .
+$$
+Por tanto, $\sum r_e=n_e-n_l$, que es $g_h$ en una estructura estable (@thm-conteo).
+
+*Parte (b).* Sin la barra, la matriz es $\mat{K}'=\mat{K}-k_e\vet{b}_e\vet{b}_e\T$. Si $r_e=0$, se toma $\vet{y}=\mat{K}^{-1}\vet{b}_e$. Entonces $\mat{K}'\vet{y}=\vet{b}_e(1-k_e\vet{b}_e\T\mat{K}^{-1}\vet{b}_e)=r_e\vet{b}_e=\vet{0}$. Además $\vet{y}\neq\vet{0}$, porque $r_e=0$ impide que $\vet{b}_e$ sea nulo. $\mat{K}'$ es singular y hay un mecanismo. A la inversa, sea $r_e>0$ y $\mat{K}'\vet{y}=\vet{0}$. Entonces $\mat{K}\vet{y}=k_e\vet{b}_e(\vet{b}_e\T\vet{y})$, de donde $\vet{y}=k_e(\vet{b}_e\T\vet{y})\mat{K}^{-1}\vet{b}_e$. Al multiplicar por $\vet{b}_e\T$ queda $\vet{b}_e\T\vet{y}=(1-r_e)\,\vet{b}_e\T\vet{y}$, así que $\vet{b}_e\T\vet{y}=0$ y, por la expresión anterior, $\vet{y}=\vet{0}$. No hay mecanismos.
+
+*Parte (c).* Se deriva $\mat{K}\vet{u}=\vet{f}$ respecto de $k_e$, con $\partial\mat{K}/\partial k_e=\vet{b}_e\vet{b}_e\T$:
+$$
+\vet{b}_e\vet{b}_e\T\vet{u}+\mat{K}\frac{\partial\vet{u}}{\partial k_e}=\vet{0}\quad\Rightarrow\quad\frac{\partial\vet{u}}{\partial k_e}=-\mat{K}^{-1}\vet{b}_e\,(\vet{b}_e\T\vet{u}).
+$$
+Como $s_e=k_e\vet{b}_e\T\vet{u}$,
+$$
+\frac{\partial s_e}{\partial k_e}=\vet{b}_e\T\vet{u}-k_e\vet{b}_e\T\mat{K}^{-1}\vet{b}_e\,(\vet{b}_e\T\vet{u})=r_e\,\vet{b}_e\T\vet{u}=r_e\,\frac{s_e}{k_e}.
+$$
+:::
+
+### Cómo se usa
+
+La redundancia resume tres respuestas en un solo número entre cero y uno:
+
+- **Si $r_e=0$**, la fuerza de la barra se obtiene solo con equilibrio. No le afectan ni su rigidez ni los errores de montaje, y su fallo derriba la estructura.
+- **Si $r_e$ es cercana a uno**, la barra está casi sujeta por el resto. Un error de longitud produce casi la fuerza máxima, $k_ed_0$; reforzarla atrae carga casi en la misma proporción; y perderla importa poco para la estabilidad.
+
+**En el panel.** Con $Z_{ee}=g_e^2/F_x$ y $k_e=1/C_e$, resulta $r_e=C_eg_e^2/F_x$. Los lados tienen $r=0.0150(0.5)/0.07243=0.104$ y las diagonales, $r=0.02121/0.07243=0.293$. La suma, $4(0.1036)+2(0.2929)=1.000$, es $g_h$. Si se duplicara la rigidez de la diagonal 5, su fuerza crecería, pero mucho menos que el doble.
+
+::: {.error-frecuente titulo="Hiperestática no significa segura"}
+Una estructura puede tener $g_h=10$ y contener una barra con $r_e=0$. La redundancia de una zona no protege a otra. Tampoco basta con que $r_e>0$: el teorema habla de estabilidad, no de resistencia. Tras la pérdida de una barra, las demás deben poder con la nueva distribución de fuerzas (@exr-3-falla).
+:::
+
+## Energía: la versión dual y las cotas {#sec-3-energia}
+
+El @thm-2-minima dice que, entre los desplazamientos **compatibles**, el real minimiza la energía potencial. El enunciado dual intercambia los papeles.
+
+::: {#thm-3-complementaria}
+## Energía complementaria mínima
+
+Entre todas las fuerzas $\vet{s}$ que equilibran las cargas dadas, las reales son las únicas que hacen mínima
+$$
+\Pi^{*}(\vet{s})=\tfrac12\vet{s}\T\mat{C}\vet{s}+\vet{d}_0\T\vet{s}.
+$$ {#eq-3-pistar}
+:::
+
+::: {.proof}
+Sea $\vet{s}$ la solución real. Cualquier otra distribución en equilibrio con las mismas cargas es $\vet{s}+\mat{G}\vet{y}$ (@lem-3-particion). Al desarrollar,
+$$
+\Pi^{*}(\vet{s}+\mat{G}\vet{y})=\Pi^{*}(\vet{s})+\vet{y}\T\mat{G}\T(\mat{C}\vet{s}+\vet{d}_0)+\tfrac12\vet{y}\T\mat{F}_x\vet{y}.
+$$
+El segundo término es nulo por la compatibilidad (@eq-3-compatibilidad). El tercero es positivo si $\vet{y}\neq\vet{0}$ (@thm-3-flexibilidad).
+:::
+
+Con $\vet{d}_0=\vet{0}$ se obtiene el mínimo trabajo del @cor-2-menabrea, ahora con varias redundantes. La estructura elige, entre todas las formas de equilibrar la carga, la que almacena menos energía.
+
+Los dos principios juntos encierran la solución exacta.
+
+::: {#cor-3-cotas}
+## Cotas de la energía
+
+Con $\vet{d}_0=\vet{0}$, sea $U$ la energía de deformación exacta. Para cualquier desplazamiento $\vet{w}$ y cualquier distribución $\vet{\sigma}$ en equilibrio con $\vet{f}$,
+$$
+\vet{f}\T\vet{w}-\tfrac12\vet{w}\T\mat{K}\vet{w}\;\le\;U\;\le\;\tfrac12\vet{\sigma}\T\mat{C}\vet{\sigma}.
+$$ {#eq-3-cotas}
+:::
+
+::: {.proof}
+El primer miembro es $-\Pi(\vet{w})$. Por el @thm-2-minima, $\Pi(\vet{w})\ge-U$, y al cambiar de signo resulta la desigualdad izquierda. La derecha es el @thm-3-complementaria, ya que $\Pi^{*}$ en la solución exacta vale $\frac12\vet{s}\T\mat{C}\vet{s}=U$.
+:::
+
+Si actúa una sola carga $P$ con desplazamiento $u_P$, $U=\frac12Pu_P$, y las cotas de energía son cotas de $u_P$. Una estimación compatible da un valor por defecto; una estática, por exceso. Si ambas están cerca, el resultado es fiable aunque ninguna sea exacta. Es una forma de estimar errores que después aprovechan los elementos finitos.
+
+## Costo y precisión: cuándo conviene cada método {#sec-3-costo}
+
+### Número de incógnitas
+
+La @tbl-3-incognitas compara los tamaños. Los pórticos tienen tres grados de libertad por nudo y tres fuerzas internas independientes por barra, como se verá en el capítulo 6.
+
+| Estructura | $n_e$ | $n_l$ | $g_h$ |
+|:------------------------------------------------|:--:|:--:|:--:|
+| Panel cuadrado con dos diagonales | 6 | 5 | 1 |
+| Armadura de la @fig-3-motivo | 10 | 8 | 2 |
+| Viga continua de 10 tramos (solo giros) | 20 | 11 | 9 |
+| Pórtico plano de 1 vano y 1 piso, bases empotradas | 9 | 6 | 3 |
+| Pórtico plano de 3 vanos y 10 pisos, bases empotradas | 210 | 120 | 90 |
+
+: Incógnitas de cada método {#tbl-3-incognitas tbl-colwidths="[64,12,12,12]"}
+
+En el último caso, el pórtico tiene $4\times10$ nudos libres con tres movimientos cada uno, y $40$ columnas más $30$ vigas con tres fuerzas cada una.
+
+Si solo contara el número de incógnitas, la flexibilidad ganaría en casi todos. A mano, así es. En un programa pesan más otros factores:
+
+- **Automatización.** En rigidez no hay nada que elegir: las incógnitas son siempre los desplazamientos nodales. En flexibilidad hay que hallar una estructura primaria estable, y el criterio humano es difícil de programar.
+- **Matriz dispersa.** $K_{ij}$ solo es distinto de cero si los grados de libertad $i$ y $j$ comparten un elemento. En $\mat{F}_x$, dos redundantes se acoplan si sus autotensiones comparten elementos; una mala elección llena la matriz.
+- **Muchos casos de carga.** Una vez factorizada $\mat{K}$, cada caso adicional cuesta poco. En flexibilidad, cada caso exige además resolver la estructura primaria.
+
+Por eso los programas comerciales usan rigidez. La flexibilidad conserva tres usos: el cálculo a mano con pocas redundantes, la comprensión del efecto de las deformaciones impuestas y la deducción de matrices de elementos con sección variable, que se verá en el capítulo 10.
+
+### Precisión: la elección de las redundantes sí importa {#sec-3-precision}
+
+El @thm-3-eleccion garantiza el mismo resultado con cualquier estructura primaria, pero en aritmética exacta. Considérese una viga continua de $n$ tramos iguales. Hay dos elecciones naturales:
+
+- **Los momentos en los apoyos.** Al cortar la continuidad quedan $n$ vigas simplemente apoyadas. Un momento unitario en un apoyo solo afecta a sus dos tramos: $\mat{F}_x$ es tridiagonal.
+- **Las reacciones intermedias.** Al retirarlas queda una sola viga muy larga. Una fuerza unitaria la deforma entera: $\mat{F}_x$ es una matriz llena, y sus filas se parecen mucho entre sí.
+
+La @fig-3-condicion muestra el efecto. Con los momentos, el número de condición se mantiene por debajo de tres. Con las reacciones crece aproximadamente como $n^4$ y alcanza $7.7\times10^4$ en veinte tramos. El @exm-3-condicion explica el origen de esos números.
+
+```{python}
+#| label: fig-3-condicion
+#| fig-cap: "Número de condición en una viga continua de n tramos iguales, según las incógnitas elegidas."
+from dual import vigas_continuas_condicion
+N = np.array([2, 3, 4, 5, 7, 10, 14, 20])
+D = np.array([vigas_continuas_condicion(n) for n in N])
+fig, a = plt.subplots(figsize=(estilo.ANCHO, 2.8))
+for j, (t, c, m, ls) in enumerate((("redundantes: reacciones", estilo.TERRA, "s", "--"), ("redundantes: momentos", estilo.AZUL, "o", "-"), ("rigidez: giros", estilo.GRIS, "D", ":"))):
+    a.loglog(N, D[:, j], color=c, marker=m, ls=ls, ms=4.5, label=t)
+a.set(xlabel="número de tramos, $n$", ylabel="número de condición", ylim=(.7, 3e5)); a.set_xticks([2, 3, 5, 10, 20], ["2", "3", "5", "10", "20"]); a.minorticks_off(); a.legend(loc="upper left", fontsize=9); plt.show()
+```
+
+La regla general es **elegir redundantes de efecto local**: autotensiones que abarquen pocos elementos y se solapen poco. El método de rigidez cumple esa regla por sí mismo, porque mover un nudo solo deforma los elementos que llegan a él.
+
+El método de rigidez tampoco es inmune. Si un elemento es mucho más rígido que sus vecinos, $\mat{K}$ se condiciona mal. El límite de rigidez infinita, sencillo en flexibilidad ($C_e=0$), es imposible en rigidez ($k_e=\infty$). El capítulo 11 tratará esos casos.
+
+## Interpretación física y límites de validez {#sec-3-limites}
+
+Cada resultado del capítulo descansa en hipótesis concretas. La @tbl-3-limites las reúne e indica qué cambia cuando no se cumplen.
+
+| Resultado | Hipótesis | Si no se cumple |
+|:--------------------------|:---------------------------|:---------------------------------|
+| $\mat{B}\T$ es la matriz de equilibrio | desplazamientos pequeños | el equilibrio depende de $\vet{u}$; aparece la rigidez geométrica (capítulo 13) |
+| Autotensiones y mecanismos | solo geometría y conexiones | no dependen del material, pero sí de la posición: una geometría casi alineada es casi un mecanismo |
+| Método de flexibilidad | $g_m=0$, $\mat{C}$ constante | con material no lineal cambia $\mat{C}$, pero la @eq-3-fuerzas sigue siendo válida |
+| Método de rigidez | $g_m=0$, rigideces finitas | un elemento rígido exige tratarse como restricción |
+| Redundancia $r_e$ | comportamiento lineal | mide rigidez relativa, no reserva de resistencia |
+
+: Alcance de los resultados del capítulo {#tbl-3-limites tbl-colwidths="[28,28,44]"}
+
+Merece atención la segunda fila de la tabla. El análisis de $\mat{B}$ supone la geometría inicial. Un mecanismo hallado así puede ser **infinitesimal**: el movimiento empieza libre, pero al crecer estira las barras y encuentra resistencia. El cable del @exm-2-cable era un caso.
+
+También conviene separar lo que depende del material y lo que no. Las matrices $\mat{B}$, $\mat{G}_0$ y $\mat{G}$ son pura geometría. Las rigideces solo intervienen al elegir, entre las infinitas distribuciones en equilibrio, la compatible. Por eso, en una estructura dúctil, la distribución elástica no es la única segura: el análisis plástico aprovecha las demás.
+
+## Procedimiento de cálculo {#sec-3-procedimiento}
+
+**Datos comunes.** Numerar elementos y desplazamientos libres. Escribir $\mat{B}$ por filas con la geometría. Calcular $\mat{C}$ y $\vet{d}_0$. *Control:* una columna de $\mat{B}$, leída como ecuación, debe ser el equilibrio de un nudo.
+
+**Método de flexibilidad**
+
+1. Calcular $g_h=n_e-n_l$ y comprobar que no hay mecanismos.
+2. Elegir las redundantes. *Control:* la estructura primaria es estable y las autotensiones, locales.
+3. Hallar $\vet{s}_0$ con las cargas y $\mat{G}$ con cada redundante unitaria. *Control:* equilibrio de cada nudo en cada estado.
+4. Formar $\mat{F}_x=\mat{G}\T\mat{C}\mat{G}$ y el término $\mat{G}\T(\mat{C}\vet{s}_0+\vet{d}_0)$. *Control:* simetría y diagonal positiva.
+5. Resolver $\vet{x}$ y sumar $\vet{s}=\vet{s}_0+\mat{G}\vet{x}$.
+6. Obtener los desplazamientos con $\mat{G}_0\T(\mat{C}\vet{s}+\vet{d}_0)$.
+
+**Método de rigidez**
+
+1. Ensamblar $\mat{K}=\mat{B}\T\mat{S}\mat{B}$.
+2. Sumar a las cargas las equivalentes, $\mat{B}\T\mat{S}\vet{d}_0$.
+3. Resolver $\vet{u}$ y recuperar $\vet{s}=\mat{S}(\mat{B}\vet{u}-\vet{d}_0)$.
+
+**Verificación cruzada.** Un resultado es correcto si cumple a la vez $\mat{B}\T\vet{s}=\vet{f}$ y $\mat{G}\T(\mat{C}\vet{s}+\vet{d}_0)=\vet{0}$. Ambas comprobaciones son productos sencillos, y por el @thm-3-equivalencia bastan: no hay otra solución.
+
+{{< include _03-ejemplos.qmd >}}
+
+{{< include _03-cierre.qmd >}}

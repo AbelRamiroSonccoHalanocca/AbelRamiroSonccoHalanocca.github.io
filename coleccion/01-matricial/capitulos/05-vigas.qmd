@@ -1,0 +1,642 @@
+# Vigas {#sec-vigas}
+
+```{python}
+#| include: false
+import sys
+sys.path[:0] = ["codigo", "../comun"]
+import estilo_libro as estilo
+estilo.activar()
+import matplotlib.pyplot as plt, numpy as np
+from viga import Viga, hermite, rigidez_viga
+```
+
+## Un problema real: tres diagramas para una misma viga {#sec-5-motivo}
+
+Una viga de entrepiso está empotrada en un muro, pasa sobre una columna y termina en otra (@fig-5-motivo). Soporta $\qty{20}{\kN\per\m}$ en el primer tramo y una máquina de $\qty{80}{\kN}$ en el centro del segundo. Su rigidez es $EI=\qty{18000}{\kN\m\squared}$. Tres personas la calculan con el método de rigidez, un elemento por tramo y **la misma matriz** $\mat{K}$.
+
+::: {#fig-5-motivo fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=1.15]
+  \pic at(0,0){muroizq};\pic at(6,0){movil};\pic at(9,0){movil};
+  \draw[barra](0,0)--(9,0);
+  \foreach\x/\n/\p in{0/A/below right,6/B/above right,9/C/above right}{\node[nudo]at(\x,0){};\node[\p,font=\small,inner sep=5pt]at(\x,0){\n};}
+  \cargaunif{0.05}{5.95}{0}{.7}{$w=20$ kN/m}
+  \draw[carga,line width=1.2pt](7.5,1.15)node[right]{$P=80$ kN}--(7.5,.06);
+  \draw[cota](0,-1)--node[fill=white,font=\small]{6 m}(6,-1);\draw[cota](6,-1)--node[fill=white,font=\small]{1.5 m}(7.5,-1);\draw[cota](7.5,-1)--node[fill=white,font=\small]{1.5 m}(9,-1);
+\end{tikzpicture}
+```
+La viga del problema. Será el caso conductor del capítulo.
+:::
+
+La primera persona reparte cada carga entre los dos nudos más próximos. La segunda usa las cargas nodales que recomienda su libro y dibuja el momento a partir de los giros. La tercera hace lo mismo y añade un último paso. Estos son sus momentos, en $\unit{\kN\m}$, positivos si traccionan la cara inferior:
+
+| Persona | en A | centro de AB | en B, por la izquierda | en B, por la derecha |
+|:------|:---:|:---:|:-----:|:-----:|
+| 1 | 0 | 0 | 0 | 0 |
+| 2 | −3 | 1.5 | 6 | −24 |
+| 3 | −63 | 31.5 | −54 | −54 |
+
+: Tres respuestas para la misma viga {#tbl-5-motivo}
+
+Los resultados de la primera describen una viga que no trabaja: todas las cargas cayeron en los apoyos. En los de la segunda, el momento salta en B, aunque allí no hay ningún momento aplicado. Solo la tercera acertó. Las tres resolvieron bien el sistema de ecuaciones.
+
+El error no está, por tanto, en la matriz, sino en dos pasos que la rodean: **cómo entra la carga** repartida en un modelo que solo conoce nudos, y **cómo sale el momento** de un modelo que solo entrega movimientos nodales. Este capítulo deduce la matriz de la viga y demuestra cómo dar esos dos pasos. El resultado es sorprendente: bien dados, un solo elemento por tramo produce la solución **exacta**, no una aproximación.
+
+\Needspace{12\baselineskip}
+
+## Objetivos y conocimientos previos {#sec-5-objetivos}
+
+Al terminar el capítulo, el lector podrá:
+
+1. Deducir la matriz de rigidez de una viga por dos caminos y explicar cada columna.
+2. Convertir cualquier carga del tramo en fuerzas nodales equivalentes.
+3. Demostrar cuándo los desplazamientos nodales son exactos y qué no lo es.
+4. Obtener reacciones, cortantes, momentos y la elástica completa.
+5. Resolver vigas continuas con asentamientos, temperatura, rótulas y cargas alternadas.
+6. Estimar hasta dónde llega el efecto de una carga en una viga de muchos tramos.
+
+Se usan los trabajos virtuales en vigas (@thm-2-ptvviga), el método de Ritz (@sec-2-ritz), las deformaciones impuestas (@sec-3-rigidez) y el ensamblaje por tabla de destinos (@thm-4-ensamblaje).
+
+## Matemática necesaria {#sec-5-matematica}
+
+### Ecuaciones diferenciales lineales {#sec-5-edo}
+
+Se escribe $y^{(4)}$ para la cuarta derivada. La ecuación $y^{(4)}=p(x)$ es **lineal**: si $y_a$ e $y_b$ la cumplen con el mismo $p$, su diferencia cumple $y^{(4)}=0$. Toda solución se escribe entonces como suma de dos partes:
+$$
+y(x)=y_p(x)+y_h(x),\qquad y_p^{(4)}=p,\qquad y_h^{(4)}=0 .
+$$ {#eq-5-edo}
+La solución **particular** $y_p$ se ocupa de la carga; cualquiera sirve. La **homogénea** $y_h$ se obtiene integrando cero cuatro veces: es un polinomio cúbico, $c_0+c_1x+c_2x^2+c_3x^3$, con cuatro constantes que se ajustan a cuatro condiciones de los extremos.
+
+*Ejemplo numérico.* Para $y^{(4)}=24$ con $y$ e $y'$ nulos en $x=0$ y en $x=1$, una particular es $x^4$. Vale $1$ y tiene pendiente $4$ en $x=1$, así que la homogénea debe valer $-1$ y tener pendiente $-4$ allí: $c_2+c_3=-1$ y $2c_2+3c_3=-4$, de donde $c_3=-2$ y $c_2=1$. La solución es $x^4-2x^3+x^2=x^2(1-x)^2$.
+
+Dos ideas de este capítulo están ya en el ejemplo. La carga y las condiciones de los extremos se tratan **por separado** y se suman. Y se puede elegir como particular la que tiene extremos nulos: el resto queda en manos de un cúbico.
+
+### Interpolación de Hermite {#sec-5-hermite}
+
+La [interpolación de Hermite]{.indice} es la herramienta central del capítulo. Una recta queda determinada por sus valores en dos puntos. Un cúbico tiene cuatro coeficientes, y conviene fijarlos con el valor **y la pendiente** en los dos extremos, porque una viga se une a la siguiente sin escalones ni quiebres.
+
+::: {#lem-5-hermite}
+## Interpolación cúbica de Hermite
+
+Dados $v_1,\theta_1,v_2,\theta_2$, existe un único polinomio cúbico con $v(0)=v_1$, $v'(0)=\theta_1$, $v(L)=v_2$ y $v'(L)=\theta_2$. Con $\xi=x/L$, es $v=N_1v_1+N_2\theta_1+N_3v_2+N_4\theta_2$, donde
+$$
+\begin{aligned}
+N_1&=1-3\xi^2+2\xi^3, & N_2&=L\,\xi(1-\xi)^2,\\
+N_3&=3\xi^2-2\xi^3, & N_4&=L\,\xi^2(\xi-1).
+\end{aligned}
+$$ {#eq-5-hermite}
+:::
+
+::: {.proof}
+*Existencia.* Basta comprobar que cada función cumple una condición con valor uno y las otras tres con valor cero. Para $N_1$: vale $1$ en $\xi=0$ y $1-3+2=0$ en $\xi=1$; su derivada, $(-6\xi+6\xi^2)/L$, se anula en ambos extremos. Para $N_2$: tiene el factor $\xi$ y el factor doble $(1-\xi)^2$, de modo que se anula en los extremos y su derivada, $(1-\xi)(1-3\xi)$, vale $1$ en $\xi=0$ y $0$ en $\xi=1$. Para $N_3=1-N_1$, los valores son $0$ y $1$ y las pendientes, nulas. Para $N_4$, la derivada es $3\xi^2-2\xi$, que vale $0$ en $\xi=0$ y $1$ en $\xi=1$.
+
+*Unicidad.* La diferencia de dos soluciones es un cúbico que se anula con su derivada en $x=0$ y en $x=L$. Tiene dos raíces dobles, es decir, cuatro raíces contadas con su multiplicidad. Un polinomio de grado tres con cuatro raíces es idénticamente nulo.
+:::
+
+*Ejemplo numérico.* Con $L=\qty{6}{\m}$, $v_1=v_2=0$, $\theta_1=0$ y $\theta_2=\num{0.5e-3}$ rad, el valor en el centro es $N_4(\frac12)\,\theta_2=6\left(\frac14\right)\left(-\frac12\right)(0.5)=\qty{-0.375}{\mm}$. Girar el extremo derecho en sentido antihorario hunde el tramo.
+
+::: {.nota-diseno titulo="Un control que no cuesta nada"}
+Si la viga se traslada, $v_1=v_2=1$ y $\theta_1=\theta_2=0$, y debe resultar $v=1$: en efecto, $N_1+N_3=1$. Si gira como un cuerpo rígido un ángulo unitario alrededor de su extremo izquierdo, $\theta_1=\theta_2=1$, $v_2=L$, y debe resultar $v=x$: $N_2+LN_3+N_4=L(\xi-2\xi^2+\xi^3+3\xi^2-2\xi^3+\xi^3-\xi^2)=L\xi$. Unas funciones de forma que no reproduzcan estos dos movimientos inventarán esfuerzos donde no los hay.
+:::
+
+## La idea física antes de las ecuaciones {#sec-5-idea}
+
+### Cuatro maneras de deformar una viga {#sec-5-cuatro}
+
+Una viga empotrada en sus dos extremos no se mueve. Se afloja un solo movimiento y se le da el valor uno. La forma que adopta es una de las cuatro funciones de Hermite, y las fuerzas necesarias para mantenerla son **una columna** de la matriz de rigidez (@fig-5-idea).
+
+::: {#fig-5-idea fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[shift={(0,0)}]
+  \node[font=\small]at(2,1.55){(a) $v_1=1$};
+  \draw[gris,dotted,line width=.8pt](0,0)--(4,0);
+  \draw[barra]plot[domain=0:4,samples=60](\x,{1-3*(\x/4)^2+2*(\x/4)^3});
+  \node[nudo]at(0,1){};
+  \draw[carga,line width=1pt](0,0.050000000000000044)--(0,0.8);\node[terra,right,font=\footnotesize]at(0,0.19999999999999996){$12EI/L^3$};
+  \draw[carga,line width=1pt](-0.270,1.322)arc(130:230:0.42);\node[terra,left,font=\footnotesize]at(-0.42,1){$6EI/L^2$};
+  \node[nudo]at(4,0){};
+  \draw[carga,line width=1pt](4,-0.2)--(4,-0.95);\node[terra,left,font=\footnotesize]at(4,-0.8){$12EI/L^3$};
+  \draw[carga,line width=1pt](4.270,-0.322)arc(-50:50:0.42);\node[terra,right,font=\footnotesize]at(4.42,0){$6EI/L^2$};
+  \end{scope}
+  \begin{scope}[shift={(7.2,0)}]
+  \node[font=\small]at(2,1.55){(b) $\theta_1=1$};
+  \draw[gris,dotted,line width=.8pt](0,0)--(4,0);
+  \draw[barra]plot[domain=0:4,samples=60](\x,{\x*(1-\x/4)^2});
+  \node[nudo]at(0,0){};
+  \draw[carga,line width=1pt](0,-0.95)--(0,-0.2);\node[terra,right,font=\footnotesize]at(0,-0.8){$6EI/L^2$};
+  \draw[carga,line width=1pt](-0.270,0.322)arc(130:230:0.42);\node[terra,left,font=\footnotesize]at(-0.42,0){$4EI/L$};
+  \node[nudo]at(4,0){};
+  \draw[carga,line width=1pt](4,-0.2)--(4,-0.95);\node[terra,left,font=\footnotesize]at(4,-0.8){$6EI/L^2$};
+  \draw[carga,line width=1pt](4.270,-0.322)arc(-50:50:0.42);\node[terra,right,font=\footnotesize]at(4.42,0){$2EI/L$};
+  \end{scope}
+  \begin{scope}[shift={(0,-3.6)}]
+  \node[font=\small]at(2,1.55){(c) $v_2=1$};
+  \draw[gris,dotted,line width=.8pt](0,0)--(4,0);
+  \draw[barra]plot[domain=0:4,samples=60](\x,{3*(\x/4)^2-2*(\x/4)^3});
+  \node[nudo]at(0,0){};
+  \draw[carga,line width=1pt](0,-0.2)--(0,-0.95);\node[terra,right,font=\footnotesize]at(0,-0.8){$12EI/L^3$};
+  \draw[carga,line width=1pt](-0.270,-0.322)arc(230:130:0.42);\node[terra,left,font=\footnotesize]at(-0.42,0){$6EI/L^2$};
+  \node[nudo]at(4,1){};
+  \draw[carga,line width=1pt](4,0.050000000000000044)--(4,0.8);\node[terra,left,font=\footnotesize]at(4,0.19999999999999996){$12EI/L^3$};
+  \draw[carga,line width=1pt](4.270,1.322)arc(50:-50:0.42);\node[terra,right,font=\footnotesize]at(4.42,1){$6EI/L^2$};
+  \end{scope}
+  \begin{scope}[shift={(7.2,-3.6)}]
+  \node[font=\small]at(2,1.55){(d) $\theta_2=1$};
+  \draw[gris,dotted,line width=.8pt](0,0)--(4,0);
+  \draw[barra]plot[domain=0:4,samples=60](\x,{\x*(\x/4)*(\x/4-1)});
+  \node[nudo]at(0,0){};
+  \draw[carga,line width=1pt](0,-0.95)--(0,-0.2);\node[terra,right,font=\footnotesize]at(0,-0.8){$6EI/L^2$};
+  \draw[carga,line width=1pt](-0.270,0.322)arc(130:230:0.42);\node[terra,left,font=\footnotesize]at(-0.42,0){$2EI/L$};
+  \node[nudo]at(4,0){};
+  \draw[carga,line width=1pt](4,-0.2)--(4,-0.95);\node[terra,left,font=\footnotesize]at(4,-0.8){$6EI/L^2$};
+  \draw[carga,line width=1pt](4.270,-0.322)arc(-50:50:0.42);\node[terra,right,font=\footnotesize]at(4.42,0){$4EI/L$};
+  \end{scope}
+\end{tikzpicture}
+```
+Las cuatro deformadas unitarias. Se dibujan las fuerzas y los momentos que deben aplicar los nudos, en su sentido real. Cada grupo está en equilibrio.
+:::
+
+Conviene leer la columna (b) con calma. Para girar el extremo izquierdo hace falta un momento, que es la rigidez al giro. El extremo derecho, que no se mueve, recibe la **mitad**. Los dos momentos tienen el mismo sentido y sumados harían girar la viga: el par de fuerzas verticales, $\frac{6EI}{L^2}\cdot L=\frac{6EI}L$, los equilibra. Cada columna de la matriz es un sistema de fuerzas en equilibrio.
+
+### Bloquear y soltar {#sec-5-bloquear}
+
+¿Qué se hace con una carga que no está en los nudos? Se procede en dos tiempos (@fig-5-bloquear).
+
+1. **Bloquear.** Se impiden todos los movimientos nodales y se aplica la carga. Cada tramo queda biempotrado y aislado de los demás. Las ligaduras ejercen unas fuerzas $\vet{f}_0$, llamadas de [empotramiento perfecto]{.indice}.
+2. **Soltar.** Esas ligaduras no existen. Se eliminan aplicando a los nudos las fuerzas contrarias, $-\vet{f}_0$, y la viga se mueve hasta el equilibrio. En este segundo estado las cargas **sí** están en los nudos.
+
+::: {#fig-5-bloquear fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.98]
+  % real
+  \begin{scope}[shift={(0,0)}]
+  \pic at(0,0){muroizq};\pic at(6,0){movil};\pic at(9,0){movil};\draw[barra](0,0)--(9,0);
+  \cargaunif{0.05}{5.95}{0}{.5}{}\draw[carga,line width=1.2pt](7.5,.95)--(7.5,.06);
+  \node[anchor=west,font=\small]at(9.6,.25){viga real};
+  \end{scope}
+  \node at(4.5,-.95){$=$};
+  \begin{scope}[shift={(0,-2.3)}]
+  \pic at(0,0){muroizq};\draw[barra](0,0)--(9,0);\cargaunif{0.05}{5.95}{0}{.5}{}\draw[carga,line width=1.2pt](7.5,.95)--(7.5,.06);
+  \foreach\x in{6,9}{\fill[gris](\x-.09,-.3)rectangle(\x+.09,.3);\fill[suelo](\x-.35,-.3)rectangle(\x+.35,-.47);}
+  \node[anchor=west,font=\small,align=left]at(9.6,.1){(1) bloquear:\\nudos sin giro};
+  \end{scope}
+  \node at(4.5,-3.3){$+$};
+  \begin{scope}[shift={(0,-4.7)}]
+  \pic at(0,0){muroizq};\pic at(6,0){movil};\pic at(9,0){movil};
+  \draw[barra,azul]plot[domain=0:6,samples=40](\x,{.45*6*(\x/6)^2*(\x/6-1)})plot[domain=0:3,samples=40]({6+\x},{.45*\x*(1-\x/3)^2+.9*3*(\x/3)^2*(\x/3-1)});
+  \draw[carga,line width=1.2pt](6.45,-.15)arc(-20:200:.45);\draw[carga,line width=1.2pt](9.45,-.15)arc(-20:200:.45);
+  \node[terra,above,font=\small]at(6,.42){30 kN·m};\node[terra,above,font=\small]at(9,.42){30 kN·m};
+  \node[anchor=west,font=\small,align=left]at(9.6,.1){(2) soltar: cargas\\solo en los nudos};
+  \end{scope}
+\end{tikzpicture}
+```
+Superposición de un estado bloqueado y otro de cargas nodales. Los momentos de $\qty{30}{\kN\m}$ se deducen en la @sec-5-caso.
+:::
+
+La primera persona del problema inicial no bloqueó: envió las cargas a los apoyos sin contar los momentos. La segunda calculó bien el estado 2 y olvidó sumar el estado 1. La respuesta es la **suma**.
+
+::: {.idea-clave titulo="El último paso es una suma"}
+Los movimientos nodales salen solo del estado 2, porque en el 1 los nudos están quietos. Los momentos, los cortantes y la elástica salen de los dos: fuerzas de los giros **más** fuerzas de empotramiento.
+:::
+
+## La viga de Euler-Bernoulli {#sec-5-hipotesis}
+
+### Hipótesis {#sec-5-hip}
+
+- **(V1)** La viga es recta, prismática en cada elemento y se flexiona en un plano principal de la sección.
+- **(V2)** Las secciones planas siguen planas y **perpendiculares al eje** deformado.
+- **(V3)** El material es elástico y lineal, y los giros son pequeños: $\theta\approx v'$ y $\kappa\approx v''$.
+
+La (V2) es la que da nombre a la teoría. Si la sección es perpendicular al eje, su giro es la pendiente, $\theta=v'$: la viga tiene **una** función incógnita, no dos. Equivale a suponer rigidez infinita a corte.
+
+### Del giro al momento {#sec-5-momento}
+
+Una fibra a distancia $y$ del eje se desplaza $-y\,\theta$ en dirección axial cuando la sección gira $\theta$ en sentido antihorario. Su deformación es la derivada de ese desplazamiento:
+$$
+\varepsilon=-y\,\dv{\theta}{x}=-y\,v'' .
+$$
+Con curvatura positiva, las fibras inferiores, de $y<0$, se alargan. El momento positivo es el que las tracciona, luego $M=-\int\sigma\,y\dd A$. Con $\sigma=E\varepsilon$,
+$$
+M=E\,v''\int y^2\dd A=EI\,v'' .
+$$ {#eq-5-momento}
+Se supone que $y$ se mide desde el centroide; así, $\int y\dd A=0$ y la flexión no produce fuerza axial. Al dividir, $\sigma=-My/I$: es la fórmula con que el diseñador pasa del momento al esfuerzo.
+
+El equilibrio de una rebanada, recogido en la @eq-convenio, da $V=M'$ y $V'=q$. Al reunirlo todo, con $EI$ constante,
+$$
+EI\,v^{(4)}=q .
+$$ {#eq-5-elastica}
+Es la ecuación de la @sec-5-edo. Entre cargas, $q=0$ y **la elástica es un cúbico exacto**. De esta observación depende todo el capítulo.
+
+## Rigidez por integración directa {#sec-5-directa}
+
+El elemento tiene dos nudos con dos movimientos cada uno, en el orden $\vet{u}^e=[\,v_1\;\;\theta_1\;\;v_2\;\;\theta_2\,]\T$. Las fuerzas correspondientes son $\vet{f}^e=[\,f_1\;\;m_1\;\;f_2\;\;m_2\,]\T$, positivas hacia arriba y en sentido antihorario. En una viga horizontal los ejes locales y los globales coinciden, y se omite la barra.
+
+::: {#thm-5-rigidez}
+## Matriz de rigidez de la viga
+
+Un elemento sin carga intermedia, con $EI$ constante, cumple $\vet{f}^e=\mat{k}\,\vet{u}^e$ con
+$$
+\mat{k}=\frac{EI}{L^3}\begin{bmatrix}12&6L&-12&6L\\6L&4L^2&-6L&2L^2\\-12&-6L&12&-6L\\6L&2L^2&-6L&4L^2\end{bmatrix}.
+$$ {#eq-5-k}
+:::
+
+::: {.proof}
+Sin carga, $v^{(4)}=0$ y $v=v_1+\theta_1x+ax^2+bx^3$, que ya cumple las condiciones en $x=0$. Con $\Delta=v_2-v_1$, las de $x=L$ son
+$$
+aL^2+bL^3=\Delta-\theta_1L,\qquad 2aL+3bL^2=\theta_2-\theta_1 .
+$$
+Se multiplica la primera por $2/L$ y se resta de la segunda: $bL^2=\theta_2-\theta_1-2\Delta/L+2\theta_1$. Se despeja también $a$:
+$$
+b=\frac{\theta_1+\theta_2}{L^2}-\frac{2\Delta}{L^3},\qquad a=\frac{3\Delta}{L^2}-\frac{2\theta_1+\theta_2}{L}.
+$$
+Los esfuerzos son $M=EI(2a+6bx)$ y $V=M'=6EIb$. El convenio de signos de los extremos da $f_1=V(0)$, $m_1=-M(0)$, $f_2=-V(L)$ y $m_2=M(L)$. Por tanto,
+$$
+\begin{aligned}
+f_1&=6EIb=\frac{EI}{L^3}\,(12v_1+6L\theta_1-12v_2+6L\theta_2)=-f_2,\\
+m_1&=-2EIa=\frac{EI}{L^3}\,(6Lv_1+4L^2\theta_1-6Lv_2+2L^2\theta_2),\\
+m_2&=EI(2a+6bL)=\frac{EI}{L^3}\,(6Lv_1+2L^2\theta_1-6Lv_2+4L^2\theta_2).
+\end{aligned}
+$$
+En la última línea, $2a+6bL=6\Delta/L^2-(4\theta_1+2\theta_2)/L+6(\theta_1+\theta_2)/L-12\Delta/L^2$. Los coeficientes de las cuatro fuerzas son las filas de la @eq-5-k.
+:::
+
+No se ha aproximado nada dentro de la teoría de Euler-Bernoulli. La matriz es tan exacta como la fórmula $PL^3/(3EI)$ del voladizo, que está contenida en ella (@exm-5-voladizo).
+
+**Unidades.** La matriz mezcla magnitudes: $12EI/L^3$ está en kN/m; $6EI/L^2$, en kN; $4EI/L$, en kN·m. Es correcto, porque también $\vet{u}^e$ mezcla metros y radianes. Pero obliga a usar unidades coherentes: con $EI$ en $\unit{\kN\m\squared}$, los desplazamientos resultan en metros.
+
+*Caso conductor.* En AB, $EI/L=\qty{3000}{\kN\m}$; en BC, $\qty{6000}{\kN\m}$. Las rigideces al giro son $4EI/L=12\,000$ y $24\,000$: a igual sección, el tramo corto es el doble de rígido.
+
+### Qué hay dentro de la matriz {#sec-5-natural}
+
+La matriz es de $4\times4$, pero una viga solo puede deformarse de **dos** maneras independientes. Las otras dos son movimientos rígidos. Para separarlas se miden los giros respecto de la [cuerda]{.indice entrada="cuerda de un elemento"}, la recta que une los extremos, cuya inclinación es $\psi=(v_2-v_1)/L$:
+$$
+\vet{d}=\begin{bmatrix}\theta_1-\psi\\\theta_2-\psi\end{bmatrix}=\mat{B}\vet{u}^e,\qquad
+\mat{B}=\begin{bmatrix}1/L&1&-1/L&0\\1/L&0&-1/L&1\end{bmatrix}.
+$$ {#eq-5-natural}
+
+::: {#cor-5-natural}
+## Estructura de la matriz de la viga
+
+(a) $\mat{k}=\mat{B}\T\mat{S}\mat{B}$, con $\mat{S}=\dfrac{EI}{L}\begin{bmatrix}4&2\\2&4\end{bmatrix}$.
+
+(b) $\mat{k}$ es simétrica, semidefinida positiva y de rango dos. Su núcleo está formado por los movimientos rígidos.
+
+(c) Los momentos de los extremos son $m_1=\frac{EI}L\,[4\theta_1+2\theta_2-6\psi]$ y $m_2=\frac{EI}L\,[2\theta_1+4\theta_2-6\psi]$.
+:::
+
+::: {.proof}
+*Parte (c).* En las expresiones de $m_1$ y $m_2$ de la demostración anterior, los términos en $v$ suman $6L(v_1-v_2)=-6L^2\psi$.
+
+*Parte (a).* La parte (c) equivale a $[\,m_1\;\;m_2\,]\T=\mat{S}\vet{d}$, porque $4+2=6$. El equilibrio de la viga sin carga da $f_1=(m_1+m_2)/L=-f_2$. Las cuatro fuerzas son entonces $\vet{f}^e=\mat{B}\T[\,m_1\;\;m_2\,]\T$: basta leer las columnas de $\mat{B}$. Al sustituir, $\vet{f}^e=\mat{B}\T\mat{S}\mat{B}\vet{u}^e$ para todo $\vet{u}^e$.
+
+*Parte (b).* $\mat{S}$ es definida positiva, pues $4>0$ y su determinante es $12>0$, en unidades de $EI/L$. Entonces ${\vet{u}^e}\T\mat{k}\,\vet{u}^e=\vet{d}\T\mat{S}\vet{d}\ge0$, y solo se anula si $\vet{d}=\vet{0}$, es decir, si $\theta_1=\theta_2=\psi$. Eso es un movimiento rígido. El núcleo tiene dimensión dos, por la libertad de elegir $v_1$ y $\psi$, y el rango es $4-2=2$.
+:::
+
+Es la misma estructura $\mat{B}\T\mat{S}\mat{B}$ de los capítulos 1 y 3. La diferencia es que $\mat{S}$ no es diagonal: los dos extremos de la viga dialogan. La parte (c) es la forma más cómoda para el cálculo manual. En los tratados clásicos recibe el nombre de ecuaciones de pendiente-deflexión.
+
+*Ejemplo numérico.* El apoyo B del caso conductor desciende $\qty{10}{\mm}$ sin que gire ningún nudo. En AB, $\psi=-10/6000=\num{-1.667e-3}$, y $m_1=m_2=-6(3000)(-1.667\times10^{-3})=\qty{30}{\kN\m}$. En BC, $\psi=\num{3.333e-3}$ y $m_1=m_2=\qty{-120}{\kN\m}$. Con la mitad de luz, los momentos se multiplican por cuatro: $6EI\delta/L^2$.
+
+## Rigidez por funciones de forma {#sec-5-forma}
+
+El camino anterior exige resolver la ecuación diferencial. El siguiente no: parte de unas funciones elegidas de antemano y usa la energía, como en el método de Ritz. Para la viga da lo mismo. Para placas o sólidos, donde no hay solución exacta, es el único disponible.
+
+Se escribe $v(x)=\mat{N}\vet{u}^e$, con las funciones de la @eq-5-hermite. La curvatura es $v''=\mat{N}''\vet{u}^e$, donde
+$$
+\mat{N}''=\frac1{L^2}\begin{bmatrix}-6+12\xi&\;L(-4+6\xi)&\;6-12\xi&\;L(-2+6\xi)\end{bmatrix}.
+$$ {#eq-5-n2}
+
+::: {#thm-5-forma}
+## Las dos deducciones coinciden
+
+Si $EI$ es constante, la matriz del método de Ritz con las funciones de Hermite es la de la @eq-5-k:
+$$
+\int_0^LEI\,{\mat{N}''}\T\mat{N}''\dd x=\mat{k}.
+$$ {#eq-5-kforma}
+:::
+
+::: {.proof}
+Se integra por partes dos veces el elemento $(i,j)$. Como $N_j^{(4)}=0$,
+$$
+\int_0^LEI\,N_i''N_j''\dd x=EI\,\big[N_i'N_j''-N_iN_j'''\big]_0^L .
+$$
+El segundo miembro contiene los esfuerzos de la deformada $v=N_j$: $M=EIN_j''$ y $V=EIN_j'''$. Con el convenio de los extremos,
+$$
+N_i'(L)\,m_2+N_i'(0)\,m_1+N_i(L)\,f_2+N_i(0)\,f_1 .
+$$
+De los cuatro valores nodales de $N_i$ solo uno es distinto de cero, y vale uno: el que corresponde al movimiento $i$. La suma es la fuerza $i$ debida al movimiento unitario $j$, es decir, $k_{ij}$ según el @thm-5-rigidez.
+:::
+
+La razón de fondo es sencilla: las funciones de Hermite **son** las soluciones exactas de la viga sin carga. Ritz halla la solución exacta cuando está entre las disponibles, como se vio en la @sec-2-ritz.
+
+*Comprobación de un término.* Con la @eq-5-n2,
+$$
+k_{22}=\frac{EI}{L^2}\int_0^1(-4+6\xi)^2L\dd\xi=\frac{EI}{L}\,(16-24+12)=\frac{4EI}{L}.
+$$
+
+::: {.error-frecuente titulo="Error frecuente: usar estas funciones fuera de su terreno"}
+Si $EI$ varía dentro del elemento, si hay un suelo elástico debajo o si importa la deformación por corte, el cúbico ya no es la solución exacta. La integral de la @eq-5-kforma sigue dando una matriz útil, pero **aproximada y demasiado rígida**, por el @thm-2-ritz. Hay que dividir en más elementos o deducir otra matriz (capítulo 8).
+:::
+
+## Cargas en el tramo {#sec-5-cargas}
+
+### Fuerzas nodales equivalentes {#sec-5-equivalentes}
+
+Las [fuerzas nodales equivalentes]{.indice} son el modo exacto de llevar una carga a los nudos. Ahora se admite una carga $q(x)$ cualquiera entre los nudos, positiva hacia arriba. Una fuerza puntual $P$ en $x=a$ se incluye con $\int q\,\phi\dd x=P\phi(a)$.
+
+::: {#thm-5-cargas}
+## Elemento cargado
+
+Las fuerzas en los extremos de un elemento con carga $q$ son
+$$
+\vet{f}^e=\mat{k}\,\vet{u}^e+\vet{f}_0^e,\qquad \vet{f}_0^e=-\vet{f}_{\mathrm{eq}}^e,\qquad \vet{f}_{\mathrm{eq}}^e=\int_0^L\mat{N}\T q\dd x .
+$$ {#eq-5-feq}
+El vector $\vet{f}_0^e$ contiene las fuerzas que ejercen los nudos cuando ninguno se mueve.
+:::
+
+::: {.proof}
+*Primera igualdad.* La elástica se separa en $v=v_h+v_p$. El cúbico $v_h=\mat{N}\vet{u}^e$ toma los movimientos nodales reales. El resto, $v_p=v-v_h$, cumple $EIv_p^{(4)}=q$ y tiene valor y pendiente nulos en los dos extremos: es la elástica del tramo **biempotrado** con la carga. Las fuerzas en los extremos son lineales en $v$. Las de $v_h$ son $\mat{k}\vet{u}^e$, por el @thm-5-rigidez; las de $v_p$ se llaman $\vet{f}_0^e$.
+
+*Valor de $\vet{f}_0^e$.* La viga biempotrada está en equilibrio bajo $q$ y $\vet{f}_0^e$. Se le aplica como desplazamiento virtual la función $N_i$. Por el @thm-2-ptvviga, el trabajo externo es igual al interno:
+$$
+f_{0i}+\int_0^Lq\,N_i\dd x=\int_0^LEI\,v_p''N_i''\dd x .
+$$
+El segundo miembro es nulo. Al integrar por partes dos veces, los términos de borde contienen $v_p$ y $v_p'$ en los extremos, que son cero, y queda $\int EI\,v_pN_i^{(4)}\dd x=0$, porque $N_i$ es un cúbico. Luego $f_{0i}=-\int qN_i\dd x$.
+:::
+
+El teorema responde a la primera pregunta del capítulo. Las fuerzas nodales equivalentes no son un reparto a ojo: son las únicas que hacen **el mismo trabajo que la carga real** en cualquier movimiento del elemento. Por eso incluyen momentos, aunque la carga no los tenga.
+
+**Carga uniforme.** Con $q=-w$,
+$$
+\int_0^L N_1\dd x=L\left(1-1+\tfrac12\right)=\frac L2,\qquad \int_0^LN_2\dd x=L^2\left(\tfrac12-\tfrac23+\tfrac14\right)=\frac{L^2}{12}.
+$$
+Por simetría, $\int N_3=\frac L2$ e $\int N_4=-\frac{L^2}{12}$. Las fuerzas de empotramiento son $\frac{wL}2$ hacia arriba y momentos $\frac{wL^2}{12}$, antihorario a la izquierda y horario a la derecha: ambos traccionan la cara superior.
+
+**Carga puntual.** Con $q$ concentrada, no hay que integrar: basta **leer** las funciones de forma en $x=a$. Con $b=L-a$, $N_2(a)=a\,(b/L)^2$ y $N_4(a)=-(a/L)^2\,b$. La @tbl-5-empotramiento reúne los casos habituales.
+
+\Needspace{15\baselineskip}
+
+| Carga (hacia abajo) | $f_{01}$ | $m_{01}$ | $f_{02}$ | $m_{02}$ |
+|:----------------------|:--------:|:------:|:--------:|:------:|
+| Uniforme $w$ | $wL/2$ | $wL^2/12$ | $wL/2$ | $-wL^2/12$ |
+| Puntual $P$ en el centro | $P/2$ | $PL/8$ | $P/2$ | $-PL/8$ |
+| Puntual $P$ en $x=a$, con $b=L-a$ | $Pb^2(3a+b)/L^3$ | $Pab^2/L^2$ | $Pa^2(a+3b)/L^3$ | $-Pa^2b/L^2$ |
+| Triangular, de $0$ a $w$ | $3wL/20$ | $wL^2/30$ | $7wL/20$ | $-wL^2/20$ |
+| Triangular, de $w$ a $0$ | $7wL/20$ | $wL^2/20$ | $3wL/20$ | $-wL^2/30$ |
+| Curvatura impuesta $\kappa_0$ | $0$ | $EI\kappa_0$ | $0$ | $-EI\kappa_0$ |
+
+: Fuerzas de empotramiento perfecto $\vet{f}_0$, con el convenio nodal {#tbl-5-empotramiento tbl-colwidths="[30,19,16,19,16]"}
+
+La triangular creciente se obtiene con $q=-w\xi$. Por ejemplo, $m_{01}=wL^2\int_0^1\xi^2(1-\xi)^2\dd\xi=wL^2\left(\frac13-\frac24+\frac15\right)=wL^2/30$. *Control común:* las dos fuerzas suman la carga total; en la triangular, $\frac{3+7}{20}wL=\frac{wL}2$.
+
+### Temperatura {#sec-5-temperatura}
+
+Si la cara superior se calienta $\Delta T$ más que la inferior, la viga libre se arquea hacia arriba con curvatura $\kappa_0=-\alpha\,\Delta T/h$, según la @sec-2-termica. El momento proviene solo de la curvatura que **excede** a la libre: $M=EI(v''-\kappa_0)$. En el tramo bloqueado, $v''$ es nula si $\kappa_0$ es constante, y el momento es $-EI\kappa_0$ en todo el tramo. Con $m_1=-M(0)$ y $m_2=M(L)$ resulta la última fila de la @tbl-5-empotramiento.
+
+El mismo valor se obtiene al igualar trabajos: $\vet{f}_{\mathrm{eq}}=\int EI\kappa_0{\mat{N}''}\T\dd x=EI\kappa_0\,[{\mat{N}'}\T]_0^L$, y los valores nodales de las derivadas son $0$, $-1$, $0$ y $1$.
+
+### El caso conductor, resuelto {#sec-5-caso}
+
+**Movimientos libres.** Solo $\theta_B$ y $\theta_C$. **Rigidez**, en $\unit{\kN\m}$:
+$$
+\mat{K}=\begin{bmatrix}4(3000)+4(6000)&2(6000)\\2(6000)&4(6000)\end{bmatrix}=\begin{bmatrix}36\,000&12\,000\\12\,000&24\,000\end{bmatrix}.
+$$
+**Empotramiento.** En AB, $wL^2/12=20(36)/12=\qty{60}{\kN\m}$. En BC, $PL/8=80(3)/8=\qty{30}{\kN\m}$. En B concurren $m_2=-60$ del primer tramo y $m_1=+30$ del segundo; en C, $m_2=-30$. Las cargas equivalentes son las opuestas de las sumas:
+$$
+\vet{f}_{\mathrm{eq}}=-\begin{bmatrix}-60+30\\-30\end{bmatrix}=\begin{bmatrix}30\\30\end{bmatrix}\unit{\kN\m}.
+$$
+Son los dos momentos de la @fig-5-bloquear. **Solución.** El determinante es $36(24)-12^2=720$, en millones, y
+$$
+\theta_B=\frac{24(30)-12(30)}{720}=\num{0.5e-3}\text{ rad},\qquad \theta_C=\frac{36(30)-12(30)}{720}=\num{1.0e-3}\text{ rad}.
+$$ {#eq-5-giros}
+**Momentos en los extremos.** Se suman los dos estados, en $\unit{\kN\m}$:
+$$
+\begin{aligned}
+m_A&=2(3)(0.5)+60=63, & m_B^{AB}&=4(3)(0.5)-60=-54,\\
+m_B^{BC}&=4(6)(0.5)+2(6)(1.0)+30=54, & m_C&=2(6)(0.5)+4(6)(1.0)-30=0 .
+\end{aligned}
+$$ {#eq-5-momentosn}
+*Controles:* el nudo B está en equilibrio, $-54+54=0$, y el apoyo articulado C no recibe momento. Traducidos al diagrama con $M(0)=-m_1$ y $M(L)=m_2$, los momentos son $M_A=\qty{-63}{\kN\m}$ y $M_B=\qty{-54}{\kN\m}$.
+
+La segunda persona del problema inicial se quedó con los primeros sumandos: $-3$, $6$ y $-24$. El salto en B era la señal de que faltaba algo.
+
+## Qué es exacto y qué no {#sec-5-exactitud}
+
+Un modelo con un elemento por tramo solo puede formar cúbicos, mientras que la elástica real con carga uniforme es de cuarto grado. Parecería que la solución es aproximada. El teorema siguiente aclara en qué sentido no lo es.
+
+Se llama $v_h$ a la función que se obtiene interpolando los movimientos nodales calculados con las funciones de Hermite, elemento por elemento.
+
+::: {#thm-5-exactitud}
+## Exactitud nodal
+
+Si $EI$ es constante en cada elemento y las cargas se introducen con la @eq-5-feq, los desplazamientos y giros nodales calculados coinciden con los de la solución exacta de Euler-Bernoulli, **cualquiera que sea el número de elementos** y la distribución de la carga.
+:::
+
+::: {.proof}
+Sea $v$ la solución exacta. Se llama $v_I$ a su *interpolante*: la función que en cada elemento es el cúbico con los valores y giros nodales de $v$. Se probará que $v_I=v_h$.
+
+*Paso 1: el error de interpolar no trabaja.* En cada elemento, $e=v-v_I$ tiene valor y pendiente nulos en los extremos. Sea $\phi$ cualquier función del modelo, cúbica en cada elemento. Al integrar por partes dos veces en un elemento,
+$$
+\int EI\,e''\phi''\dd x=EI\,\big[e'\phi''-e\,\phi'''\big]+\int EI\,e\,\phi^{(4)}\dd x=0 ,
+$$
+porque los dos términos de borde contienen $e$ o $e'$, y $\phi^{(4)}=0$. Aquí se usa que $EI$ es constante en el elemento.
+
+*Paso 2: el interpolante cumple las ecuaciones del modelo.* Por los trabajos virtuales, $\int EI\,v''\phi''\dd x$ es igual al trabajo $C(\phi)$ de las cargas para toda $\phi$ admisible. Por el paso 1, lo mismo vale para $v_I$:
+$$
+\int EI\,v_I''\phi''\dd x=C(\phi).
+$$
+Las cargas de la @eq-5-feq son, por construcción, las que hacen ese trabajo $C(\phi)$. Estas igualdades, una por cada movimiento libre, son las filas de $\mat{K}_{ll}\vet{u}_l=\vet{f}_l-\mat{K}_{lr}\vet{u}_r$.
+
+*Paso 3: unicidad.* Si la viga es estable, el sistema tiene una sola solución. Los valores nodales de $v_I$ y los calculados la cumplen, luego son iguales.
+:::
+
+La idea es la del paso 1. En el lenguaje de la @sec-2-ritz, $v_h$ es la sombra de $v$ sobre los cúbicos por tramos. En una viga, esa sombra pasa exactamente por los nudos. Es una propiedad excepcional: en placas y sólidos no ocurre.
+
+*Caso conductor.* Se divide AB en dos elementos. Aparecen dos incógnitas más, y el sistema crece a $4\times4$. El teorema asegura que $\theta_B$ y $\theta_C$ no cambiarán, y que el centro bajará lo mismo que en la @eq-5-elastica-caso, deducida con un solo elemento. El programa lo confirma en el @exm-5-malla.
+
+::: {#cor-5-crudo}
+## Lo que falta dentro del elemento
+
+El momento verdadero en un elemento es $M=EIv_h''+M_0$, donde $M_0$ es el momento del tramo biempotrado con la misma carga. Con carga uniforme $w$ en un elemento de longitud $h$,
+$$
+M_0(x)=-\frac{wh^2}{12}+\frac{wx(h-x)}2 .
+$$ {#eq-5-m0}
+El momento sin corregir, $EIv_h''$, yerra en $wh^2/12$ en los extremos y en $wh^2/24$ en el centro.
+:::
+
+::: {.proof}
+Por el @thm-5-exactitud, $v-v_h$ tiene valor y pendiente nulos en los nudos, y cumple $EI(v-v_h)^{(4)}=q$: es la elástica biempotrada $v_p$ del @thm-5-cargas. Con carga uniforme, $m_{01}=wh^2/12$ da $M_0(0)=-wh^2/12$, y la fuerza $f_{01}=wh/2$ añade $\frac{wh}2x-\frac{wx^2}2$. En el centro, $-\frac1{12}+\frac18=\frac1{24}$.
+:::
+
+Sin la corrección, el error de los momentos se divide entre cuatro cada vez que se duplican los elementos. Con ella, es cero desde el primero. Refinar la malla para compensar un paso olvidado funciona, pero es pagar por algo que era gratuito.
+
+| Resultado | Un elemento por tramo | Condición |
+|:--------------------------|:-------------------------|:--------------------------|
+| Desplazamientos y giros nodales | exactos | $EI$ constante en el elemento, cargas de la @eq-5-feq |
+| Reacciones y fuerzas en los extremos | exactas | sumar $\vet{f}_0$ |
+| Momento y cortante interiores | exactos | recuperarlos por equilibrio |
+| Momento $EIv_h''$ sin corregir | error $wh^2/12$ | disminuye con $h^2$ |
+| Elástica $v_h$ entre nudos | error $wh^4/(384EI)$ en el centro | sumar $v_p$ |
+
+: Exactitud de los resultados de un elemento viga {#tbl-5-exactitud tbl-colwidths="[36,28,36]"}
+
+## Recuperar cortantes, momentos y elástica {#sec-5-recuperar}
+
+Conocidos el movimiento y las fuerzas de **un** extremo, todo lo demás se obtiene avanzando a lo largo de la viga.
+
+::: {#thm-5-recuperar}
+## Parámetros iniciales
+
+En un elemento con fuerzas $f_1$, $m_1$ y movimientos $v_1$, $\theta_1$ en su extremo izquierdo,
+$$
+\begin{aligned}
+V(x)&=f_1+\int_0^xq(t)\dd t,\qquad
+M(x)=-m_1+f_1x+\int_0^x(x-t)\,q(t)\dd t,\\
+v(x)&=v_1+\theta_1x+\frac1{EI}\left[-\frac{m_1x^2}2+\frac{f_1x^3}6+\int_0^x\frac{(x-t)^3}6\,q(t)\dd t\right]+\frac{\kappa_0x^2}2 .
+\end{aligned}
+$$ {#eq-5-recuperar}
+:::
+
+::: {.proof}
+Las dos primeras son el equilibrio del trozo $[0,x]$. En la primera, $V(0)=f_1$ y $V'=q$. En la segunda se suman momentos respecto de la sección $x$: la fuerza $f_1$ tiene brazo $x$, y cada $q(t)\dd t$, brazo $x-t$; en $x=0$, $M=-m_1$.
+
+La tercera se comprueba derivando. Una integral de la forma $\int_0^x\frac{(x-t)^n}{n!}\,q\dd t$ tiene por derivada la misma expresión con $n-1$, ya que el término del límite superior, $(x-x)^n$, es nulo. Al derivar dos veces la tercera línea,
+$$
+v''=\frac1{EI}\left[-m_1+f_1x+\int_0^x(x-t)\,q\dd t\right]+\kappa_0=\frac M{EI}+\kappa_0,
+$$
+que es la ley $M=EI(v''-\kappa_0)$. Además, $v(0)=v_1$ y $v'(0)=\theta_1$. Una función queda determinada por su segunda derivada y esos dos valores.
+:::
+
+La fórmula no usa las funciones de forma. Eso la convierte en un **control independiente**: al evaluarla en $x=L$ deben aparecer $v_2$ y $\theta_2$, que no intervinieron.
+
+*Caso conductor, tramo AB.* El equilibrio del tramo da el cortante inicial. La carga reparte $20(6)/2=60$ a cada lado, y los momentos añaden $(m_1+m_2)/L=(63-54)/6=1.5$. Entonces $f_1=\qty{61.5}{\kN}$ y $f_2=\qty{58.5}{\kN}$. Así,
+$$
+V=61.5-20x,\qquad M=-63+61.5x-10x^2 .
+$$
+El momento máximo está donde $V=0$: $x=\qty{3.075}{\m}$, con $M=-63+61.5^2/40=\qty{31.6}{\kN\m}$. En el tramo BC, $f_1=40+54/3=\qty{58}{\kN}$, $f_2=\qty{22}{\kN}$, y bajo la máquina $M=22(1.5)=\qty{33}{\kN\m}$.
+
+*Reacciones.* $r_A=61.5$, $r_B=58.5+58=116.5$ y $r_C=\qty{22}{\kN}$. *Control:* $61.5+116.5+22=200=20(6)+80$.
+
+*Flecha.* En el centro de un tramo con carga uniforme conviene sumar los dos estados. Las funciones de Hermite valen allí $\frac12$, $\frac L8$, $\frac12$ y $-\frac L8$, y la flecha del tramo biempotrado sale de la @eq-5-recuperar con $m_1=wL^2/12$ y $f_1=wL/2$:
+$$
+v_p\left(\tfrac L2\right)=\frac{wL^4}{EI}\left(-\frac1{96}+\frac1{96}-\frac1{384}\right)=-\frac{wL^4}{384EI}.
+$$
+Por tanto,
+$$
+v_{\text{centro}}=\frac{v_1+v_2}2+\frac L8(\theta_1-\theta_2)-\frac{wL^4}{384EI}
+=\frac68(-0.5)-3.75=\qty{-4.125}{\mm}.
+$$ {#eq-5-elastica-caso}
+
+```{python}
+#| label: fig-5-diagramas
+#| fig-pos: H
+#| fig-cap: "Caso conductor: cortante, momento y elástica. La línea discontinua del momento es el resultado sin corregir, $EIv_h''$, recto en cada tramo y con un salto en B. El momento se dibuja del lado traccionado."
+c = Viga([0, 6, 9], [18e3]*2, {(1, 0): 0, (1, 1): 0, (2, 0): 0, (3, 0): 0}, [[("q", -20, -20)], [("P", -80, 1.5)]])
+fig, ax = plt.subplots(3, 1, figsize=(estilo.ANCHO, 4.9), sharex=True)
+for e, x0 in enumerate((0, 6)):
+    s = np.linspace(0, c.L[e], 601); V, M, v = c.esfuerzos(e, s); k = dict(color=estilo.AZUL, ls="-")
+    ax[0].plot(x0 + s, V, **k); ax[1].plot(x0 + s, M, label="completo" if e == 0 else None, **k); ax[2].plot(x0 + s, 1e3*v, **k)
+    m = rigidez_viga(18e3, c.L[e]) @ c.u[c.destinos[e]]
+    ax[1].plot([x0, x0 + c.L[e]], [-m[1], m[3]], color=estilo.TERRA, ls="--", label="sin corregir" if e == 0 else None)
+for a, t in zip(ax, ("$V$ (kN)", "$M$ (kN·m)", "$v$ (mm)")):
+    a.axhline(0, color=estilo.GRIS, lw=.8); a.set_ylabel(t)
+ax[1].invert_yaxis(); ax[1].legend(fontsize=9, loc="upper center", bbox_to_anchor=(.3, 1.04))
+for a, l in ((ax[0], [(0, 61.5, "61.5", 10, -4), (6, -58.5, "−58.5", -38, -1), (6, 58, "58", 5, -9), (9, -22, "−22", -20, -11)]),
+             (ax[1], [(0, -63, "−63", 6, -5), (6, -54, "−54", 8, -3), (3.075, 31.6, "31.6", -8, 6), (7.5, 33, "33", 9, -2)]),
+             (ax[2], [(3.07, -4.13, "−4.13", -10, 5), (7.72, -.853, "−0.85", -8, -12)])):
+    for X, Y, t, dx, dy in l:
+        a.annotate(t, (X, Y), (dx, dy), textcoords="offset points", fontsize=9, color=estilo.AZULOSC)
+ax[2].set(xlabel="$x$ (m)", xlim=(-.1, 9.1), ylim=(-5, 1)); plt.show()
+```
+
+La @fig-5-diagramas permite un control visual que no requiere cálculos. Donde el cortante es positivo, el momento crece hacia la tracción inferior. Donde el momento es nulo, la elástica cambia de curvatura. La elástica es horizontal en A y pasa por B sin quiebre.
+
+## Vigas continuas {#sec-5-continua}
+
+### Ensamblaje, asentamientos y rótulas {#sec-5-ensamblaje}
+
+El ensamblaje es el del @thm-4-ensamblaje, con dos movimientos por nudo. Los destinos del nudo $a$ son $2a-1$ para $v$ y $2a$ para $\theta$. Tres situaciones requieren atención.
+
+- **Asentamientos.** Son valores conocidos de $\vet{u}_r$ y entran por $-\mat{K}_{lr}\vet{u}_r$ (@exm-5-asiento). Para que el momento no salte, se recuperan con la misma expresión de siempre.
+- **Rótulas.** A ambos lados de una [rótula]{.indice}, el desplazamiento es el mismo y los giros son distintos. El nudo tiene entonces **tres** movimientos: $v$, $\theta^-$ y $\theta^+$. Basta dar a cada giro su propio número en la tabla de destinos (@exm-5-gerber).
+- **Voladizos.** Un voladizo es un elemento más, con su extremo libre. También puede sustituirse por la fuerza y el momento que transmite, porque es isostático.
+
+**Estabilidad.** Una viga sin rótulas tiene dos movimientos rígidos. Es estable si sus apoyos los impiden: dos apoyos verticales en puntos distintos, o un empotramiento. Cada rótula añade un movimiento posible y exige una restricción más.
+
+### Hasta dónde llega el efecto de una carga {#sec-5-atenuacion}
+
+Al cargar un tramo de una viga de veinte, ¿se entera el último? La respuesta decide cuántos tramos hay que modelar y qué cargas importan.
+
+Se consideran tramos iguales, sin carga, sobre apoyos que no ceden. Con $m_1=-M_i$ y $m_2=M_{i+1}$, los giros de los extremos de un tramo se obtienen invirtiendo $\mat{S}$, como en el capítulo 3:
+$$
+\vet{d}=\mat{S}^{-1}\begin{bmatrix}m_1\\m_2\end{bmatrix}=\frac{L}{6EI}\begin{bmatrix}2&-1\\-1&2\end{bmatrix}\begin{bmatrix}-M_i\\M_{i+1}\end{bmatrix}.
+$$
+En el apoyo $i$, el giro calculado desde el tramo izquierdo es $\frac L{6EI}(M_{i-1}+2M_i)$, y desde el derecho, $-\frac L{6EI}(2M_i+M_{i+1})$. Deben ser iguales:
+$$
+M_{i-1}+4M_i+M_{i+1}=0 .
+$$ {#eq-5-tres}
+Es la [ecuación de los tres momentos]{.indice entrada="tres momentos, ecuación de los"}, sin cargas. Con los apoyos desplazados aparece en el segundo miembro la diferencia de inclinación de las cuerdas, y con cargas, otro término (@exr-5-tres):
+$$
+\frac{L}{6EI}\,(M_{i-1}+4M_i+M_{i+1})=\psi_{\text{der}}-\psi_{\text{izq}} .
+$$ {#eq-5-tresasiento}
+
+::: {#thm-5-atenuacion}
+## Atenuación
+
+En una sucesión de tramos iguales y sin carga, los momentos en apoyos consecutivos tienen signos opuestos. Al alejarse de la zona cargada, cada uno se multiplica por un factor $-t$, donde $t$ tiende a $2-\sqrt3=0.268$ a medida que aumenta el número de tramos que quedan hasta el extremo. Si el extremo es articulado, $t$ está entre $0.250$ y $0.268$; si es empotrado, entre $0.268$ y $0.286$, salvo en el último tramo, donde vale $\frac12$.
+:::
+
+::: {.proof}
+Los apoyos se numeran desde el extremo lejano: $M_0$ es el del extremo, $M_1$ el siguiente, y así hacia la carga. Sea $t_j=-M_j/M_{j+1}$, la fracción que se transmite al apoyo $j$. La @eq-5-tres, $M_{j-1}+4M_j+M_{j+1}=0$, dividida entre $M_j$, da $-t_{j-1}+4-1/t_j=0$, es decir,
+$$
+t_j=\frac1{4-t_{j-1}} .
+$$
+*Extremo articulado.* $M_0=0$, luego $t_0=0$, $t_1=\frac14$, $t_2=\frac4{15}$, $t_3=\frac{15}{56}$. *Extremo empotrado.* El giro del extremo es nulo: $2M_0+M_1=0$, luego $t_0=\frac12$ y $t_1=\frac27=0.286$.
+
+*Límite.* La función $g(t)=1/(4-t)$ es creciente para $t<4$. Sus puntos fijos cumplen $t^2-4t+1=0$, y el único menor que uno es $t^{*}=2-\sqrt3$. Si $t_{j-1}<t^{*}$, entonces $t_j=g(t_{j-1})<g(t^{*})=t^{*}$. Además $t_j>t_{j-1}$, porque $g(t)-t=(t^2-4t+1)/(4-t)>0$ a la izquierda de $t^{*}$. La sucesión que empieza en $0$ crece y está acotada, así que converge, y su límite solo puede ser un punto fijo. La que empieza en $\frac12$ decrece hacia $t^{*}$ por el mismo argumento con las desigualdades invertidas. En ambos casos $0<t_j<1$: los signos se alternan y los valores disminuyen.
+:::
+
+*Ejemplo numérico.* Un momento de $\qty{100}{\kN\m}$ en un apoyo produce, en los siguientes, unos $-27$, $7$, $-2$ y $\qty{0.5}{\kN\m}$. A **tres** apoyos de distancia queda el 2 %.
+
+El resultado tiene dos consecuencias para el proyecto. Se puede modelar una viga larga por partes, con dos o tres tramos de más a cada lado. Y el signo alternado explica qué sobrecargas son desfavorables: para el momento positivo de un tramo se cargan ese tramo y los **alternos**; para el momento negativo de un apoyo, los **dos** adyacentes y luego alternos. El @exm-5-integrador lo pone en números.
+
+## Interpretación física y límites de validez {#sec-5-limites}
+
+**Lo que un apoyo da no depende solo de él.** En el caso conductor, la rigidez al giro en B es $36\,000$ si se bloquea C. Si C queda libre, es menor: eliminando $\theta_C$, $36\,000-12\,000^2/24\,000=\qty{30000}{\kN\m}$. El tramo BC pasa de $4EI/L$ a $3EI/L$. Es el valor clásico de una viga con el extremo lejano articulado.
+
+**Reparto de un momento.** Un momento aplicado en B se distribuye entre los tramos en proporción a su rigidez al giro: $12\,000/30\,000=40$ % a AB y 60 % a BC. El tramo rígido atrae momento. Por eso, un tramo reforzado descarga a sus vecinos y se sobrecarga a sí mismo.
+
+**Apoyos reales.** El empotramiento A supone un muro que no gira. Si gira un poco, $M_A$ disminuye y el momento positivo aumenta. El @exr-5-muro cuantifica el efecto en un muro de sótano. Cuando hay duda, se calculan los dos extremos, articulado y empotrado, y se diseña para ambos.
+
+**Corte.** La hipótesis (V2) falla en vigas cortas. La @eq-2-cociente estima el error de la flecha: 2.4 % con $L/h=10$ y casi 10 % con $L/h=5$. En vigas continuas altera también los momentos, porque los asentamientos y los giros se reparten de otra manera. El capítulo 8 corrige la matriz.
+
+**Concreto fisurado.** $EI$ no es un dato fijo: depende del nivel de momento y varía a lo largo de la viga. En una hiperestática sin asentamientos importan solo los **cocientes** de rigideces, y los momentos toleran bien la incertidumbre. Las flechas y los efectos de asentamientos son proporcionales a $EI$ o a su inversa y la heredan completa.
+
+\Needspace{18\baselineskip}
+
+| Hipótesis | Si falla | Cómo se advierte | Qué hacer |
+|:---------------|:-------------------|:------------------|:-----------------|
+| Sección perpendicular al eje | flecha mayor | $L/h<10$ | añadir el corte (cap. 8) |
+| $EI$ constante por elemento | matriz demasiado rígida | cartelas, secciones variables | más elementos o matriz propia |
+| Apoyos fijos | momentos alterados | suelo blando, vigas muy rígidas | asentamientos o resortes |
+| Giros pequeños | aparece tracción | flecha comparable al peralte | análisis no lineal |
+| Sin fuerza axial | rigidez distinta | $N$ cercana a la crítica | rigidez geométrica (cap. 13) |
+| Apoyo bilateral | el apoyo se despega | reacción hacia abajo | anclar o repetir sin él |
+
+: Límites del modelo de viga {#tbl-5-limites tbl-colwidths="[25,24,26,25]"}
+
+## Procedimiento de cálculo {#sec-5-procedimiento}
+
+1. **Nudos** en los apoyos, las rótulas, los cambios de sección y los extremos libres. Las cargas **no** obligan a poner nudos.
+2. **Numerar** $v$ y $\theta$ de cada nudo, con un giro adicional en cada rótula. Separar libres y restringidos.
+3. **Ensamblar** la @eq-5-k. *Control:* simetría; diagonal de giro igual a $\sum4EI/L$.
+4. **Bloquear:** hallar $\vet{f}_0$ de cada tramo con la @tbl-5-empotramiento. *Control:* las fuerzas suman la carga del tramo.
+5. **Soltar:** resolver $\mat{K}_{ll}\vet{u}_l=\vet{f}_l+\vet{f}_{\mathrm{eq},l}-\mat{K}_{lr}\vet{u}_r$, donde $\vet{f}_l$ son las cargas aplicadas en los nudos.
+6. **Sumar** en cada elemento: $\vet{f}^e=\mat{k}\vet{u}^e+\vet{f}_0^e$. *Control:* el momento no salta en los nudos sin momento aplicado.
+7. **Reacciones** por equilibrio de cada nudo. *Control:* suma de fuerzas y de momentos globales.
+8. **Diagramas** con la @eq-5-recuperar. Momento máximo donde $V=0$ o cambia de signo.
+9. **Revisar:** reacciones negativas, relación $L/h$ y flecha.
+
+{{< include _05-ejemplos.qmd >}}
+
+{{< include _05-cierre.qmd >}}

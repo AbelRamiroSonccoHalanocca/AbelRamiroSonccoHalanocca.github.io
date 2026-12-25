@@ -1,0 +1,28 @@
+project:
+  type: book
+  output-dir: _salida
+  execute-dir: project
+metadata-files:
+  - ../comun/_comun.yml
+book:
+  title: "Análisis estructural avanzado"
+  subtitle: "Formulación matricial, demostraciones y cálculo con Python"
+  author: "Curso 1 · Área de estructuras"
+  date: today
+  date-format: "MMMM [de] YYYY"
+  output-file: "analisis-estructural-avanzado"
+  chapters:
+    - index.qmd
+    - simbolos.qmd
+    - capitulos/01-sistema-discreto.qmd
+    - capitulos/02-trabajo-energia.qmd
+    - capitulos/03-flexibilidad-rigidez.qmd
+    - capitulos/04-armaduras.qmd
+    - capitulos/05-vigas.qmd
+    - capitulos/06-porticos.qmd
+    - capitulos/07-espacial.qmd
+    - capitulos/08-especiales.qmd
+    - referencias.qmd
+  appendices:
+    - apendices/soluciones.qmd
+bibliography: referencias.bib
