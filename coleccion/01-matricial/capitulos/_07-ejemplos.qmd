@@ -1,0 +1,446 @@
+## Ejemplos resueltos {#sec-7-ejemplos}
+
+### Nivel 1. Básico {.unnumbered}
+
+::: {#exm-7-secciones}
+## La misma chapa, tres formas
+
+Con una chapa de acero de $\qtyproduct{600 x 6}{\mm}$ se hacen tres piezas: (a) la chapa plana; (b) un tubo cuadrado de $\qty{150}{\mm}$ entre ejes de pared, soldado; (c) el mismo tubo sin soldar la junta. $E=\qty{200}{\GPa}$ y $\nu=0.3$. **Se piden** $GJ$ y la tensión cortante para $M_t=\qty{9}{\kN\m}$.
+:::
+
+**Estrategia.** (a) y (c) son secciones abiertas: suma de $ht^3/3$. (b) es un tubo: Bredt.
+
+**Solución.** $G=200/2.6=\qty{76.9}{\GPa}$.
+
+*Abiertas.* $J=600(6^3)/3=\qty{43200}{\mm^4}$ en los dos casos. $GJ=76.9\times10^6(4.32\times10^{-8})=\qty{3.32}{\kN\m\squared}$. La tensión sería $\tau=M_tt/J=9\times10^6(6)/43\,200=\qty{1250}{\MPa}$: rompe mucho antes.
+
+*Tubo.* $A_m=150^2=\qty{22500}{\mm\squared}$ y $\oint\dd s/t=600/6=100$:
+$$
+\begin{aligned}
+J&=\frac{4(22\,500)^2}{100}=\qty{2.025e7}{\mm^4},\qquad GJ=\qty{1558}{\kN\m\squared},\\
+\tau&=\frac{M_t}{2A_mt}=\frac{9\times10^6}{2(22\,500)(6)}=\qty{33.3}{\MPa}.
+\end{aligned}
+$$
+
+**Verificación.** *Por la cota del @thm-7-sv.* En el tubo, $I_p\approx2I$, con $I=\frac23ta^3=\frac23(6)(150^3)=\qty{1.35e7}{\mm^4}$. Entonces $I_p=\qty{2.70e7}{\mm^4}$ y $J=0.75I_p$: menor, como debe ser, y cercano. *Por razón de rigideces:* $2.025\times10^7/43\,200=469$ y $1250/33.3=37.5$.
+
+**Interpretación.** El cordón de soldadura no añade material apreciable y multiplica la rigidez por 469. La forma (c) tiene la misma inercia a flexión que la (b), de modo que un cálculo de flexión no las distingue. Un tubo con una ranura larga, para pasar instalaciones, deja de ser un tubo.
+
+\finej
+
+::: {#exm-7-ele}
+## Un voladizo que dobla la esquina
+
+El tubo (b) del @exm-7-secciones forma un voladizo en L: el tramo AB sale del muro y mide $a=\qty{2}{\m}$; el tramo BC, perpendicular, $c=\qty{1.5}{\m}$ (@fig-7-ele). En C cuelga $P=\qty{6}{\kN}$. **Se piden** los esfuerzos y el descenso de C, con el tubo soldado y sin soldar.
+:::
+
+::: {#fig-7-ele fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[x={(1.1cm,-.22cm)},y={(.75cm,.5cm)},z={(0cm,1cm)},scale=1.15]
+  \fill[suelo](0,-.45,-.45)--(0,.45,-.45)--(0,.45,.45)--(0,-.45,.45)--cycle;\draw[azulosc,line width=.9pt](0,-.45,-.45)--(0,.45,-.45)--(0,.45,.45)--(0,-.45,.45)--cycle;
+  \draw[barra,line width=3pt](0,0,0)--(2.6,0,0)--(2.6,1.95,0);
+  \node[nudo]at(2.6,0,0){};\node[nudo]at(2.6,1.95,0){};
+  \draw[carga,line width=1.3pt](2.6,1.95,-.05)--(2.6,1.95,-1.1)node[below]{$P=6$ kN};
+  \node[below,inner sep=6pt,font=\small]at(2.6,0,0){B};\node[right,inner sep=6pt,font=\small]at(2.6,1.95,0){C};\node[left,inner sep=6pt,font=\small]at(0,-.45,0){A};
+  \node[below,font=\small]at(1.3,0,-.05){$a=2$ m};\node[above left=1pt,font=\small]at(2.6,1.05,0){$c=1.5$ m};
+\end{tikzpicture}
+```
+Voladizo en L del @exm-7-ele.
+:::
+
+**Estrategia.** Es isostático: los esfuerzos salen por equilibrio y el descenso, por suma de tres contribuciones.
+
+**Solución.** *Esfuerzos.* En BC, el momento flector crece de 0 a $Pc=\qty{9}{\kN\m}$. En AB, ese momento es **torsor constante**, $M_t=\qty{9}{\kN\m}$, y el flector crece de 0 en B a $Pa=\qty{12}{\kN\m}$ en A.
+
+*Descenso.* $EI=200\times10^6(1.35\times10^{-5})=\qty{2700}{\kN\m\squared}$:
+
+- AB se flexiona: $Pa^3/(3EI)=6(8)/8100=\qty{5.93}{\mm}$.
+- BC se flexiona: $Pc^3/(3EI)=6(3.375)/8100=\qty{2.50}{\mm}$.
+- AB se retuerce $M_ta/(GJ)=9(2)/1557.7=\num{11.56e-3}$ rad, y BC, como un brazo rígido, baja ese ángulo por $c$: $\qty{17.33}{\mm}$.
+
+En total, $\qty{25.8}{\mm}$.
+
+**Verificación.** *Carga unitaria* (@thm-2-unitaria). Los esfuerzos por $P=1$ son proporcionales a los reales, y $\delta_C=\int M^2/(EI\,P)\dd x+\int M_t^2/(GJ\,P)\dd x$. Los tres sumandos son los anteriores: $P(a^3+c^3)/(3EI)+Pc^2a/(GJ)$. El programa de la @sec-7-python da $\qty{25.76}{\mm}$.
+
+**Interpretación.** Dos tercios del descenso son torsión, aun con un tubo. Con la junta sin soldar, $GJ$ es 469 veces menor y el tercer sumando sería de $\qty{8.1}{\m}$. El número no describe la realidad, porque la teoría de giros pequeños y la resistencia se agotan mucho antes, pero el mensaje es claro: aquí la torsión es de **equilibrio**, y una sección abierta no sirve.
+
+\finej
+
+::: {#exm-7-cruz}
+## Dos vigas que se cruzan
+
+Dos vigas simplemente apoyadas, con la misma $EI=\qty{24000}{\kN\m\squared}$, se cruzan en el centro y están unidas allí. Sus luces son $L_1=\qty{6}{\m}$ y $L_2=\qty{9}{\m}$. En el cruce actúan $P=\qty{70}{\kN}$. **Se piden** la parte de carga que toma cada una y sus momentos.
+:::
+
+**Estrategia.** Por simetría, el cruce baja sin girar: ninguna viga se retuerce. Basta igualar los descensos.
+
+**Solución.** La rigidez de una viga cargada en el centro es $48EI/L^3$. Son resortes en paralelo:
+$$
+\frac{P_1}{P_2}=\left(\frac{L_2}{L_1}\right)^3=1.5^3=3.375,\qquad P_1=70\,\frac{3.375}{4.375}=\qty{54}{\kN},\qquad P_2=\qty{16}{\kN}.
+$$
+Los momentos en el cruce son $54(6)/4=\qty{81}{\kN\m}$ y $16(9)/4=\qty{36}{\kN\m}$.
+
+**Verificación.** Los descensos: $54(216)/(48\cdot24\,000)=\qty{10.125}{\mm}$ y $16(729)/(48\cdot24\,000)=\qty{10.125}{\mm}$. Coinciden. La función `parrilla` da los mismos valores.
+
+**Interpretación.** La carga busca el camino **corto**: con luces en relación 1.5, la viga corta toma el 77 %. Una losa rectangular se comporta igual, y por eso, con lados en relación 2 o más, trabaja casi en una sola dirección: para dos vigas cruzadas, la corta toma $2^3/(1+2^3)$, el 89 %. Si la carga no estuviera en el cruce, este giraría y aparecería torsión.
+
+\finej
+
+### Nivel 2. Intermedio {.unnumbered}
+
+::: {#exm-7-orienta}
+## La terna de una barra cualquiera
+
+Una barra va del origen al punto $(2,3,6)$ m. Soporta una carga vertical de $\qty{10}{\kN}$ por metro de barra. **Se piden** la matriz $\mat{R}$ con la referencia vertical y las componentes locales de la carga, con $\gamma=0$ y con $\gamma=30^\circ$.
+:::
+
+**Estrategia.** Aplicar el @lem-7-terna con números y comparar con la @eq-7-r0.
+
+**Solución.** $L=\sqrt{4+9+36}=\qty{7}{\m}$ y $\vet{n}=\frac17(2,3,6)$.
+
+*Eje $\loc{y}$.* $(0,0,1)\times(2,3,6)=(-3,\,2,\,0)$, de longitud $\sqrt{13}$. Es horizontal.
+
+*Eje $\loc{z}$.* $\frac1{7\sqrt{13}}(2,3,6)\times(-3,2,0)$. Las componentes son $3(0)-6(2)=-12$, $6(-3)-2(0)=-18$ y $2(2)-3(-3)=13$:
+$$
+\mat{R}_0=\begin{bmatrix}2/7&3/7&6/7\\-3/\sqrt{13}&2/\sqrt{13}&0\\-12/(7\sqrt{13})&-18/(7\sqrt{13})&13/(7\sqrt{13})\end{bmatrix}
+=\begin{bmatrix}0.2857&0.4286&0.8571\\-0.8321&0.5547&0\\-0.4755&-0.7132&0.5151\end{bmatrix}.
+$$
+
+*Carga con $\gamma=0$.* $\mat{R}_0(0,0,-10)\T=(-8.57,\;0,\;-5.15)\,\unit{\kN\per\m}$: compresión axial y flexión en un solo plano.
+
+*Con $\gamma=30^\circ$.* La primera componente no cambia. Las otras dos se combinan con la @eq-7-rgamma:
+$$
+q_y=0(0.866)+(-5.15)(0.5)=\qty{-2.58}{\kN\per\m},\qquad q_z=-0(0.5)+(-5.15)(0.866)=\qty{-4.46}{\kN\per\m}.
+$$
+
+**Verificación.** *Terna.* La norma de la tercera fila: $(144+324+169)/(49\cdot13)=637/637=1$. El producto de la primera y la tercera: $2(-12)+3(-18)+6(13)=0$. *Carga.* En los dos casos $8.57^2+q_y^2+q_z^2=100$. *Geometría.* La componente transversal debe ser $10n_h=10\sqrt{13}/7=5.15$, y lo es.
+
+**Interpretación.** La regla de la referencia vertical está pensada para esto: con $\gamma=0$, el peso propio flexiona la barra solo respecto de $\loc{y}$, sea cual sea su dirección. Al girar la sección, la misma carga produce flexión oblicua. El ángulo $\gamma$ no cambia la estructura vista de lejos, pero cambia sus esfuerzos.
+
+\finej
+
+::: {#exm-7-borde}
+## La viga de borde: torsión de compatibilidad
+
+Una viga de borde AB, de $\qty{6}{\m}$ y sección $\qtyproduct{0.30 x 0.50}{\m}$, está empotrada en sus extremos a flexión y a torsión. En su centro C se apoya una viga secundaria CD, perpendicular, de $\qty{5}{\m}$ y $\qtyproduct{0.25 x 0.40}{\m}$, con apoyo simple en D y $w=\qty{24}{\kN\per\m}$ (@fig-7-borde). $E=\qty{25}{\GPa}$, $\nu=0.2$. **Se piden** los momentos y el torsor, y su variación si la viga de borde se fisura.
+:::
+
+::: {#fig-7-borde fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[x={(.85cm,-.24cm)},y={(.72cm,.42cm)},z={(0cm,1cm)},scale=.95]
+  \foreach\x in{0,6}{\draw[line width=4pt,gris](\x,0,-1)--(\x,0,1);}
+  \draw[barra,line width=3.2pt](0,0,0)--(6,0,0);\draw[barra](3,0,0)--(3,5,0);
+  \draw[terra,line width=.8pt](3,0,.9)--(3,5,.9);\foreach\y in{0,.5,...,5}{\draw[carga](3,\y,.9)--(3,\y,.06);}
+  \node[terra,above left,font=\small]at(3,2.5,.95){24 kN/m};
+  \draw[azulosc,line width=.8pt,fill=white](3,5,0)--++(-.15,0,-.42)--++(.3,0,.08)--cycle;
+  \node[nudo]at(3,0,0){};\node[nudo]at(3,5,0){};
+  \node[left=4pt,font=\small]at(0,0,0){A};\node[right=4pt,font=\small]at(6,0,0){B};\node[below=4pt,font=\small]at(3,0,0){C};\node[right=5pt,font=\small]at(3,5,0){D};
+  \node[below=3pt,font=\small]at(1.5,0,0){3 m};\node[below=3pt,font=\small]at(3.95,0,0){3 m};\node[below right=1pt,font=\small]at(3,2.6,0){5 m};
+  \draw[terra,-{Latex[length=2mm]},line width=1pt](4.9,-.35,-.12)..controls(5.0,-.6,.3)and(5.1,.1,.6)..(5.0,.38,.12);\node[terra,font=\small]at(5.0,.2,.72){$M_t$};
+\end{tikzpicture}
+```
+Viga secundaria apoyada en el centro de una viga de borde.
+:::
+
+**Estrategia.** Por simetría, C baja y gira solo alrededor de AB. Hay dos incógnitas. La secundaria se mide desde C, con $v$ hacia arriba y $\theta$ positivo como en el capítulo 5.
+
+**Solución.** *Borde.* $EI=\qty{78125}{\kN\m\squared}$ y $GJ=\qty{29336}{\kN\m\squared}$ (@sec-7-abiertas). Las dos mitades aportan en C
+$$
+2\,\frac{12(78\,125)}{27}=\qty{69444}{\kN\per\m},\qquad 2\,\frac{29\,336}3=\qty{19557}{\kN\m\per\radian}.
+$$
+
+*Secundaria,* con D articulado: $EI=\qty{33333}{\kN\m\squared}$, $3EI/L^3=800$, $3EI/L^2=4000$ y $3EI/L=20\,000$. Bloqueada en C, la carga produce $wL^2/8=\qty{75}{\kN\m}$ y un cortante $5wL/8=\qty{75}{\kN}$.
+
+*Sistema:*
+$$
+\begin{bmatrix}70\,244&4000\\4000&39\,557\end{bmatrix}\begin{bmatrix}v\\\theta\end{bmatrix}=\begin{bmatrix}-75\\-75\end{bmatrix}\ \Rightarrow\ v=\qty{-0.965}{\mm},\quad\theta=\num{-1.798e-3}\text{ rad}.
+$$
+
+*Esfuerzos.* El momento de la secundaria en C es $75+4000v+20\,000\theta=75-3.86-35.97=\qty{35.2}{\kN\m}$, con tracción arriba. Cada mitad de la viga de borde toma la mitad como torsor: $M_t=\qty{17.6}{\kN\m}$. La reacción en C es $75+800v+4000\theta=\qty{67.0}{\kN}$, y en D, $120-67.0=\qty{53.0}{\kN}$. El máximo del tramo es $53.0^2/(2\cdot24)=\qty{58.4}{\kN\m}$.
+
+*Otras rigideces.* Se repite el sistema con otros valores de $GJ$:
+
+\Needspace{9\baselineskip}
+
+| $GJ$ de la viga de borde | Torsor $M_t$ | Momento en C | Máximo del tramo | Momento en A |
+|:--------------------|:----:|:----:|:----:|:----:|
+| nulo | 0 | 0 | 75.0 | 45.0 |
+| 10 % (fisurada) | 3.2 | 6.4 | 71.9 | 46.0 |
+| sección bruta | 17.6 | 35.2 | 58.4 | 50.3 |
+| infinito | 35.4 | 70.7 | 43.8 | 55.6 |
+
+: Reparto según la rigidez a torsión, en kN·m y valor absoluto {#tbl-7-borde tbl-colwidths="[32,16,17,18,17]"}
+
+**Verificación.** *Equilibrio del nudo C:* $2(17.6)=35.2$. Con los movimientos, $M_t=9779(1.798\times10^{-3})=17.6$. *Caso nulo:* la secundaria es una viga apoyada, $24(25)/8=75$, y la de borde recibe $\qty{60}{\kN}$ en el centro: $60(6)/8=45$. *Caso infinito:* si además C no bajara, el momento sería 75; baja $\qty{1.07}{\mm}$ y queda en 70.7.
+
+**Interpretación.** El torsor existe porque la viga de borde se opone a girar. Cuando se fisura, casi desaparece, y el tramo pasa de 58 a $\qty{72}{\kN\m}$. Hay dos proyectos coherentes: contar con la torsión y armar para ella, o aceptar la fisuración, armar la secundaria para el tramo casi simplemente apoyado y dejar en la viga de borde estribos cerrados mínimos que controlen las grietas. Lo incoherente es calcular con $GJ$ bruto y omitir el torsor en el diseño. Las normas de concreto regulan esta redistribución (capítulo 14).
+
+\finej
+
+::: {#exm-7-correa}
+## La correa del techo: flexión oblicua
+
+Una correa de madera de $\qtyproduct{75 x 200}{\mm}$ se apoya en dos cerchas separadas $\qty{4}{\m}$, en un techo de $20^\circ$ de pendiente. Su canto es perpendicular al faldón. Recibe $w=\qty{1.5}{\kN\per\m}$ vertical. $E=\qty{10}{\GPa}$. **Se piden** el desplazamiento del centro y la tensión máxima.
+:::
+
+**Estrategia.** Descomponer la carga en los ejes principales, calcular dos vigas y sumar como vectores.
+
+**Solución.** *Inercias.* $I_y=75(200^3)/12=\qty{5.0e7}{\mm^4}$ e $I_z=200(75^3)/12=\qty{7.03e6}{\mm^4}$. $EI_y=\qty{500}{\kN\m\squared}$ y $EI_z=\qty{70.3}{\kN\m\squared}$: una relación de 7.1.
+
+*Cargas.* Perpendicular al faldón, $1.5\cos20^\circ=\qty{1.410}{\kN\per\m}$; paralela, $1.5\operatorname{sen}20^\circ=\qty{0.513}{\kN\per\m}$.
+
+*Flechas,* $5wL^4/(384EI)$:
+$$
+\delta_\perp=\frac{5(1.410)(256)}{384(500)}=\qty{9.40}{\mm},\qquad \delta_\parallel=\frac{5(0.513)(256)}{384(70.3)}=\qty{24.3}{\mm}.
+$$
+*Tensiones.* $M_y=1.410(16)/8=\qty{2.82}{\kN\m}$ y $M_z=0.513(16)/8=\qty{1.03}{\kN\m}$. En la esquina más desfavorable,
+$$
+\sigma=\frac{2.82\times10^6(100)}{5.0\times10^7}+\frac{1.03\times10^6(37.5)}{7.03\times10^6}=5.64+5.47=\qty{11.1}{\MPa}.
+$$
+
+**Verificación.** *Con el programa.* Se modela la correa con dos barras, $\gamma=20^\circ$ y carga global vertical. El centro se mueve $\qty{17.1}{\mm}$ hacia abajo y $\qty{19.6}{\mm}$ en horizontal. A mano: $9.40\cos20^\circ+24.3\operatorname{sen}20^\circ=17.1$ y $24.3\cos20^\circ-9.40\operatorname{sen}20^\circ=19.6$.
+
+*Con la matriz no diagonal.* En ejes horizontal y vertical, $I_{yz}=(I_y-I_z)\operatorname{sen}20^\circ\cos20^\circ\ne0$: la @eq-7-acople acopla las dos flexiones, y una carga vertical produce desplazamiento horizontal. Es la misma respuesta vista desde otros ejes.
+
+**Interpretación.** Una carga **vertical** desplaza la correa más **de lado** que hacia abajo. La componente paralela es un tercio de la otra, pero actúa sobre una inercia siete veces menor. Ignorarla deja fuera la mitad de la tensión. La solución habitual es un tensor en el centro de la luz, paralelo al faldón: divide entre dos la luz débil y la flecha $\delta_\parallel$ del tramo cae a menos de la décima parte.
+
+\finej
+
+### Nivel 3. Avanzado {.unnumbered}
+
+::: {#exm-7-canal}
+## La canal cargada en el alma
+
+Un voladizo de $\qty{2}{\m}$ es un perfil canal con $h=\qty{200}{\mm}$ entre ejes de alas, $b_a=\qty{75}{\mm}$, $t_f=\qty{10}{\mm}$ y $t_w=\qty{6}{\mm}$. En la punta cuelga $P=\qty{5}{\kN}$ en el plano del alma. $E=\qty{200}{\GPa}$, $\nu=0.3$. **Se piden** el giro de la punta, con y sin alabeo impedido, y las tensiones normales en el empotramiento.
+:::
+
+**Estrategia.** Centro de corte con el @thm-7-canal; carga equivalente $P$ más torsor $Pe$; giro con el @thm-7-alabeo. Falta $I_\omega$, que se calcula con la función de alabeo.
+
+**Solución.** *Flexión y centro de corte.*
+$$
+I=\frac{h^2}{12}(6b_at_f+ht_w)=\frac{40\,000}{12}(4500+1200)=\qty{1.90e7}{\mm^4},\qquad e=\frac{3(75^2)(10)}{5700}=\qty{29.6}{\mm}.
+$$
+*Torsor.* $M_t=5(0.0296)=\qty{0.148}{\kN\m}$. Parece insignificante.
+
+*Torsión libre.* $J=\frac13[2(75)(10^3)+200(6^3)]=\qty{64400}{\mm^4}$ y $GJ=\qty{4.954}{\kN\m\squared}$. El giro es $0.148(2)/4.954=\qty{59.8}{\milli\radian}$, es decir, $3.4^\circ$.
+
+*Función de alabeo.* En una pared delgada, la distorsión en la línea media es nula. La @eq-7-gamma, proyectada sobre la dirección $s$ de la pared, da $\dd\omega/\dd s=-r$, donde $r$ es la distancia del centro de corte a la recta de la placa, con signo. La función $\omega$ es, por tramos, una recta:
+
+- en el **alma**, a distancia $e$ del centro de corte, $\omega=e\,z$ en magnitud: de $-eh/2$ a $eh/2$, nula en el eje de simetría;
+- en las **alas**, a distancia $h/2$, cambia a ese ritmo en sentido contrario: $\omega=\frac h2(e-s)$, con $s$ medida desde el alma.
+
+La simetría anula $\int\omega\dd A$ e $\int\omega y\dd A$. La tercera condición se cumple por la definición de $e$: $\int\omega z\dd A=t_we\frac{h^3}{12}+2t_f\frac{h^2}4\big(eb_a-\frac{b_a^2}2\big)=eI-\frac{t_fh^2b_a^2}4=0$. Se integra el cuadrado:
+$$
+I_\omega=\frac{t_we^2h^3}{12}+\frac{t_fh^2}6\big[e^3+(b_a-e)^3\big]=\qty{1.147e10}{\mm^6}.
+$$
+
+*Alabeo impedido.* $EI_\omega=\qty{2.294}{\kN\m\tothe{4}}$, $\lambda=\sqrt{4.954/2.294}=\qty{1.469}{\per\m}$ y $\lambda L=2.94$. El factor es $1-\tanh(2.94)/2.94=0.662$:
+$$
+\theta_x(L)=59.8(0.662)=\qty{39.5}{\milli\radian}=2.3^\circ .
+$$
+
+*Tensiones normales en el empotramiento.* Flexión: $M=\qty{10}{\kN\m}$ y $\sigma_f=10\times10^6(100)/(1.90\times10^7)=\qty{52.6}{\MPa}$. Alabeo: $\sigma_\omega=E\omega\theta_x''$. De la solución del teorema, $\theta_x''(0)=\frac{M_t}{GJ}\lambda\tanh\lambda L=\num{0.0437}\ \unit{\per\m\squared}$, y en la punta del ala $|\omega|=\frac h2(b_a-e)=\qty{4540}{\mm\squared}$:
+$$
+\sigma_\omega=200\,000(4540)(0.0437\times10^{-6})=\qty{39.6}{\MPa}.
+$$
+
+**Verificación.** *De $I_\omega$:* al sustituir $e$, la expresión se reduce a $\dfrac{t_fb_a^3h^2}{12}\cdot\dfrac{3b_at_f+2ht_w}{6b_at_f+ht_w}$; con los datos, $\num{1.4063e10}\,(4650/5700)=\qty{1.147e10}{\mm^6}$. *De orden de magnitud:* la flecha por flexión es $5(8)/(3\cdot3800)=\qty{3.5}{\mm}$, mientras que el ala superior se desplaza de lado $100(0.0395)=\qty{3.95}{\mm}$.
+
+**Interpretación.** Un torsor de $\qty{0.15}{\kN\m}$, el 1.5 % del momento flector, añade un **75 %** a la tensión normal y produce un desplazamiento lateral mayor que la flecha. El elemento de doce movimientos daría un giro excesivo y ninguna noticia de $\sigma_\omega$. Hay tres remedios: colgar la carga de una ménsula que la lleve al centro de corte, impedir el giro en los puntos de carga o usar dos canales enfrentadas (@exr-7-cajon).
+
+\finej
+
+::: {#exm-7-curva}
+## Un balcón semicircular hecho de barras rectas
+
+Una viga en planta semicircular, de radio $r=\qty{3}{\m}$, está empotrada en sus dos extremos y lleva $w=\qty{10}{\kN\per\m}$. $EI=\qty{20000}{\kN\m\squared}$ y $GJ=\qty{10000}{\kN\m\squared}$. **Se piden** los esfuerzos exactos y la precisión de un modelo de barras rectas.
+:::
+
+**Estrategia.** En el centro del arco, por simetría, solo hay un flector $M_0$: ni cortante ni torsor. Es la única redundante y se halla con el teorema de Castigliano.
+
+**Solución.** Se mide el ángulo $\varphi$ desde el centro. El arco entre 0 y $\varphi$ soporta su carga. En la sección $\varphi$, el elemento situado en $\alpha$ tiene un brazo de flexión $r\operatorname{sen}(\varphi-\alpha)$ y uno de torsión $r[1-\cos(\varphi-\alpha)]$. Al integrar, con tracción abajo positiva,
+$$
+M=M_0\cos\varphi-wr^2(1-\cos\varphi),\qquad M_t=M_0\operatorname{sen}\varphi-wr^2(\varphi-\operatorname{sen}\varphi).
+$$
+El giro en el centro es nulo por simetría: $\partial U/\partial M_0=0$ (@cor-2-menabrea),
+$$
+\int_0^{\pi/2}\left(\frac{M\cos\varphi}{EI}+\frac{M_t\operatorname{sen}\varphi}{GJ}\right)r\dd\varphi=0 .
+$$
+Las cuatro integrales necesarias son $\int\cos^2\varphi=\int\operatorname{sen}^2\varphi=\frac\pi4$, $\int(1-\cos\varphi)\cos\varphi=1-\frac\pi4$ y, por partes, $\int(\varphi-\operatorname{sen}\varphi)\operatorname{sen}\varphi=1-\frac\pi4$. Entonces
+$$
+\left(\frac1{EI}+\frac1{GJ}\right)\left[M_0\frac\pi4-wr^2\Big(1-\frac\pi4\Big)\right]=0\quad\Rightarrow\quad M_0=wr^2\Big(\frac4\pi-1\Big).
+$$
+**El resultado no depende de $GJ/EI$.** Con $wr^2=\qty{90}{\kN\m}$: $M_0=\qty{24.59}{\kN\m}$. En los apoyos, $M=-wr^2=\qty{-90}{\kN\m}$ y $M_t=24.59-90(\frac\pi2-1)=\qty{-26.78}{\kN\m}$.
+
+*Modelo de barras rectas.* La carga se aplica por metro de cuerda.
+
+\Needspace{10\baselineskip}
+
+| Barras | $M_0$ | $M$ en el apoyo | $M_t$ en el apoyo | Descenso del centro (mm) |
+|:----:|:----:|:----:|:----:|:----:|
+| 2 | 10.00 | −63.64 | −49.50 | 15.75 |
+| 4 | 19.45 | −83.15 | −33.57 | 15.16 |
+| 8 | 23.19 | −88.27 | −28.55 | 16.32 |
+| 16 | 24.23 | −89.57 | −27.23 | 16.71 |
+| 32 | 24.50 | −89.89 | −26.89 | 16.81 |
+| exacto | 24.59 | −90.00 | −26.78 | 16.85 |
+
+: Convergencia del arco poligonal, en kN·m {#tbl-7-curva tbl-colwidths="[13,18,22,22,25]"}
+
+```{python}
+#| label: fig-7-curva
+#| fig-pos: H
+#| fig-cap: "Esfuerzos en el balcón semicircular. Líneas: solución exacta. Puntos: modelo de 16 barras, en el centro de cada una."
+n, r, w = 16, 3, 10
+a = np.linspace(0, np.pi, n + 1)
+fijo = {(k, d): 0 for k in (1, n + 1) for d in range(3)}
+p = parrilla([(r*np.cos(t), r*np.sin(t)) for t in a], [(i, i + 1) for i in range(1, n + 1)], 2e4, 1e4, fijo, {e: w for e in range(1, n + 1)})
+x = np.linspace(-np.pi/2, np.pi/2, 200)
+M0 = w*r*r*(4/np.pi - 1)
+fig, ax = plt.subplots(figsize=(estilo.ANCHO, 2.4))
+ax.plot(np.degrees(x), M0*np.cos(x) - w*r*r*(1 - np.cos(x)), label="flector $M$")
+ax.plot(np.degrees(x), M0*np.sin(x) - w*r*r*(x - np.sin(x)), label="torsor $M_t$")
+L = p.partes[0][1]
+S = np.array([p.esfuerzos(e, L/2) for e in range(1, n + 1)])
+m = np.degrees((a[1:] + a[:-1])/2) - 90
+ax.plot(m, -S[:, 4], "o", ls="", ms=4, color=estilo.AZUL); ax.plot(m, -S[:, 3], "s", ls="", ms=4, color=estilo.TERRA)
+ax.axhline(0, color=estilo.GRIS, lw=.7, ls="-"); ax.set_xticks(range(-90, 91, 30))
+ax.set_xlabel(r"ángulo $\varphi$ desde el centro (grados)"); ax.set_ylabel("kN·m"); ax.legend(fontsize=9, loc="lower center"); plt.show()
+```
+
+**Verificación.** *Por estática.* El centro de gravedad de la semicircunferencia está a $2r/\pi$ del diámetro. Los momentos de los dos apoyos respecto de ese diámetro equilibran la carga: $2|M|=w\pi r\cdot2r/\pi=2wr^2$, luego $|M|=wr^2$ sin usar rigideces. *Orden de convergencia:* al duplicar las barras, el error de $M_0$ se divide entre cuatro: $1.40$, $0.36$, $0.09$.
+
+**Interpretación.** Una viga curva no puede flexionarse sin retorcerse. Aquí el torsor llega al 30 % del flector del apoyo, y es en buena parte de equilibrio. El modelo poligonal converge con el cuadrado del tamaño, y con dieciséis barras el error es del 1.5 %. La diferencia principal está en los apoyos, donde la primera barra no es tangente al arco: los esfuerzos deben proyectarse sobre la tangente, como se hizo en la tabla.
+
+\finej
+
+### Nivel 4. Integrador {.unnumbered}
+
+::: {#exm-7-integrador}
+## Un edificio que gira
+
+El edificio de concreto de la @fig-7-planta tiene dos pisos, de $4$ y $\qty{3}{\m}$, y planta de $\qtyproduct{5 x 8}{\m}$. Todas las columnas y vigas son de $\qtyproduct{0.30 x 0.50}{\m}$, con $E=\qty{25}{\GPa}$ y $\nu=0.2$. Las columnas A y B tienen el canto en la dirección $x$; las C y D, en la dirección $y$. Las losas son diafragmas rígidos. En el centro de cada planta actúan $F_1=60$ y $F_2=\qty{100}{\kN}$ en la dirección $x$. **Se piden**: (a) una estimación manual; (b) la solución; (c) los controles; (d) una mejora sin añadir material; (e) el efecto de una excentricidad accidental del 5 %; (f) recomendaciones.
+:::
+
+::: {#fig-7-planta fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.6]
+  \fill[griscl](0,0)rectangle(5,8);\draw[azulosc,line width=1.6pt](0,0)rectangle(5,8);
+  \foreach\x/\y in{0/0,5/0}{\draw[bloque,fill=azulosc](\x-.42,\y-.25)rectangle(\x+.42,\y+.25);}
+  \foreach\x/\y in{0/8,5/8}{\draw[bloque,fill=azulosc](\x-.25,\y-.42)rectangle(\x+.25,\y+.42);}
+  \node[font=\small]at(-.75,.55){A};\node[font=\small]at(5.75,.55){B};\node[font=\small]at(5.75,7.5){C};\node[font=\small]at(-.75,7.5){D};
+  \draw[carga,line width=1.4pt](.4,4)--(2.4,4)node[above,midway]{$F$};\node[circle,fill=terra,inner sep=1.6pt]at(2.5,4){};\node[font=\small,right]at(2.6,4){CM};
+  \node[circle,draw=azul,line width=1.1pt,fill=white,inner sep=1.7pt]at(2.5,2.12){};\node[font=\small,right]at(2.6,2.12){CR};
+  \draw[cota](6.9,0)--node[fill=white,font=\small]{8 m}(6.9,8);\draw[cota](0,-1)--node[fill=white,font=\small]{5 m}(5,-1);\draw[cota](-1.9,0)--node[fill=white,font=\small]{2.12}(-1.9,2.12);\draw[cota](-1.9,2.12)--node[fill=white,font=\small]{1.88}(-1.9,4);
+  \draw[gris,line width=.4pt](-2.1,2.12)--(2.35,2.12)(-2.1,4)--(.3,4);
+  \begin{scope}[shift={(12.2,0)},x={(.82cm,-.2cm)},y={(.52cm,.36cm)},z={(0cm,1cm)}]
+    \foreach\x/\y in{0/0,5/0,5/8,0/8}{\draw[barra](\x,\y,0)--(\x,\y,7);\node[nudo]at(\x,\y,0){};}
+    \foreach\z in{4,7}{\fill[azulcl,opacity=.55](0,0,\z)--(5,0,\z)--(5,8,\z)--(0,8,\z)--cycle;\draw[barra](0,0,\z)--(5,0,\z)--(5,8,\z)--(0,8,\z)--cycle;}
+    \draw[carga,line width=1.4pt](.2,4,4)--(2.4,4,4)node[right,font=\small]{60 kN};\draw[carga,line width=1.4pt](.2,4,7)--(2.4,4,7)node[right,font=\small]{100 kN};
+    \node[below,font=\small]at(0,0,0){A};\node[below,font=\small]at(5,0,0){B};\node[right,font=\small]at(5,8,0){C};
+    \draw[eje](-2.2,0,0)--(-1,0,0)node[right]{$x$};\draw[eje](-2.2,0,0)--(-2.2,1.6,0)node[above right=-2pt]{$y$};\draw[eje](-2.2,0,0)--(-2.2,0,1.2)node[above]{$z$};
+  \end{scope}
+\end{tikzpicture}
+```
+Edificio del @exm-7-integrador: planta, con la orientación de las columnas, el centro de masa (CM) y el de rigidez (CR), y vista general.
+:::
+
+**Paso 1. Propiedades.** $EA=\qty{3.75e6}{\kN}$, $GJ=\qty{29336}{\kN\m\squared}$, y las dos rigideces a flexión son $78\,125$ y $\qty{28125}{\kN\m\squared}$. Hay 12 nudos y 16 barras: $g_h=6(16)+24-6(12)=48$. En cada piso, el diafragma sustituye 12 movimientos por 3: quedan $2(4\cdot3+3)=30$ incógnitas.
+
+**Paso 2. Estimación manual del primer piso** (a). Se suponen vigas rígidas. Cada columna aporta $12EI/h^3$: $k_f=\qty{14648}{\kN\per\m}$ en su dirección fuerte y $k_d=\qty{5273}{\kN\per\m}$ en la débil. El cortante del piso es $H=\qty{160}{\kN}$.
+
+*Posición.* El [centro de rigidez]{.indice} es el punto donde una fuerza no hace girar el piso. En la dirección $x$ hay $2k_f=29\,297$ en $y=0$ y $2k_d=10\,547$ en $y=\qty{8}{\m}$:
+$$
+y_{CR}=\frac{8(10\,547)}{39\,844}=\qty{2.12}{\m},\qquad e=4-2.12=\qty{1.88}{\m}.
+$$
+*Rigidez al giro* respecto de ese punto, con la contribución de las rigideces en $y$, situadas a $\qty{2.5}{\m}$ del eje de simetría:
+$$
+K_\theta=29\,297(2.12^2)+10\,547(5.88^2)+39\,844(2.5^2)=\qty{745400}{\kN\m\per\radian}.
+$$
+*Movimientos.* $U_{CR}=160/39\,844=\qty{4.02}{\mm}$ y $\Theta=160(1.88)/745\,400=\num{4.04e-4}$ rad. El lado A se mueve $4.02-2.12(0.404)=\qty{3.16}{\mm}$ y el lado D, $4.02+5.88(0.404)=\qty{6.39}{\mm}$: **el doble**.
+
+*Cortantes.* El pórtico AB toma $29\,297(3.16\times10^{-3})=\qty{92.6}{\kN}$, y el CD, $\qty{67.4}{\kN}$. Sin giro, el CD tomaría $160(10\,547/39\,844)=\qty{42.4}{\kN}$: la torsión en planta le añade un 59 %.
+
+**Paso 3. Solución** (b). `edificio3d.py` genera el modelo completo, con vigas flexibles.
+
+\Needspace{9\baselineskip}
+
+| Piso | Lado A, $u_x$ (mm) | Centro (mm) | Lado D, $u_x$ (mm) | Giro $\Theta$ ($10^{-3}$ rad) | Lado D / centro |
+|:---:|:-----:|:-----:|:-----:|:-----:|:-----:|
+| 1 | 5.19 | 6.91 | 8.62 | −0.428 | 1.25 |
+| 2 | 8.36 | 10.59 | 12.83 | −0.559 | 1.21 |
+
+: Desplazamientos del edificio original {#tbl-7-derivas tbl-colwidths="[9,19,16,19,21,16]"}
+
+\Needspace{10\baselineskip}
+
+| Columna | $V_x$ (kN) | $V_y$ (kN) | $M$ por $x$ (kN·m) | $M$ por $y$ (kN·m) | $M_t$ (kN·m) | $N$ (kN) |
+|:------|:----:|:----:|:----:|:----:|:----:|:----:|
+| A | 45.3 | 4.5 | 111.2 | 9.7 | 3.1 | +61.3 |
+| B | 45.3 | −4.5 | 111.2 | −9.7 | 3.1 | −61.3 |
+| C | 34.7 | −10.1 | 76.5 | −24.0 | 3.1 | −51.7 |
+| D | 34.7 | 10.1 | 76.5 | 24.0 | 3.1 | +51.7 |
+
+: Esfuerzos en la base. Los momentos se nombran por la dirección de la fuerza que los causa {#tbl-7-bases tbl-colwidths="[14,14,14,17,17,13,11]"}
+
+**Paso 4. Controles** (c).
+
+*Fuerza lateral.* $2(45.34+34.66)=\qty{160}{\kN}$. En $y$, los cortantes suman cero.
+
+*Volcamiento.* La carga produce $60(4)+100(7)=\qty{940}{\kN\m}$. Los momentos de base dan $2(111.18+76.50)=375.4$; las axiales, $5(61.26+51.67)=564.6$. Total: $940.0$.
+
+*Momento vertical* respecto del centro de la planta, donde la carga no produce ninguno. Los cortantes en $x$ dan $2(45.34-34.66)(4)=\qty{85.5}{\kN\m}$ en un sentido. En el otro, los cortantes en $y$ dan $2(4.46+10.14)(2.5)=73.0$ y los torsores, $4(3.14)=12.6$: total, 85.5.
+
+*Estimación.* Los cortantes por pórtico, 90.7 y 69.3, difieren menos de un 3 % de los manuales, 92.6 y 67.4. Los desplazamientos manuales son un 26 a 39 % menores, porque las vigas reales giran. El **reparto** se estima mucho mejor que el **movimiento**.
+
+**Paso 5. Mejora sin añadir material** (d). El problema no es la cantidad de rigidez, sino su posición: toda la dirección fuerte en $x$ está en el lado $y=0$. Si se giran $90^\circ$ las columnas B y C, cada lado tiene una columna fuerte y una débil en cada dirección, y el centro de rigidez pasa al centro de la planta. En el programa solo cambian los ángulos $\gamma$: de $(0,0,90,90)$ a $(0,90,0,90)$.
+
+```{python}
+#| label: fig-7-giro
+#| fig-pos: H
+#| fig-cap: "Planta del segundo piso, con los desplazamientos ampliados 100 veces. (a) Diseño original: el piso se traslada y gira. (b) Con las columnas B y C giradas 90°, solo se traslada."
+from edificio3d import edificio
+col = (25e6*.15, 25e6/2.4*j_rectangulo(.3, .5), 78125, 28125)
+fig, ax = plt.subplots(1, 2, figsize=(estilo.ANCHO, 3))
+for A, g, t in zip(ax, ((0, 0, 90, 90), (0, 90, 0, 90)), ("(a) original", "(b) mejorado")):
+    p = edificio(5, 8, (4, 3), col, col, g, [(60, 0), (100, 0)])
+    X = p.xyz[8:12, :2]; Y = X + 100*p.u[8:12, :2]
+    c = lambda Z: np.vstack([Z, Z[:1]]).T
+    A.plot(*c(X), color=estilo.GRIS, ls=":", lw=1.2); A.fill(*c(Y), fc="#E6EDF6", ec=estilo.AZUL, lw=1.6)
+    for q, y, gi in zip(X, Y, g):
+        b, h = (.5, .3) if gi == 0 else (.3, .5)
+        A.add_patch(plt.Rectangle(q - np.array([b, h])*.9, 1.8*b, 1.8*h, fc=estilo.AZULOSC))
+    for i, va, dy in ((0, "top", -.6), (3, "bottom", .6)):
+        A.annotate(f"{1e3*p.u[8 + i, 0]:.1f} mm", (X[i, 0] + 1.9, X[i, 1] + dy), va=va, fontsize=9.5, color=estilo.AZULOSC)
+    A.set_aspect("equal"); A.axis("off"); A.set_title(t, fontsize=10); A.set_ylim(-1.8, 9.8)
+plt.show()
+```
+
+**Paso 6. Excentricidad accidental** (e). El centro de masa real nunca se conoce con exactitud. Se desplaza la fuerza $0.05(8)=\qty{0.40}{\m}$ hacia un lado y hacia el otro.
+
+\Needspace{10\baselineskip}
+
+| Resultado | Original | Original, ±5 % | Mejorado | Mejorado, ±5 % |
+|:---------------------------------|:----:|:-----:|:----:|:-----:|
+| Desplazamiento máximo del techo (mm) | 12.83 | 13.78 | 10.00 | 10.69 |
+| Deriva máxima del piso 1 (mm) | 8.62 | 9.26 | 6.31 | 6.75 |
+| Giro del techo ($10^{-3}$ rad) | 0.559 | 0.740 | 0 | 0.171 |
+| Mayor momento en el eje fuerte, en la base (kN·m) | 111.2 | 117.7 | 134.1 | 143.3 |
+| Mayor momento en el eje débil, en la base (kN·m) | 76.5 | 82.3 | 56.5 | 60.4 |
+
+: Comparación de los dos diseños. El peor de los dos signos de la excentricidad {#tbl-7-mejora tbl-colwidths="[42,14,16,13,15]"}
+
+**Paso 7. Recomendaciones** (f).
+
+1. *Orientación.* Girar dos columnas reduce el desplazamiento máximo un 22 % sin un kilogramo más de material. Es una decisión de anteproyecto: después cuesta mucho cambiarla.
+2. *El precio.* El momento máximo en la base sube de 111 a $\qty{134}{\kN\m}$, porque ahora hay una sola columna fuerte por lado. En las columnas que trabajan en su dirección débil, en cambio, baja de 77 a 57. La mejora de rigidez no es una mejora automática de resistencia: hay que rediseñar el refuerzo.
+3. *Flexión biaxial.* En el diseño original, todas las columnas reciben momentos en las dos direcciones, aunque la fuerza actúe solo en $x$. Un análisis plano por pórticos no los ve.
+4. *Deriva en el borde.* La deriva debe revisarse en las **esquinas**, no en el centro de masa. En el original, la diferencia es del 25 %.
+5. *Excentricidad accidental.* Un edificio simétrico también gira. En el mejorado, la excentricidad añade un 7 %.
+6. *Rigidez real.* Las inercias son brutas. Los límites de deriva, las excentricidades que se exigen y la fisuración se toman de la norma aplicable (capítulo 14).
+
+::: {.idea-clave titulo="No es cuánta rigidez, sino dónde"}
+La fuerza lateral actúa en el centro de masa; la resistencia, en el centro de rigidez. La distancia entre ambos es un brazo, y el edificio lo paga con giro. Acercar los dos centros vale más que añadir rigidez en el lado equivocado.
+:::
+
+\finej

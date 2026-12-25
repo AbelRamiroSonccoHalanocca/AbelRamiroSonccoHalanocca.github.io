@@ -1,0 +1,204 @@
+## Implementación en Python {#sec-7-python}
+
+El módulo `espacial.py` reutiliza la viga del capítulo 5 en las dos flexiones. `ejes` es la transcripción del @thm-7-orientacion, y `rigidez_local`, la del @thm-7-local.
+
+```python
+{{< include ../codigo/espacial.py >}}
+```
+
+Una parrilla es un pórtico espacial en el que tres movimientos por nudo están fijos: la función `parrilla` no necesita nada más. `Espacial` impone los diafragmas con la @eq-7-diafragma, escrita como $\vet{u}=\mat{Z}\vet{q}$. La estabilidad se juzga con la matriz escalada para que su diagonal sea unitaria, porque mezcla rigideces de unidades y tamaños muy distintos.
+
+**Comparación con el cálculo a mano.** El balcón y el voladizo en L:
+
+```{python}
+#| echo: true
+import numpy as np
+from espacial import Espacial, parrilla, rigidez_local, ejes
+
+fijo = lambda *n: {(a, d): 0 for a in n for d in range(3)}
+p = parrilla([(0, 0), (3, 0), (3, 3)], [(1, 2), (3, 2)], 18e3, 9e3, fijo(1, 3), nodales={(2, 0): -40})
+print("balcón: uz, giro x, giro y (mm, mrad) =", np.round(1e3*p.u[1, 2:5], 3))
+print("  AB, torsor y flectores M = -My en A y B:", np.round(p.esfuerzos(1, 0)[3], 2),
+      np.round([-p.esfuerzos(1, s)[4] for s in (0, 3)], 2))
+q = parrilla([(0, 0), (2, 0), (2, 1.5)], [(1, 2), (2, 3)], 2700, 1557.7, fijo(1), nodales={(3, 0): -6})
+print("voladizo en L: descenso de C =", round(-1e3*q.u[2, 2], 2), "mm")
+```
+
+**Movimientos rígidos y orientación.** Una barra cualquiera, con la sección girada, no debe producir fuerzas al moverse como un cuerpo rígido:
+
+```{python}
+#| echo: true
+xi, xj = np.array([1., -2., .5]), np.array([3., 1., 6.5])
+R, L = ejes(xi, xj, gamma=30)
+T = np.kron(np.eye(4), R)
+k = T.T @ rigidez_local(3.75e6, 29336, 78125, 28125, L) @ T
+giro, tras = np.array([1e-3, -2e-3, 3e-3]), np.array([.01, .02, -.01])
+u = np.r_[tras + np.cross(giro, xi), giro, tras + np.cross(giro, xj), giro]
+print("det R =", round(np.linalg.det(R), 12), "  rango =", np.linalg.matrix_rank(k, tol=1e-3))
+print("mayor fuerza por movimiento rígido:", f"{abs(k @ u).max():.0e}", "kN")
+```
+
+**Constantes de torsión.** `secciones.py` contiene las tres fórmulas de $J$ y la canal. La serie se contrasta con una solución por diferencias finitas de $\nabla^2\phi=-2$, que no la utiliza:
+
+```{python}
+#| echo: true
+from secciones import j_rectangulo, j_diferencias
+for h in (1, 2, 5):
+    print(f"h/t = {h}:  serie {j_rectangulo(1, h)/h:.4f}   malla {j_diferencias(1, h)/h:.4f}")
+```
+
+**Comprobación simbólica.** `sympy` resuelve el balcón y la torsión con alabeo impedido:
+
+```{python}
+#| echo: true
+import sympy as sp
+P, i, l, beta = sp.symbols("P i L beta", positive=True)
+w, t = sp.symbols("w theta", real=True)
+sol = sp.solve([24*i/l**2*w + 12*i/l*t + P, 6*i/l*w + (4 + beta)*i*t], [w, t])
+print("uz =", sp.factor(sol[w]), "   torsor =", sp.factor(beta*i*sol[t]))
+
+x, lam = sp.symbols("x lambda", positive=True)
+fi = 1 - sp.cosh(lam*(l - x))/sp.cosh(lam*l)         # giro unitario por M/GJ
+print("ecuación:", sp.simplify(fi - fi.diff(x, 2)/lam**2 - 1),
+      "  contorno:", fi.subs(x, 0), fi.diff(x).subs(x, l))
+print("factor:", sp.simplify(sp.integrate(fi.rewrite(sp.exp), (x, 0, l))/l
+                             - (1 - sp.tanh(lam*l)/(lam*l)).rewrite(sp.exp)) == 0)
+```
+
+\Needspace{34\baselineskip}
+
+## Errores frecuentes y cómo detectarlos {#sec-7-errores}
+
+| Error | Síntoma | Control |
+|:---------------------------|:-------------------------|:-------------------------|
+| Usar $I_p$ como $J$ en secciones no circulares | torsores grandes, giros pequeños | $J\le I_p$; en perfiles abiertos, cientos de veces menor |
+| Tratar como tubo una sección con ranura | rigidez 100 veces mayor | ¿puede cerrarse el flujo? |
+| Signo de $\theta_y$ copiado de $\theta_z$ | la matriz no resiste la prueba del giro rígido | @eq-7-signo |
+| Intercambiar $I_y$ e $I_z$ | derivas cambiadas entre las dos direcciones | dibujar las secciones |
+| Terna zurda | momentos con signo contrario | $\det\mat{R}=+1$ |
+| Orientación de columnas supuesta | rigidez lateral errónea en 2 o 3 veces | leer la regla del programa |
+| Omitir el torsor en el diseño | viga de borde sin estribos cerrados | revisar $M_t$ en cada viga |
+| Sumar $GJ$ bruto con concreto fisurado | tramo de la secundaria insuficiente | repetir con $GJ$ reducido |
+| Carga de una canal en el alma | giro no previsto | torsor $V\,d$ |
+| Revisar la deriva solo en el centro | esquinas excedidas | deriva en los cuatro bordes |
+
+: Errores, síntomas y controles {#tbl-7-errores tbl-colwidths="[36,32,32]"}
+
+::: {.error-frecuente titulo="Analizar un edificio por pórticos planos"}
+Repartir la fuerza lateral entre pórticos según el área que carga cada uno supone que el piso no gira. En el @exm-7-integrador, el pórtico flexible recibiría la mitad de la fuerza, 80, frente a los $\qty{69}{\kN}$ reales, y el rígido, 80 frente a 91. Si se reparte por rigideces sin considerar el giro, serían 42 y 118. Ninguno de los dos caminos informa de los momentos en la dirección transversal.
+:::
+
+\clearpage
+
+## Resumen y formulario {#sec-7-resumen}
+
+**En seis ideas.** (1) La rigidez a torsión depende de si el flujo puede cerrarse, no de la cantidad de material. (2) En una esquina, la flexión de una barra es la torsión de la otra. (3) Los momentos y los giros pequeños cambian de ejes como vectores. (4) Una barra espacial son cuatro barras independientes en sus ejes principales, y su sección necesita una orientación. (5) El torsor de equilibrio se resiste; el de compatibilidad se negocia. (6) Un edificio gira cuando su centro de rigidez no coincide con el de masa.
+
+```{=latex}
+\begin{tcolorbox}[cajabase,colback=white,colframe=azulosc,boxrule=.8pt,title={\sffamily\bfseries\small Formulario del capítulo},colbacktitle=azulosc,coltitle=white]
+\formula{Torsión de Saint-Venant}{M_t=GJ\,\theta_x',\quad J\le I_p,\quad c_t=GJ/L}
+\formula{Rectángulo, $h\ge t$}{J=C_J\,h\,t^3,\quad C_J=0.141\ (h=t)\ \text{a}\ 0.333\ (h\gg t)}
+\formula{Sección abierta delgada}{J=\tfrac13\textstyle\sum h_it_i^3,\quad \tau=M_tt/J}
+\formula{Tubo de una celda}{J=4A_m^2/\textstyle\oint\tfrac{\mathrm{d}s}t,\quad \tau=M_t/(2A_mt)}
+\formula{Barra de parrilla}{m_{y1}=i\,(4\theta_{y1}+2\theta_{y2})-g\,(u_{z1}-u_{z2}),\quad \theta_y=-u_z'}
+\formula{Balcón en esquina, $\beta=GJ/EI$}{u_z=\tfrac{PL^3}{24EI}\cdot\tfrac{4+\beta}{1+\beta},\quad M_t=\tfrac{PL}4\cdot\tfrac{\beta}{1+\beta}}
+\formula{Terna de la barra}{\vet{e}_y=\tfrac{\vet{r}\times\vet{n}}{\|\vet{r}\times\vet{n}\|},\quad\vet{e}_z=\vet{n}\times\vet{e}_y}
+\formula{Barra espacial}{\mat{k}=\mat{T}\T\loc{\mat{k}}\mat{T},\quad\mat{T}=\diag(\mat{R},\mat{R},\mat{R},\mat{R})}
+\formula{Conteo}{g_h-g_m=6n_e+r-6n_n-n_r}
+\formula{Ejes principales}{\tan2\gamma_p=2I_{yz}/(I_z-I_y)}
+\formula{Centro de corte de una canal}{e=3b_a^2t_f/(6b_at_f+h\,t_w)}
+\formula{Alabeo impedido en un extremo}{\theta=\tfrac{M_tL}{GJ}\big[1-\tfrac{\tanh\lambda L}{\lambda L}\big],\quad\lambda^2=\tfrac{GJ}{EI_\omega}}
+\formula{Diafragma rígido}{u_x=U-y\,\Theta,\quad u_y=V+x\,\Theta}
+\end{tcolorbox}
+```
+
+**Conexión con lo que sigue.** Con este capítulo termina la familia de las barras prismáticas con nudos perfectos. El capítulo 8 corrige sus idealizaciones: deformación por corte, uniones flexibles, nudos de tamaño real, secciones variables y apoyo sobre el suelo.
+
+\clearpage
+
+## Ejercicios propuestos {#sec-7-ejercicios}
+
+Las respuestas, y la solución completa de los impares, están en el @sec-soluciones.
+
+### Conceptuales y de cálculo directo {.unnumbered}
+
+::: {#exr-7-ejes}
+Una barra va del origen al punto $(0,4,3)$ m. Halle $\mat{R}$ con la referencia vertical y $\gamma=0$. Halle las componentes locales de una carga vertical de $\qty{10}{\kN\per\m}$ y de un viento de $\qty{5}{\kN\per\m}$ en la dirección $x$. ¿Alrededor de qué ejes se flexiona la barra en cada caso?
+:::
+
+::: {#exr-7-repartida}
+En el balcón del caso conductor, $P$ se sustituye por $w=\qty{20}{\kN\per\m}$ en las dos vigas. Halle el descenso de B, los giros, los momentos en A y en B y el torsor.
+:::
+
+::: {#exr-7-hueca}
+Una columna de $\qtyproduct{300 x 300}{\mm}$ se hace maciza o hueca con paredes de $\qty{50}{\mm}$. Compare $A$, $I$ y $J$ de las dos. ¿Qué propiedad se conserva mejor? ¿Por qué?
+:::
+
+::: {#exr-7-conteo}
+Halle $g_h$ en (a) la parrilla del @exm-7-cruz, con apoyos que solo impiden $u_z$; (b) el balcón, calculado como pórtico espacial; (c) el edificio del @exm-7-integrador, sin diafragmas; (d) el mismo, con las bases articuladas.
+:::
+
+::: {#exr-7-marquesina}
+Una viga recta de $\qty{6}{\m}$ y sección $\qtyproduct{0.30 x 0.50}{\m}$, empotrada en sus extremos, sostiene una losa en voladizo de $\qty{2}{\m}$ con $\qty{5}{\kN\per\m\squared}$. Halle el diagrama de torsores, el giro máximo de la viga y el descenso que ese giro produce en el borde de la losa. ¿Qué cambia si $GJ$ se reduce al 10 %? ¿Es torsión de equilibrio o de compatibilidad?
+:::
+
+::: {#exr-7-asiento}
+El apoyo C del balcón desciende $\qty{10}{\mm}$, sin girar y sin cargas. Halle los movimientos de B y los esfuerzos en los extremos de AB.
+:::
+
+### De demostración {.unnumbered}
+
+::: {#exr-7-circular}
+Un tubo circular de radio medio $r$ y espesor $t\ll r$ se corta a lo largo de una generatriz. Demuestre que su rigidez a torsión se divide entre $3(r/t)^2$, y su resistencia para la misma tensión, entre $3r/t$. Aplíquelo a $r=\qty{100}{\mm}$ y $t=\qty{5}{\mm}$. Compruebe además que $J=I_p$ en el tubo cerrado.
+:::
+
+::: {#exr-7-rigido}
+Escriba los movimientos de los dos extremos de una barra que gira como cuerpo rígido $\vet{\theta}=(\theta_x,\theta_y,\theta_z)$ alrededor de su nudo 1. Demuestre, bloque a bloque, que la matriz del @thm-7-local da fuerzas nulas.
+:::
+
+::: {#exr-7-angulo}
+Demuestre que $I_y+I_z$ e $I_yI_z-I_{yz}^2$ no cambian al girar los ejes, y deduzca las inercias principales. Aplíquelo a un ángulo de alas iguales de longitud $b$ y espesor $t\ll b$. ¿Cuánto mayor es la inercia máxima que la mínima? ¿Cómo se desplaza el ángulo con una carga paralela a una de sus alas?
+:::
+
+::: {#exr-7-simetria}
+Demuestre que el centro de corte está sobre cualquier eje de simetría de la sección. Deduzca su posición en un perfil I de alas iguales y, por otro razonamiento, en un ángulo.
+:::
+
+### De aplicación profesional {.unnumbered}
+
+::: {#exr-7-cajon}
+La canal del @exm-7-canal se usa como viga de $\qty{4}{\m}$, con los giros de torsión impedidos en los extremos y el alabeo libre, y recibe $w=\qty{8}{\kN\per\m}$ en el plano del alma. (a) Halle el torsor en los extremos y el giro del centro. (b) Se sueldan dos canales por las puntas de las alas para formar un cajón, y la misma carga actúa sobre una de las almas. Repita el cálculo.
+:::
+
+::: {#exr-7-cuadrante}
+Con `parrilla`, estudie una viga en planta de cuarto de circunferencia, de $r=\qty{3}{\m}$, empotrada en los extremos, con $w=\qty{10}{\kN\per\m}$ y $EI=\qty{20000}{\kN\m\squared}$. Halle los momentos en el centro y en el apoyo para $GJ/EI=0.1$, $0.5$, $1$ y $10$. ¿Es también independiente de $GJ/EI$, como en la semicircunferencia? Explique la diferencia.
+:::
+
+::: {#exr-7-direccion}
+En los dos diseños del @exm-7-integrador, las fuerzas actúan ahora en la dirección $y$, con una excentricidad accidental del 5 % de los $\qty{5}{\m}$. Con `edificio3d.py`, halle los desplazamientos de las esquinas y el giro. ¿Es necesario calcular las dos direcciones en un edificio como este?
+:::
+
+::: {#exr-7-sindiafragma}
+Repita el @exm-7-integrador original y el mejorado sin diafragma rígido, repartiendo cada fuerza entre los cuatro nudos del piso. Compare los desplazamientos y el reparto de cortantes. ¿En cuál de los dos importa más la losa?
+:::
+
+## Preguntas para sustentación oral {#sec-7-preguntas}
+
+1. ¿Por qué un tubo cerrado es cientos de veces más rígido a torsión que el mismo tubo con una ranura?
+2. ¿Qué significa que una sección se alabee? ¿Qué sección no se alabea?
+3. ¿Por qué los signos de $g_y$ y $g_z$ son distintos en la matriz de la barra espacial?
+4. Distinga la torsión de equilibrio de la de compatibilidad con un ejemplo de cada una en un edificio.
+5. ¿Por qué hace falta un dato más para orientar una barra de pórtico y no para una de armadura?
+6. ¿Qué condiciones deben cumplirse para que los cuatro trabajos de la barra sean independientes?
+7. ¿Dónde está el centro de corte de una canal? Explíquelo sin fórmulas.
+8. ¿En qué se parecen y en qué se diferencian las matrices de una barra de pórtico plano y de una de parrilla?
+9. ¿Puede un edificio simétrico girar en planta? ¿Por qué?
+10. Un programa da un giro excesivo en una viga I con torsión. ¿Qué efecto no está considerando, y qué tensiones oculta?
+
+## Lecturas recomendadas {#sec-7-lecturas}
+
+- @mcguire2000: barra espacial, orientación y torsión con alabeo.
+- @weaver1990: parrillas y pórticos espaciales, con el giro de la sección.
+- @kassimali2022: parrillas y pórticos espaciales paso a paso.
+- @przemieniecki1985: matriz de la barra espacial.
+- @timoshenko1961: torsión de barras de pared delgada y centro de corte.

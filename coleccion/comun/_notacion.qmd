@@ -42,6 +42,15 @@
 | $n_r,\,\eta$ | giros añadidos por rótulas; factor de las rigideces axiales | -- |
 | $L_h,\,w_h,\,p$ | proyección horizontal; carga vertical por metro de proyección; carga axial repartida | m, N/m, N/m |
 | $\mat{Z}_u$ | base de los movimientos sin alargamiento de barras | -- |
+| $u_x,\,u_y,\,u_z$; $\theta_x,\,\theta_y,\,\theta_z$ | desplazamientos y giros en el espacio (capítulo 7) | m; rad |
+| $\omega,\,I_\omega$ | función y constante de alabeo | m²; m⁶ |
+| $\phi,\,C_J$ | función de tensiones de Prandtl; coeficiente de torsión del rectángulo | m²; -- |
+| $A_m,\,q_f$ | área encerrada por la línea media de un tubo; flujo cortante $\tau t$ | m²; N/m |
+| $c_t,\,\beta$ | rigidez a torsión de una barra, $GJ/L$; relación $GJ/EI$ | N·m; -- |
+| $\gamma,\,\gamma_p$ | giro propio de la sección; ángulo de los ejes principales | rad |
+| $e$ | distancia del alma al centro de corte; excentricidad del centro de masa | m |
+| $m_t$ | momento torsor repartido | N·m/m |
+| $U,\,V,\,\Theta$ | traslaciones y giro de un diafragma rígido | m, m, rad |
 | $\mat{K}_G,\,\lambda$ | rigidez geométrica; factor de carga | N/m; -- |
 | $\Phi$ | parámetro de corte, $12EI/(GA_sL^2)$ | -- |
 | $U,\,U^{*},\,\Pi$ | energía de deformación, complementaria y potencial total | J |

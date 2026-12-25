@@ -8,8 +8,9 @@
 - [x] Hito 4. Capítulo 3, flexibilidad y rigidez: **entregado**
 - [x] Hito 5. Capítulo 4, armaduras planas y espaciales: aprobado
 - [x] Hito 6. Capítulo 5, vigas: aprobado
-- [x] Hito 7. Capítulo 6, pórticos planos: **entregado**
-- [ ] Hitos 8 a 15. Capítulos 7 a 14 (siguiente: 7, parrillas y pórticos espaciales), uno por hito
+- [x] Hito 7. Capítulo 6, pórticos planos: aprobado
+- [x] Hito 8. Capítulo 7, parrillas y pórticos espaciales: **entregado**
+- [ ] Hitos 9 a 15. Capítulos 8 a 14 (siguiente: 8, elementos y conexiones especiales), uno por hito
 - [x] Hito 4b. Capítulos 1 y 2 ampliados al nivel de detalle del 3, a petición del usuario: **entregado**
 - [ ] Penúltimo hito. Apéndices, soluciones, formulario e índice alfabético
 - [ ] Hito final. Revisión integral y PDF definitivo
@@ -69,6 +70,17 @@
 - Barras numeradas desde 1 en `Portico.extremos(e)`; en `Viga.extremos(e)` se numeran desde 0.
 - Compromisos: brazos rígidos y uniones semirrígidas (cap. 8); condensación y rigidez lateral de pórticos (cap. 10); P-Δ y pandeo (cap. 13); combinaciones, fisuración y límites de deriva (cap. 14).
 
+## Contenido del capítulo 7
+- 2 lemas, 9 teoremas y 1 corolario. 9 ejemplos (3, 3, 2 y 1), 14 ejercicios, 10 preguntas.
+- Idea conductora: en una esquina, la flexión de una barra es la torsión de la otra; importa dónde está la rigidez, no solo cuánta hay.
+- Caso conductor: balcón en esquina, L = 3 m, EI = 18 000 y GJ = 9000 kN·m², P = 40 kN; u = -7.5 mm, giros 3.33 mrad, M = 50 y 10, torsor 10 kN·m.
+- Integrador: edificio de dos pisos, planta de 5 x 8 m, columnas de 0.30 x 0.50 m; al girar dos columnas la deriva máxima baja de 12.83 a 10.00 mm. Reutilizable en los caps. 10 y 14.
+- Desplazamientos u_x, u_y, u_z y giros θ_x, θ_y, θ_z; z vertical. θ_y = -u_z'. M_y > 0 tracciona la cara +z local: el momento con tracción abajo es -M_y.
+- Orientación: `ejes(xi, xj, ref, gamma)`; referencia vertical y, en columnas, el eje global x. Con γ = 0, I_y resiste las fuerzas en x.
+- Código: `espacial.py` (Espacial, parrilla, diafragmas), `secciones.py` (J, canal) y `edificio3d.py`. Pruebas: `test_07_*.py`.
+- Se acepta sin demostrar, y se avisa en el texto, que el problema de Neumann del alabeo tiene solución.
+- Compromisos: brazos rígidos (cap. 8), ligaduras en general (cap. 9), reducción a tres movimientos por piso (cap. 10), reducción de GJ, excentricidad accidental y derivas según norma (cap. 14).
+
 ## Extensión y detalle (petición del usuario en el Hito 4)
 Los capítulos 1 y 2 le parecieron cortos o resumidos. Desde el 3: explicación en palabras antes y después de cada resultado, un caso numérico corto junto a cada teorema, cuentas intermedias visibles y soluciones de impares sin saltos. No rellenar.
 
@@ -81,6 +93,9 @@ Los capítulos 1 y 2 le parecieron cortos o resumidos. Desde el 3: explicación 
 - En demostraciones se escribe `*Parte (a).*`; un `(a)` al inicio de párrafo crea una lista.
 - No usar `\underbrace` ni cuatro primas: la fuente matemática no los compone bien.
 
+- No existe `\sen`: usar `\operatorname{sen}`. Un ejercicio tampoco debe empezar por `(a)`.
+- No poner código en cursiva (`*...`x`...*`): la fuente monoespaciada no tiene itálica.
+
 ## Decisiones técnicas
 - Quarto 1.11.10 desde conda-forge: la descarga desde GitHub está bloqueada en el entorno. TeX Live 2023 de Ubuntu en lugar de TinyTeX.
 - Bibliografía con biblatex y biber, estilo APA. Fuente Libertinus en texto, fórmulas y gráficos.
@@ -92,7 +107,7 @@ Los capítulos 1 y 2 le parecieron cortos o resumidos. Desde el 3: explicación 
 ## Notación
 Fuente única: `comun/_notacion.qmd`. Macros en `comun/preambulo.tex` (`\mat`, `\vet`, `\loc`, `\T`, `\dv`, `\dvn`).
 
-Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R. En el Hito 5: n (vector unitario), g, n_n, λ_i y q_i. En el Hito 6: ξ, ψ, v_h y v_p. En el Hito 7: a, b, g, i, ρ, η, n_r, L_h, w_h, p y Z_u (g = 6EI/L² solo en el cap. 6). En el Hito 4b: U en negrita (factor de Cholesky; R queda para la rotación), P_v y θ (P-Δ), ε0 y κ0 (deformaciones impuestas). En el Hito 4: C, d0, G0, G, x, F_x, Z y r_e.
+Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R. En el Hito 5: n (vector unitario), g, n_n, λ_i y q_i. En el Hito 6: ξ, ψ, v_h y v_p. En el Hito 7: a, b, g, i, ρ, η, n_r, L_h, w_h, p y Z_u (g = 6EI/L² solo en los caps. 6 y 7). En el Hito 8: ω, I_ω, φ, C_J, A_m, q_f, c_t, β, γ, γ_p, e, m_t, U, V y Θ. En el Hito 4b: U en negrita (factor de Cholesky; R queda para la rotación), P_v y θ (P-Δ), ε0 y κ0 (deformaciones impuestas). En el Hito 4: C, d0, G0, G, x, F_x, Z y r_e.
 
 ## Por decidir
 Autoría de la portada (sin nombre por ahora).

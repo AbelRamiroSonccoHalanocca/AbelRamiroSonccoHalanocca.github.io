@@ -1,0 +1,744 @@
+# Parrillas y pórticos espaciales {#sec-espacial}
+
+```{python}
+#| include: false
+import sys
+sys.path[:0] = ["codigo", "../comun"]
+import estilo_libro as estilo
+estilo.activar()
+import matplotlib.pyplot as plt, numpy as np
+from espacial import Espacial, ejes, parrilla
+from secciones import j_rectangulo
+```
+
+## Un problema real: el balcón en esquina {#sec-7-motivo}
+
+Dos vigas de $L=\qty{3}{\m}$ salen de dos columnas, forman un ángulo recto y se encuentran en la esquina de un balcón (@fig-7-motivo). Allí apoya un elemento de fachada que pesa $P=\qty{40}{\kN}$. Cada viga tiene $EI=\qty{18000}{\kN\m\squared}$. No hay columna bajo la esquina.
+
+::: {#fig-7-motivo fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[x={(.98cm,-.25cm)},y={(.62cm,.5cm)},z={(0cm,1cm)},scale=1.12]
+  \foreach\x/\y in{0/0,3/3}{\draw[barra,line width=4pt,gris](\x,\y,-1.3)--(\x,\y,1.1);}
+  \draw[barra](0,0,0)--(3,0,0)--(3,3,0);
+  \draw[gris,line width=.4pt,dashed](0,0,0)--(0,3,0)--(3,3,0);
+  \foreach\x/\y in{0/0,3/0,3/3}{\node[nudo]at(\x,\y,0){};}
+  \draw[carga,line width=1.3pt](3,0,1.35)node[above]{$P=40$ kN}--(3,0,.08);
+  \node[below left,font=\small,inner sep=5pt]at(0,0,0){A};\node[below,font=\small,inner sep=5pt]at(3,0,0){B};\node[right,font=\small,inner sep=7pt]at(3,3,0){C};
+  \node[font=\small,below=2pt]at(1.5,0,0){3 m};\node[font=\small,below right=1pt]at(3,1.5,0){3 m};
+  \begin{scope}[shift={(-2.3,0,-.3)}]
+    \draw[eje](0,0,0)--(1,0,0)node[right]{$x$};\draw[eje](0,0,0)--(0,1.1,0)node[above right=-2pt]{$y$};\draw[eje](0,0,0)--(0,0,1)node[above]{$z$};
+  \end{scope}
+\end{tikzpicture}
+```
+El balcón en esquina. Será el caso conductor del capítulo.
+:::
+
+Tres personas calculan una de las vigas. Los momentos están en $\unit{\kN\m}$; el signo negativo indica tracción arriba.
+
+| Persona | Hipótesis | Momento en A | Momento en B | Descenso (mm) |
+|:---|:---------------------|:---:|:---:|:---:|
+| 1 | dos voladizos independientes, cada uno con $P/2$ | −60 | 0 | 10.0 |
+| 2 | la esquina no puede girar | −30 | +30 | 2.5 |
+| 3 | parrilla, con $GJ/EI=0.5$ | −50 | +10 | 7.5 |
+
+: Tres cálculos para la misma viga {#tbl-7-motivo tbl-colwidths="[11,41,16,16,16]"}
+
+La primera ignora que las vigas están unidas. Cuando AB se flexiona, su extremo gira, y ese giro obliga a **retorcerse** a la viga BC. Una viga que se resiste a la torsión sujeta el extremo de la otra. La segunda supone que lo sujeta por completo. La realidad está en medio, y dónde exactamente depende de una propiedad que no ha aparecido hasta ahora: la rigidez a torsión $GJ$.
+
+Además, las dos primeras personas omiten un esfuerzo. Cada viga lleva un momento torsor de $\qty{10}{\kN\m}$. En una viga de concreto sin estribos cerrados, esa omisión produce grietas inclinadas en espiral.
+
+Este capítulo saca la estructura del plano. Una barra tendrá seis movimientos en cada extremo, y habrá que contestar preguntas nuevas: cuánto se resiste una sección a retorcerse, cómo se indica hacia dónde mira la sección y qué ocurre cuando la carga no pasa por el punto adecuado.
+
+\Needspace{12\baselineskip}
+
+## Objetivos y conocimientos previos {#sec-7-objetivos}
+
+Al terminar el capítulo, el lector podrá:
+
+1. Calcular la constante de torsión de secciones macizas, abiertas y cerradas, y anticipar cuál será rígida.
+2. Formar la matriz de una barra de parrilla y resolver a mano parrillas pequeñas.
+3. Formar la matriz de $12\times12$ de una barra espacial y orientar su sección sin ambigüedad.
+4. Distinguir la torsión necesaria para el equilibrio de la que nace de la compatibilidad.
+5. Tratar la flexión oblicua y las cargas que no pasan por el centro de corte.
+6. Reconocer cuándo el elemento habitual falla por el alabeo impedido.
+7. Calcular un edificio que gira en planta, y corregirlo.
+
+Se usan la viga (@thm-5-rigidez), los bloques y la rotación del pórtico plano (@lem-6-bloques y @thm-6-global), las matrices ortogonales (@lem-4-ortogonal) y el conteo (@thm-conteo).
+
+**Cambio de notación.** En este capítulo los desplazamientos se escriben $u_x$, $u_y$, $u_z$, y los giros, $\theta_x$, $\theta_y$, $\theta_z$. El eje global $z$ es vertical, hacia arriba. Así, $w$ queda libre para las cargas.
+
+## Matemática necesaria {#sec-7-matematica}
+
+### Producto vectorial {#sec-7-vectorial}
+
+El [producto vectorial]{.indice} de $\vet{a}$ y $\vet{b}$ es un vector perpendicular a los dos. Su longitud es el área del paralelogramo que forman, y su sentido, el de avance de un tornillo que gira de $\vet{a}$ hacia $\vet{b}$:
+$$
+\vet{a}\times\vet{b}=\begin{bmatrix}a_yb_z-a_zb_y\\a_zb_x-a_xb_z\\a_xb_y-a_yb_x\end{bmatrix}.
+$$ {#eq-7-cruz}
+De la definición se siguen dos reglas: $\vet{b}\times\vet{a}=-\vet{a}\times\vet{b}$, y $\vet{a}\times\vet{a}=\vet{0}$.
+
+En estructuras aparece en dos lugares. El **momento** de una fuerza $\vet{F}$ aplicada en $\vet{r}$ es $\vet{r}\times\vet{F}$. Y si un cuerpo rígido gira un ángulo **pequeño** representado por el vector $\vet{\theta}$ (dirección: el eje; longitud: el ángulo), el punto situado en $\vet{r}$ se desplaza
+$$
+\vet{u}=\vet{\theta}\times\vet{r}.
+$$ {#eq-7-girorigido}
+
+*Ejemplo numérico.* Un piso gira $\theta_z=\num{e-3}$ rad alrededor del origen. El punto $\vet{r}=(5,8,0)$ m se mueve $(0,0,1)\times(5,8,0)=(-8,5,0)$, por $10^{-3}$: $\qty{8}{\mm}$ hacia $-x$ y $\qty{5}{\mm}$ hacia $+y$.
+
+El producto mixto $(\vet{a}\times\vet{b})\cdot\vet{c}$ es el determinante de la matriz de filas $\vet{a}$, $\vet{b}$, $\vet{c}$. Con él se demuestra la propiedad que permite cambiar de ejes en el espacio.
+
+::: {#lem-7-cruz}
+## El producto vectorial y los cambios de ejes
+
+Si $\mat{R}$ es ortogonal y $\det\mat{R}=1$, entonces $(\mat{R}\vet{a})\times(\mat{R}\vet{b})=\mat{R}(\vet{a}\times\vet{b})$ para todo $\vet{a}$ y $\vet{b}$.
+:::
+
+::: {.proof}
+Se multiplica el lado izquierdo por $\mat{R}\vet{c}$, con $\vet{c}$ cualquiera. El producto mixto es un determinante, y las tres columnas llevan el factor $\mat{R}$:
+$$
+\big[(\mat{R}\vet{a})\times(\mat{R}\vet{b})\big]\cdot\mat{R}\vet{c}=\det\big(\mat{R}\,[\vet{a}\;\vet{b}\;\vet{c}]\big)=\det\mat{R}\,\det[\vet{a}\;\vet{b}\;\vet{c}]=(\vet{a}\times\vet{b})\cdot\vet{c}.
+$$
+Como $\mat{R}$ conserva los productos escalares, el último término es igual a $\mat{R}(\vet{a}\times\vet{b})\cdot\mat{R}\vet{c}$. Los vectores $(\mat{R}\vet{a})\times(\mat{R}\vet{b})$ y $\mat{R}(\vet{a}\times\vet{b})$ tienen el mismo producto escalar con todos los vectores $\mat{R}\vet{c}$, que son todos los del espacio porque $\mat{R}$ es invertible. Son iguales.
+:::
+
+Consecuencia: **los momentos y los giros pequeños cambian de ejes con la misma matriz que las fuerzas y los desplazamientos**, siempre que las dos ternas de ejes sean dextrógiras. Si una de ellas fuera zurda, $\det\mat{R}=-1$ y los momentos cambiarían de signo. Es un error que no se nota en la axial ni en los cortantes.
+
+### Construir una terna {#sec-7-terna}
+
+Una terna ortonormal son tres vectores unitarios y perpendiculares entre sí. En una barra, el primero es conocido: la dirección $\vet{n}$. Faltan los otros dos.
+
+::: {#lem-7-terna}
+## Terna a partir de un vector de referencia
+
+Sean $\vet{n}$ unitario y $\vet{r}$ no paralelo a $\vet{n}$. Los vectores
+$$
+\vet{e}_y=\frac{\vet{r}\times\vet{n}}{\|\vet{r}\times\vet{n}\|},\qquad \vet{e}_z=\vet{n}\times\vet{e}_y
+$$ {#eq-7-terna}
+forman con $\vet{n}$ una terna ortonormal dextrógira. $\vet{e}_z$ está en el plano de $\vet{n}$ y $\vet{r}$, del lado de $\vet{r}$, y la terna es la única con esas propiedades.
+:::
+
+::: {.proof}
+$\vet{e}_y$ es unitario y perpendicular a $\vet{n}$. $\vet{e}_z$ es perpendicular a los dos, y su longitud es el área de un cuadrado de lado uno. El orden $\vet{n},\vet{e}_y,\vet{e}_z$ es dextrógiro por la definición del producto vectorial.
+
+*Posición de $\vet{e}_z$.* Se eligen por un momento ejes con $\vet{n}=(1,0,0)$ y $\vet{r}=(r_1,r_2,0)$, $r_2>0$. Entonces $\vet{r}\times\vet{n}=(0,0,-r_2)$, $\vet{e}_y=(0,0,-1)$ y $\vet{e}_z=\vet{n}\times\vet{e}_y=(0,1,0)$: está en el plano de $\vet{n}$ y $\vet{r}$, y $\vet{r}\cdot\vet{e}_z=r_2>0$.
+
+*Unicidad.* En ese plano solo hay dos vectores unitarios perpendiculares a $\vet{n}$, opuestos entre sí, y solo uno está del lado de $\vet{r}$. Elegido $\vet{e}_z$, el tercero es $\vet{e}_y=\vet{e}_z\times\vet{n}$.
+:::
+
+## La idea física antes de las ecuaciones {#sec-7-idea}
+
+### Qué hace una sección cuando se retuerce {#sec-7-retorcer}
+
+Al doblar una barra, las fibras se alargan o se acortan. Al retorcerla, cada sección gira un poco más que la anterior, y las fibras se **inclinan**: aparecen tensiones cortantes que dan vueltas alrededor del eje. El momento torsor es el resultado de ese remolino.
+
+La eficacia depende del brazo. Si la sección es un **tubo cerrado**, el remolino recorre las paredes y las tensiones de paredes opuestas forman pares con un brazo igual al ancho del tubo. Si se **corta el tubo** a lo largo, el remolino ya no puede cerrar el circuito: tiene que ir y volver dentro del espesor de la pared (@fig-7-flujos). El brazo pasa de decenas de centímetros a milímetros, y la rigidez se divide por cientos. La inercia a flexión, en cambio, apenas cambia.
+
+::: {#fig-7-flujos fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=1]
+  \draw[azulosc,line width=.8pt,fill=azulcl](0,0)rectangle(2.6,2.6);\draw[azulosc,line width=.8pt,fill=white](.34,.34)rectangle(2.26,2.26);
+  \draw[despl](.17,.17)--(2.43,.17);\draw[despl](2.43,.17)--(2.43,2.43);\draw[despl](2.43,2.43)--(.17,2.43);\draw[despl](.17,2.43)--(.17,.17);
+  \draw[cota](.17,1.3)--node[fill=white,font=\small]{brazo}(2.43,1.3);\node[font=\small]at(1.3,-.45){(a) tubo cerrado};
+  \begin{scope}[shift={(5,0)}]
+    \draw[azulosc,line width=.8pt,fill=azulcl](1.36,0)--(2.6,0)--(2.6,2.6)--(0,2.6)--(0,0)--(1.24,0)--(1.24,.34)--(.34,.34)--(.34,2.26)--(2.26,2.26)--(2.26,.34)--(1.36,.34)--cycle;
+    \draw[azul,line width=.7pt](1.46,.08)--(2.52,.08)--(2.52,2.52)--(.08,2.52)--(.08,.08)--(1.14,.08)--(1.14,.26)--(.26,.26)--(.26,2.34)--(2.34,2.34)--(2.34,.26)--(1.46,.26)--cycle;
+    \draw[despl](1.7,.08)--(2.1,.08);\draw[despl](2.1,.26)--(1.7,.26);\draw[despl](2.52,1.1)--(2.52,1.6);\draw[despl](2.34,1.6)--(2.34,1.1);
+    \draw[despl](1.6,2.52)--(1.1,2.52);\draw[despl](1.1,2.34)--(1.6,2.34);\draw[despl](.08,1.6)--(.08,1.1);\draw[despl](.26,1.1)--(.26,1.6);
+    \node[font=\small]at(1.3,-.45){(b) tubo cortado};
+  \end{scope}
+\end{tikzpicture}
+```
+Recorrido de las tensiones cortantes. (a) En la pared cerrada, el brazo es el ancho del tubo. (b) Con un corte, las tensiones van por una cara de la pared y vuelven por la otra.
+:::
+
+### Dos torsiones con consecuencias distintas {#sec-7-dostorsiones}
+
+Un voladizo de losa empotrado en una viga de borde la retuerce. Si la viga no resiste ese torsor, la losa cae: no hay otro camino. Es la [torsión de equilibrio]{.indice entrada="torsión!de equilibrio"}, y su valor se obtiene por estática.
+
+Una viga secundaria que llega a una viga de borde también la retuerce, porque su extremo gira. Pero si la viga de borde se fisura y pierde rigidez, el extremo gira más, la secundaria se comporta como apoyada y la estructura sigue en pie con otro reparto de momentos. Es la [torsión de compatibilidad]{.indice entrada="torsión!de compatibilidad"}, y su valor depende de $GJ$.
+
+::: {.idea-clave titulo="La pregunta que hay que hacerse"}
+¿Qué ocurre si esta barra pierde su rigidez a torsión? Si la estructura se cae, el torsor es de equilibrio y debe resistirse entero. Si solo se redistribuye, es de compatibilidad, y cuesta menos dejar que disminuya que resistirlo.
+:::
+
+El balcón de la esquina es del segundo tipo. Sin torsión cada viga queda como un voladizo con $P/2$: aguanta, pero con 60 en lugar de $\qty{50}{\kN\m}$ en el apoyo.
+
+## Torsión de Saint-Venant {#sec-7-torsion}
+
+### El problema de la sección {#sec-7-saintvenant}
+
+Una barra prismática recibe momentos torsores opuestos en sus extremos. Cada sección gira $\theta_x(x)$ con un ritmo constante $\theta_x'$. Saint-Venant propuso que la sección gira sin cambiar de forma en su plano, pero puede salirse de él, es decir, **alabearse**, igual en todas las secciones:
+$$
+u_x=\theta_x'\,\omega(y,z),\qquad u_y=-z\,\theta_x,\qquad u_z=y\,\theta_x .
+$$ {#eq-7-sv}
+La función $\omega$, en $\unit{\m\squared}$, es la [función de alabeo]{.indice}. Las distorsiones son las derivadas cruzadas:
+$$
+\gamma_{xy}=\theta_x'\left(\frac{\partial\omega}{\partial y}-z\right),\qquad
+\gamma_{xz}=\theta_x'\left(\frac{\partial\omega}{\partial z}+y\right).
+$$ {#eq-7-gamma}
+
+::: {#thm-7-sv}
+## Constante de torsión
+
+(a) El campo de la @eq-7-sv cumple el equilibrio sin cargas en las caras laterales si $\nabla^2\omega=0$ en la sección y, en su contorno de normal $(n_y,n_z)$,
+$$
+\frac{\partial\omega}{\partial n}=z\,n_y-y\,n_z .
+$$ {#eq-7-contorno}
+
+(b) El momento torsor es $M_t=GJ\,\theta_x'$, con
+$$
+J=I_p-\int\|\nabla\omega\|^2\dd A,\qquad I_p=\int(y^2+z^2)\dd A .
+$$ {#eq-7-j}
+
+(c) $J\le I_p$. La igualdad solo se da en el círculo y en la corona circular.
+:::
+
+::: {.proof}
+*Parte (a).* Las únicas tensiones son $\tau_{xy}=G\gamma_{xy}$ y $\tau_{xz}=G\gamma_{xz}$. El equilibrio en la dirección $x$ exige $\partial\tau_{xy}/\partial y+\partial\tau_{xz}/\partial z=0$. Al derivar la @eq-7-gamma, los términos $-z$ y $y$ desaparecen y queda $\nabla^2\omega=0$. Las otras dos ecuaciones piden que las tensiones no varíen con $x$, y así es. En la cara lateral no hay carga: $\tau_{xy}n_y+\tau_{xz}n_z=0$, que es la @eq-7-contorno.
+
+*Parte (b).* El momento de las tensiones respecto del eje es
+$$
+M_t=\int(y\,\tau_{xz}-z\,\tau_{xy})\dd A=G\theta_x'\left[I_p-\int\left(z\frac{\partial\omega}{\partial y}-y\frac{\partial\omega}{\partial z}\right)\dd A\right].
+$$
+Falta ver que la última integral es $\int\|\nabla\omega\|^2\dd A$. Como $\omega$ es armónica, $\|\nabla\omega\|^2=\nabla\cdot(\omega\nabla\omega)$. El teorema de la divergencia y la condición de contorno dan
+$$
+\int\|\nabla\omega\|^2\dd A=\oint\omega\frac{\partial\omega}{\partial n}\dd s=\oint\omega\,(z\,n_y-y\,n_z)\dd s
+=\int\left(\frac{\partial(\omega z)}{\partial y}-\frac{\partial(\omega y)}{\partial z}\right)\dd A,
+$$
+y el último integrando es $z\,\partial\omega/\partial y-y\,\partial\omega/\partial z$.
+
+*Parte (c).* La integral que se resta no es negativa. Es nula solo si $\omega$ es constante, y entonces la @eq-7-contorno exige $z\,n_y=y\,n_z$ en todo el contorno: la normal es paralela al radio. Las únicas curvas cuya normal pasa siempre por el origen son las circunferencias con centro en él.
+:::
+
+Que el problema de la parte (a) tiene solución, única salvo una constante, es un resultado clásico de la ecuación de Laplace que aquí se acepta. Para cada sección se comprobará exhibiéndola.
+
+El teorema contiene una advertencia. La fórmula $J=I_p$, que se aprende con ejes circulares, da **siempre** un valor excesivo en cualquier otra sección. En una placa delgada el error es de cientos de veces.
+
+### Secciones macizas y abiertas {#sec-7-abiertas}
+
+Es más cómodo describir las tensiones con una función $\phi(y,z)$, la función de tensiones de Prandtl:
+$$
+\tau_{xy}=G\theta_x'\frac{\partial\phi}{\partial z},\qquad \tau_{xz}=-G\theta_x'\frac{\partial\phi}{\partial y}.
+$$ {#eq-7-prandtl}
+El equilibrio se cumple solo, porque las derivadas cruzadas se cancelan. La compatibilidad, $\partial\gamma_{xy}/\partial z-\partial\gamma_{xz}/\partial y=-2\theta_x'$ por la @eq-7-gamma, se convierte en $\nabla^2\phi=-2$. La condición de cara libre dice que $\phi$ no varía a lo largo del contorno; en una sección sin huecos se toma $\phi=0$. El momento, tras integrar por partes, es
+$$
+M_t=-G\theta_x'\int\left(y\frac{\partial\phi}{\partial y}+z\frac{\partial\phi}{\partial z}\right)\dd A=2G\theta_x'\int\phi\dd A,\qquad\text{luego}\quad J=2\int\phi\dd A .
+$$ {#eq-7-j2}
+
+La interpretación es la de una **membrana** tendida sobre el contorno e inflada por una presión uniforme: $\phi$ es su altura, las tensiones son sus pendientes y $J$ es el doble del volumen encerrado (@fig-7-membrana). Una membrana sobre un cuadrado encierra mucho volumen; sobre una ranura, casi nada.
+
+```{python}
+#| label: fig-7-membrana
+#| fig-pos: H
+#| fig-cap: "Función de tensiones de dos rectángulos de igual área. Las tensiones siguen las curvas de nivel y son mayores donde están más juntas: en el centro de los lados largos. (a) Cuadrado. (b) Rectángulo de proporción 4."
+from scipy.sparse import diags, identity, kron
+from scipy.sparse.linalg import spsolve
+def prandtl(a, b, n=80):
+    D = lambda L: diags([1., -2., 1.], [-1, 0, 1], shape=(n - 1, n - 1))*(n/L)**2
+    I = identity(n - 1)
+    f = np.zeros((n + 1, n + 1))
+    f[1:-1, 1:-1] = spsolve((kron(D(a), I) + kron(I, D(b))).tocsc(), -2*np.ones((n - 1)**2)).reshape(n - 1, n - 1)
+    return np.linspace(-a/2, a/2, n + 1), np.linspace(-b/2, b/2, n + 1), f
+fig, ax = plt.subplots(1, 2, figsize=(estilo.ANCHO, 2.1), gridspec_kw=dict(width_ratios=[1, 1.7]))
+for A, (a, b), t in zip(ax, ((2, 2), (4, 1)), ("(a) $J=0.1406\\,h\\,t^3$", "(b) $J=0.2808\\,h\\,t^3$")):
+    y, z, f = prandtl(a, b)
+    A.contour(y, z, f.T, levels=np.linspace(.04, .58, 9), colors=estilo.AZUL, linewidths=.9, linestyles="-")
+    A.add_patch(plt.Rectangle((-a/2, -b/2), a, b, fill=False, ec=estilo.AZULOSC, lw=1.6))
+    A.set_aspect("equal"); A.axis("off"); A.set_title(t, fontsize=10); A.margins(.05)
+plt.show()
+```
+
+*Rectángulo delgado.* Si $h\gg t$, lejos de los extremos la membrana es un cilindro: $\phi=t^2/4-\zeta^2$, con $\zeta$ medida a través del espesor. Cumple $\phi''=-2$ y se anula en las dos caras. Entonces
+$$
+J\approx2h\int_{-t/2}^{t/2}\left(\frac{t^2}4-\zeta^2\right)\dd\zeta=\frac{h\,t^3}3,\qquad \tau_{\text{máx}}=G\theta_x't=\frac{M_t\,t}J .
+$$ {#eq-7-delgado}
+
+*Rectángulo cualquiera.* A la solución anterior se le suma una función armónica que corrija los extremos $\pm h/2$. Las que se anulan en las dos caras largas son $\cos(n\pi\zeta/t)\cosh(n\pi s/t)$, con $n$ impar. La serie de Fourier de $t^2/4-\zeta^2$ tiene coeficientes $\pm8t^2/(n\pi)^3$, de signo alternado, y se elige el factor de cada función para cancelarla en $s=\pm h/2$. Al integrar cada término se obtiene
+$$
+J=\frac{ht^3}3-\frac{64\,t^4}{\pi^5}\sum_{n=1,3,5\ldots}\frac1{n^5}\tanh\frac{n\pi h}{2t}=C_J\,h\,t^3 .
+$$ {#eq-7-rectangulo}
+
+\Needspace{8\baselineskip}
+
+| $h/t$ | 1 | 1.2 | 1.5 | 2 | 3 | 5 | 10 | $\infty$ |
+|:----|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $C_J$ | 0.1406 | 0.1661 | 0.1958 | 0.2287 | 0.2633 | 0.2913 | 0.3123 | 0.3333 |
+
+: Coeficiente de torsión del rectángulo de lado mayor $h$ y menor $t$ {#tbl-7-cj}
+
+Una sección abierta de placas delgadas (I, canal, ángulo, T) se comporta como sus placas extendidas en línea, porque la membrana se dobla en las esquinas sin apenas ganar volumen: $J\approx\sum h_it_i^3/3$.
+
+**Orden de magnitud.** Una viga de concreto de $\qtyproduct{0.30 x 0.50}{\m}$ tiene $h/t=1.667$. La serie da $J=\qty{2.816e-3}{\m^4}$, mientras que $I_p=\qty{4.25e-3}{\m^4}$. Con $E=\qty{25}{\GPa}$ y $\nu=0.2$, $GJ=\qty{29336}{\kN\m\squared}$, el 38 % de $EI=\qty{78125}{\kN\m\squared}$. En un perfil I de acero, ese cociente suele ser menor que el 1 %.
+
+### Tubos de pared delgada {#sec-7-tubos}
+
+::: {#thm-7-bredt}
+## Fórmulas de Bredt
+
+En un tubo de una celda y pared delgada, de espesor $t(s)$, sea $A_m$ el área encerrada por la línea media. Entonces:
+
+(a) el flujo $q_f=\tau\,t$ es el mismo en toda la pared, y $M_t=2A_m\,q_f$;
+
+(b) la constante de torsión es
+$$
+J=\frac{4A_m^2}{\oint\dd s/t}.
+$$ {#eq-7-bredt}
+:::
+
+::: {.proof}
+*Parte (a).* Se aísla un trozo de pared entre dos cortes longitudinales, de longitud $\dd x$. En ellos actúan las tensiones cortantes recíprocas, con fuerzas $q_{f1}\dd x$ y $q_{f2}\dd x$ en sentidos opuestos. No hay tensiones normales, luego el equilibrio longitudinal da $q_{f1}=q_{f2}$.
+
+La fuerza $q_f\dd s$ tiene respecto de un punto interior un brazo $r$, la distancia a la tangente. El producto $r\dd s$ es el doble del área del triángulo que barre el radio. Al recorrer el contorno, $M_t=q_f\oint r\dd s=2A_mq_f$.
+
+*Parte (b).* La energía por unidad de longitud es $\frac12M_t\theta_x'$ por un lado, y la de las tensiones, $\tau^2/(2G)$ por unidad de volumen, por el otro:
+$$
+\frac12M_t\,\theta_x'=\oint\frac{\tau^2}{2G}\,t\dd s=\frac{q_f^2}{2G}\oint\frac{\dd s}t=\frac{M_t^2}{8GA_m^2}\oint\frac{\dd s}t .
+$$
+Se despeja $M_t=GJ\,\theta_x'$ con el $J$ del enunciado.
+:::
+
+El flujo constante tiene una lectura hidráulica: como el agua en un canal cerrado, va más deprisa donde el canal es más estrecho. La tensión máxima está en la pared **más delgada**, al revés que en una sección abierta.
+
+*Ejemplo numérico.* Un tubo cuadrado de $a=\qty{150}{\mm}$ entre ejes de pared y $t=\qty{6}{\mm}$ tiene $J=4(150^2)^2/(600/6)=\qty{2.03e7}{\mm^4}$. Con un corte longitudinal, $J=600(6^3)/3=\qty{4.32e4}{\mm^4}$: **469 veces** menos.
+
+## La barra de parrilla {#sec-7-parrilla}
+
+Una [parrilla]{.indice} es un conjunto de barras en un plano horizontal con cargas verticales. Cada nudo tiene tres movimientos: el desplazamiento vertical $u_z$ y dos giros, $\theta_x$ y $\theta_y$. La barra trabaja a flexión vertical y a torsión (@fig-7-ejesparrilla).
+
+::: {#fig-7-ejesparrilla fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[x={(1cm,-.12cm)},y={(.55cm,.5cm)},z={(0cm,1cm)}]
+  \draw[barra](0,0,0)--(6,0,0);
+  \draw[eje](6,0,0)--(8.6,0,0)node[right]{$\bar x$};\draw[eje](0,0,0)--(0,2.6,0)node[above right=-2pt]{$\bar y$};\draw[eje](0,0,0)--(0,0,2.1)node[above]{$\bar z$};
+  \draw[despl](0,0,0)--(0,0,1.2)node[left]{$u_{z1}$};\draw[despl](6,0,0)--(6,0,1.2)node[left]{$u_{z2}$};
+  \draw[terra,-{Latex[length=2mm]Latex[length=2mm]},line width=.9pt](0,0,0)--(1.7,0,0)node[below]{$\bar\theta_{x1}$};
+  \draw[terra,-{Latex[length=2mm]Latex[length=2mm]},line width=.9pt](6,0,0)--(7.6,0,0)node[below]{$\bar\theta_{x2}$};
+  \draw[terra,-{Latex[length=2mm]Latex[length=2mm]},line width=.9pt](0,0,0)--(0,1.7,0)node[below right=-1pt]{$\bar\theta_{y1}$};
+  \draw[terra,-{Latex[length=2mm]Latex[length=2mm]},line width=.9pt](6,0,0)--(6,1.7,0)node[right=2pt]{$\bar\theta_{y2}$};
+  \node[nudo]at(0,0,0){};\node[nudo]at(6,0,0){};
+\end{tikzpicture}
+```
+Movimientos de una barra de parrilla. Los giros se representan con flechas dobles: el pulgar de la mano derecha apunta en su dirección y los dedos indican el sentido.
+:::
+
+### Un signo que conviene entender {#sec-7-signo}
+
+En el capítulo 5 el giro de la viga era su pendiente, $\theta=v'$, porque el eje de giro salía del papel. Ahora la flexión ocurre en el plano $\loc{x}\loc{z}$ y el eje de giro es $\loc{y}$. Por la @eq-7-girorigido, un giro $\theta_y$ mueve el punto $(x,0,0)$ según $(0,\theta_y,0)\times(x,0,0)=(0,0,-\theta_yx)$. Es decir, un giro positivo hace **bajar** la barra:
+$$
+\loc{\theta}_y=-\loc{u}_z' .
+$$ {#eq-7-signo}
+De ahí los signos distintos en las dos flexiones. No es una convención nueva: es la regla de la mano derecha.
+
+::: {#thm-7-parrilla}
+## Matriz de la barra de parrilla
+
+(a) Con el orden $u_{z1},\loc{\theta}_{x1},\loc{\theta}_{y1},u_{z2},\loc{\theta}_{x2},\loc{\theta}_{y2}$,
+$$
+\loc{\mat{k}}=\begin{bmatrix}
+b&0&-g&-b&0&-g\\
+0&c_t&0&0&-c_t&0\\
+-g&0&4i&g&0&2i\\
+-b&0&g&b&0&g\\
+0&-c_t&0&0&c_t&0\\
+-g&0&2i&g&0&4i
+\end{bmatrix},\qquad c_t=\frac{GJ}L,
+$$ {#eq-7-kparrilla}
+y $b=12EI/L^3$, $g=6EI/L^2$, $i=EI/L$.
+
+(b) En ejes globales, $\mat{k}=\mat{T}\T\loc{\mat{k}}\mat{T}$, donde $\mat{T}$ tiene dos bloques
+$$
+\mat{R}=\begin{bmatrix}1&0&0\\0&c&s\\0&-s&c\end{bmatrix}.
+$$ {#eq-7-rparrilla}
+
+(c) $\mat{k}$ es simétrica, semidefinida positiva y de rango tres.
+:::
+
+::: {.proof}
+*Parte (a).* La torsión da $M_t=GJ(\loc\theta_{x2}-\loc\theta_{x1})/L$, por el @thm-7-sv, con fuerzas nodales $-M_t$ y $+M_t$: es un resorte entre los dos giros. La flexión es la del @thm-5-rigidez, con $v=u_z$ y $\theta=-\loc{\theta}_y$. Sea $\mat{D}_s=\diag(1,-1,1,-1)$ la matriz que cambia el signo de los giros. La energía $\frac12\vet{u}\T\mat{k}\vet{u}$ no depende de cómo se midan los giros, luego la matriz pasa a ser $\mat{D}_s\mat{k}_{\text{viga}}\mat{D}_s$: cambian de signo los términos que unen un desplazamiento con un giro, los $\pm g$, y quedan igual los demás. Torsión y flexión no interactúan si la carga pasa por el centro de corte, como se verá en la @sec-7-corte.
+
+*Parte (b).* El desplazamiento vertical no cambia al girar los ejes en el plano horizontal. Los giros son un vector (@lem-7-cruz), y sus componentes giran como las de cualquier otro. El resto es la demostración del @thm-6-global.
+
+*Parte (c).* Por el @lem-6-bloques, el rango es la suma de uno (torsión) y dos (flexión). La transformación con $\mat{T}$ invertible conserva rango y signo.
+:::
+
+Compárese con el pórtico plano. Allí el **desplazamiento** era un vector del plano y el **giro**, un número; aquí es al revés. Las dos matrices son la misma idea con los papeles cambiados.
+
+*Forma explícita.* Al multiplicar, el bloque del nudo 1 es
+$$
+\mat{k}_{11}=\begin{bmatrix}b&gs&-gc\\gs&c_tc^2+4is^2&(c_t-4i)cs\\-gc&(c_t-4i)cs&c_ts^2+4ic^2\end{bmatrix}.
+$$ {#eq-7-k11}
+En el nudo 2 cambian de signo los términos con $g$. Con $c=1$, $\theta_x$ es torsión y $\theta_y$, flexión; con $s=1$ se intercambian.
+
+### El caso conductor, resuelto {#sec-7-conductor}
+
+Con $GJ=\qty{9000}{\kN\m\squared}$: $b=12(18\,000)/27=\qty{8000}{\kN\per\m}$, $g=6(18\,000)/9=\qty{12000}{\kN}$, $i=\qty{6000}{\kN\m}$ y $c_t=\qty{3000}{\kN\m}$.
+
+La barra 1 va de A a B: $c=1$, $s=0$. La barra 2 va de C a B, hacia $-y$: $c=0$, $s=-1$. El nudo B es el nudo 2 de ambas, donde el acoplamiento es $+g(-s,\,c)$ con $(\theta_x,\theta_y)$. Al sumar los dos bloques,
+$$
+\begin{bmatrix}2b&g&g\\g&c_t+4i&0\\g&0&c_t+4i\end{bmatrix}\begin{bmatrix}u_z\\\theta_x\\\theta_y\end{bmatrix}=
+\begin{bmatrix}16\,000&12\,000&12\,000\\12\,000&27\,000&0\\12\,000&0&27\,000\end{bmatrix}\begin{bmatrix}u_z\\\theta_x\\\theta_y\end{bmatrix}=\begin{bmatrix}-40\\0\\0\end{bmatrix}.
+$$
+Las dos últimas filas dan $\theta_x=\theta_y=-\frac{12}{27}u_z$. La primera, $16\,000u_z-24\,000(\frac{12}{27})u_z=5333.3\,u_z=-40$:
+$$
+u_z=\qty{-7.5}{\mm},\qquad \theta_x=\theta_y=\num{3.333e-3}\text{ rad}.
+$$ {#eq-7-balcon}
+
+*Fuerzas de la barra AB.* En ella, $\theta_x$ es torsión y $\theta_y$, flexión:
+$$
+\begin{aligned}
+M_t&=3000(3.333\times10^{-3})=\qty{10}{\kN\m},\\
+m_{yA}&=g\,u_z+2i\,\theta_y=-90+40=\qty{-50}{\kN\m},\\
+m_{yB}&=g\,u_z+4i\,\theta_y=-90+80=\qty{-10}{\kN\m}.
+\end{aligned}
+$$
+En A hay $\qty{50}{\kN\m}$ con tracción arriba y en B, $\qty{10}{\kN\m}$ con tracción abajo: los de la tercera persona. *Control:* $-60+50+10=0$, con un cortante de $\qty{20}{\kN}$ y $\qty{3}{\m}$ de brazo. *Nudo B:* el momento flector de AB, 10, es el torsor de CB, y al revés. En una esquina a $90^\circ$, **la flexión de una barra es la torsión de la otra**.
+
+::: {#thm-7-balcon}
+## El balcón en esquina
+
+Dos vigas iguales y perpendiculares, empotradas en sus extremos exteriores, soportan $P$ en la esquina. Con $\beta=GJ/EI$,
+$$
+|u_z|=\frac{PL^3}{24\,EI}\cdot\frac{4+\beta}{1+\beta},\qquad
+|M_A|=\frac{PL}2\cdot\frac{2+\beta}{2(1+\beta)},\qquad
+M_B=M_t=\frac{PL}2\cdot\frac{\beta}{2(1+\beta)} .
+$$ {#eq-7-balcong}
+El descenso disminuye siempre con $\beta$, desde $\dfrac{PL^3}{6EI}$ (dos voladizos) hasta $\dfrac{PL^3}{24EI}$ (esquina que no gira).
+:::
+
+::: {.proof}
+Con $c_t=\beta i$, la segunda fila da $\theta=-\dfrac{g\,u_z}{(4+\beta)i}$. En la primera,
+$$
+2\left[b-\frac{g^2}{(4+\beta)i}\right]u_z=-P .
+$$
+Como $g=6i/L$ y $b=12i/L^2$, se tiene $g^2/i=3b$, y el corchete vale $b\,\dfrac{1+\beta}{4+\beta}$. Se despeja $|u_z|$ y se pone $b=12EI/L^3$.
+
+El torsor es $c_t\theta=\beta i\cdot\dfrac{6|u_z|}{L(4+\beta)}$. Con $|u_z|=\dfrac{PL^2}{24i}\cdot\dfrac{4+\beta}{1+\beta}$ resulta $\dfrac{PL}4\cdot\dfrac{\beta}{1+\beta}$. Por el equilibrio del nudo es igual a $M_B$. El de la barra, con cortante $P/2$, da $|M_A|=\dfrac{PL}2-M_B$.
+
+*Variación.* La derivada de $\dfrac{4+\beta}{1+\beta}$ es $-\dfrac3{(1+\beta)^2}<0$. Los límites son 4 y 1.
+:::
+
+*Caso conductor.* $\beta=0.5$: la fracción del descenso vale 3, $|u_z|=2.5(3)=\qty{7.5}{\mm}$, y $M_B=60\left(\frac{0.5}{3}\right)=\qty{10}{\kN\m}$.
+
+```{python}
+#| label: fig-7-beta
+#| fig-pos: H
+#| fig-cap: "Balcón en esquina: descenso y momentos según la relación entre las rigideces a torsión y a flexión. El círculo es el caso conductor."
+b = np.logspace(-2.5, 2, 200)
+fig, ax = plt.subplots(figsize=(estilo.ANCHO, 2.5))
+ax.semilogx(b, (4 + b)/(1 + b)/4, label="descenso / descenso del voladizo")
+ax.semilogx(b, (2 + b)/(1 + b)/2, label=r"$|M_A|\,/\,(PL/2)$")
+ax.semilogx(b, b/(1 + b)/2, label=r"$M_t\,/\,(PL/2)$")
+for y in (.75, 5/6, 1/6): ax.plot(.5, y, "o", ls="", mfc="white", mec=estilo.AZULOSC, ms=6)
+ax.axvspan(.003, .01, color="#E6EDF6", lw=0); ax.text(.0056, .3, "perfiles\nabiertos", ha="center", fontsize=9, color=estilo.GRIS)
+ax.axvspan(.25, .9, color="#E6EDF6", lw=0); ax.text(.47, .42, "macizos\ny tubos", ha="center", fontsize=9, color=estilo.GRIS)
+ax.set_xlim(.003, 100); ax.set_ylim(0, 1.05); ax.set_xlabel(r"$\beta=GJ/EI$"); ax.legend(fontsize=9, loc="lower center", bbox_to_anchor=(.5, 1.0), ncol=3)
+plt.show()
+```
+
+La @fig-7-beta explica una costumbre de proyecto. Con perfiles abiertos de acero, la torsión no ayuda y se desprecia. Con tubos o con concreto sin fisurar, reduce el descenso entre un 15 y un 35 %. En concreto fisurado, $GJ$ cae mucho más que $EI$, y el punto se desplaza hacia la izquierda.
+
+## La barra espacial {#sec-7-barra}
+
+### Seis movimientos por extremo {#sec-7-doce}
+
+Se reúnen ahora todos los trabajos de una barra. Los ejes $\loc{y}$ y $\loc{z}$ son los **principales** de la sección (la razón se verá en la @sec-7-principales). Los movimientos de cada nudo son tres desplazamientos y tres giros:
+$$
+\loc{\vet{u}}_1=[\,\loc{u}_x\;\;\loc{u}_y\;\;\loc{u}_z\;\;\loc{\theta}_x\;\;\loc{\theta}_y\;\;\loc{\theta}_z\,]_1\T .
+$$
+Hay dos flexiones, y el subíndice de cada inercia es el **eje de giro**:
+
+| Trabajo | Movimientos | Rigidez | Deformación |
+|:---------------------|:-------------------|:---------|:------------------|
+| axial | $\loc{u}_x$ | $EA$ | $\loc{u}_x'$ |
+| torsión | $\loc{\theta}_x$ | $GJ$ | $\loc{\theta}_x'$ |
+| flexión en el plano $\loc{x}\loc{y}$ | $\loc{u}_y,\ \loc{\theta}_z=\loc{u}_y'$ | $EI_z,\ I_z=\int y^2\dd A$ | $\loc{\theta}_z'$ |
+| flexión en el plano $\loc{x}\loc{z}$ | $\loc{u}_z,\ \loc{\theta}_y=-\loc{u}_z'$ | $EI_y,\ I_y=\int z^2\dd A$ | $\loc{\theta}_y'$ |
+
+: Los cuatro trabajos de una barra espacial {#tbl-7-trabajos tbl-colwidths="[31,25,24,20]"}
+
+Los esfuerzos se definen con la misma regla en los cuatro casos: $N=EA\,\loc{u}_x'$, $M_t=GJ\,\loc{\theta}_x'$, $M_y=EI_y\,\loc{\theta}_y'$ y $M_z=EI_z\,\loc{\theta}_z'$. $M_z>0$ tracciona la cara $-\loc{y}$, como en los capítulos anteriores. $M_y>0$ tracciona la cara $+\loc{z}$. En una viga con $\loc{z}$ hacia arriba, el momento «con tracción abajo» es, pues, $-M_y$.
+
+::: {#thm-7-local}
+## Matriz local de la barra espacial
+
+Con los subíndices $y$ y $z$ para los coeficientes $b$, $g$ e $i$ de cada flexión,
+$$
+\loc{\mat{k}}=\begin{bmatrix}\mat{k}_{11}&\mat{k}_{12}\\\mat{k}_{12}\T&\mat{k}_{22}\end{bmatrix},\qquad
+\mat{k}_{11}=\begin{bmatrix}
+a&0&0&0&0&0\\0&b_z&0&0&0&g_z\\0&0&b_y&0&-g_y&0\\0&0&0&c_t&0&0\\0&0&-g_y&0&4i_y&0\\0&g_z&0&0&0&4i_z\end{bmatrix},
+$$ {#eq-7-klocal}
+$$
+\mat{k}_{12}=\begin{bmatrix}
+-a&0&0&0&0&0\\0&-b_z&0&0&0&g_z\\0&0&-b_y&0&-g_y&0\\0&0&0&-c_t&0&0\\0&0&g_y&0&2i_y&0\\0&-g_z&0&0&0&2i_z\end{bmatrix},
+$$ {#eq-7-k12}
+y $\mat{k}_{22}$ es $\mat{k}_{11}$ con los signos de $g_y$ y $g_z$ cambiados. La matriz es simétrica, semidefinida positiva y de rango seis.
+:::
+
+::: {.proof}
+Con ejes centroidales y principales, y la carga en el centro de corte, los cuatro trabajos son independientes (@thm-7-principales). Los movimientos se agrupan en cuatro bloques: axial $(1,7)$, torsión $(4,10)$, flexión con $I_z$ $(2,6,8,12)$ y flexión con $I_y$ $(3,5,9,11)$. El primero es el del capítulo 1; el segundo, su análogo con $GJ$; el tercero, la viga del @thm-5-rigidez; el cuarto, la misma viga con los signos de la @eq-7-kparrilla.
+
+Por el @lem-6-bloques, el rango es $1+1+2+2=6$. El núcleo tiene dimensión $12-6=6$: son las tres traslaciones y los tres giros de un cuerpo rígido, que no deforman la barra.
+:::
+
+**Orden de magnitud.** En una columna de $\qtyproduct{0.30 x 0.50}{\m}$ y $\qty{4}{\m}$, con $E=\qty{25}{\GPa}$: $a=\qty{937500}{\kN\per\m}$, $12EI/L^3=\qty{14648}{\kN\per\m}$ en la dirección fuerte y $\qty{5273}{\kN\per\m}$ en la débil. La relación entre las dos últimas es $(0.50/0.30)^2=2.78$: por eso importa hacia dónde mira la sección.
+
+### Hacia dónde mira la sección {#sec-7-orientacion}
+
+Dos puntos definen el eje de la barra, pero no su sección: puede girar alrededor de él. Este dato no existía en el plano ni en las armaduras. Los programas lo piden de dos maneras: con un **vector de referencia** o con un **ángulo de giro propio** $\gamma$.
+
+::: {#thm-7-orientacion}
+## Matriz de rotación de una barra espacial
+
+Sean $\vet{n}=(n_x,n_y,n_z)$ la dirección de la barra y $n_h=\sqrt{n_x^2+n_y^2}$.
+
+(a) Si $n_h\ne0$ y la referencia es la vertical, la terna de la @eq-7-terna es
+$$
+\mat{R}_0=\begin{bmatrix}n_x&n_y&n_z\\-n_y/n_h&n_x/n_h&0\\-n_xn_z/n_h&-n_yn_z/n_h&n_h\end{bmatrix}.
+$$ {#eq-7-r0}
+$\loc{y}$ es horizontal y $\loc{z}$ apunta hacia arriba, en el plano vertical de la barra.
+
+(b) Si la sección gira además un ángulo $\gamma$ alrededor de $\loc{x}$, de $\loc{y}$ hacia $\loc{z}$,
+$$
+\mat{R}=\begin{bmatrix}1&0&0\\0&\cos\gamma&\operatorname{sen}\gamma\\0&-\operatorname{sen}\gamma&\cos\gamma\end{bmatrix}\mat{R}_0 .
+$$ {#eq-7-rgamma}
+
+(c) $\mat{R}$ es ortogonal con determinante 1. La matriz global es $\mat{k}=\mat{T}\T\loc{\mat{k}}\,\mat{T}$, donde $\mat{T}$ tiene **cuatro** bloques $\mat{R}$ en la diagonal, y $\vet{f}_0^e=\mat{T}\T\loc{\vet{f}}_0^e$.
+:::
+
+::: {.proof}
+*Parte (a).* Con $\vet{r}=(0,0,1)$, la @eq-7-cruz da $\vet{r}\times\vet{n}=(-n_y,\,n_x,\,0)$, de longitud $n_h$. Después, $\vet{n}\times\vet{e}_y=\frac1{n_h}(-n_zn_x,\;-n_zn_y,\;n_x^2+n_y^2)$. Son las filas segunda y tercera.
+
+*Parte (b).* Es el giro plano de la @eq-6-r aplicado a las dos últimas filas.
+
+*Parte (c).* $\mat{R}_0$ tiene filas ortonormales y dextrógiras (@lem-7-terna), así que su determinante es el producto mixto $(\vet{n}\times\vet{e}_y)\cdot\vet{e}_z=1$. El producto de matrices ortogonales de determinante 1 lo es también. En cada nudo hay dos vectores, desplazamiento y giro, y por el @lem-7-cruz ambos cambian con $\mat{R}$. Dos nudos hacen cuatro bloques. El resto es la demostración del @thm-6-global.
+:::
+
+::: {#fig-7-gamma fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x={(.95cm,-.2cm)},y={(.55cm,.45cm)},z={(0cm,1cm)},scale=.9]
+    \draw[eje](0,0,0)--(4.4,0,0)node[right]{$x$};\draw[eje](0,0,0)--(0,1.35,0)node[above right=-3pt]{$y$};\draw[eje](0,0,0)--(0,0,2.9)node[above]{$z$};
+    \draw[gris,dashed](0,0,0)--(3,1.6,0)--(3,1.6,2.2);\draw[gris,dashed](3,1.6,0)--(3,0,0);
+    \draw[barra](0,0,0)--(3,1.6,2.2);\draw[despl](1.5,.8,1.1)--(1.0,.53,2.2)node[above]{$\bar z$};\draw[despl](1.5,.8,1.1)--(.95,1.84,1.1)node[above right=-2pt]{$\bar y$};
+    \draw[eje](3,1.6,2.2)--(3.7,1.97,2.71)node[above]{$\bar x$};
+  \end{scope}
+  \node[font=\small]at(2,-1.35){(a) referencia vertical, $\gamma=0$};
+  \begin{scope}[shift={(8.8,1)}]
+    \draw[gris,line width=.5pt](-1.9,0)--(1.9,0);\draw[gris,line width=.5pt](0,-1.5)--(0,1.9);
+    \begin{scope}[rotate=-28]\draw[bloque](-.42,-.95)rectangle(.42,.95);\draw[despl,line width=1pt](0,0)--(0,1.9)node[above right=-2pt]{$\bar z$};\draw[despl,line width=1pt](0,0)--(-1.8,0)node[left]{$\bar y$};\end{scope}
+    \draw[terra,-{Latex[length=2mm]}](0,1.45)arc(90:62:1.45);\node[terra]at(.42,1.72){$\gamma$};
+    \node[gris,font=\small,left]at(0,1.8){$\bar z_0$};\node[gris,font=\small,below]at(-1.75,0){$\bar y_0$};
+    \node[font=\small]at(0,-2.35){(b) la sección, vista desde el nudo 1};
+  \end{scope}
+\end{tikzpicture}
+```
+Orientación de la sección. (a) Con la referencia vertical, $\loc{y}$ es horizontal y $\loc{z}$ queda en el plano vertical de la barra. (b) El ángulo $\gamma$ gira la sección alrededor de $\loc{x}$, de $\loc{y}$ hacia $\loc{z}$. El eje $\loc{x}$ se aleja del lector.
+:::
+
+**El caso vertical.** En una columna, $n_h=0$ y la referencia vertical no sirve: es paralela a la barra. Hay que elegir otra. En este libro es el eje global $x$. Para una columna recorrida hacia arriba, $\vet{e}_y=(1,0,0)\times(0,0,1)=(0,-1,0)$ y $\vet{e}_z=(1,0,0)$:
+$$
+\mat{R}_0=\begin{bmatrix}0&0&1\\0&-1&0\\1&0&0\end{bmatrix}.
+$$ {#eq-7-columna}
+El eje $\loc{z}$ apunta hacia $x$. Con $\gamma=0$, $I_y$ resiste las fuerzas en la dirección $x$; con $\gamma=90^\circ$, las resiste $I_z$.
+
+::: {.error-frecuente titulo="Columnas casi verticales"}
+Una columna con un desplome de un milímetro ya no es vertical para el programa, y puede pasar de una regla de orientación a la otra. Su sección aparece girada $90^\circ$ sin aviso. El control es visual: dibujar las secciones extruidas antes de calcular. Cada programa tiene su propia regla, y hay que leerla.
+:::
+
+*Ejemplo numérico.* Una barra horizontal en la dirección $y$ tiene $\vet{n}=(0,1,0)$ y $n_h=1$. Las filas son $(0,1,0)$, $(-1,0,0)$ y $(0,0,1)$: $\loc{y}$ apunta hacia $-x$ y $\loc{z}$, hacia arriba.
+
+### Estabilidad y conteo {#sec-7-conteo}
+
+::: {#cor-7-conteo}
+## Conteo en el espacio
+
+Un pórtico espacial de una sola pieza, sin rótulas, es estable si los apoyos impiden los seis movimientos rígidos. Con $r$ restricciones y $n_r$ giros añadidos por rótulas,
+$$
+g_h-g_m=6n_e+r-6n_n-n_r .
+$$ {#eq-7-conteo}
+En una parrilla, los seises se sustituyen por treses.
+:::
+
+::: {.proof}
+Un movimiento sin energía es rígido en cada barra (@thm-7-local). Un movimiento rígido del espacio queda determinado por el desplazamiento y el giro de un punto, los seis valores que comparten las barras unidas en un nudo. Todas se mueven igual, y basta con que los apoyos impidan ese movimiento. El conteo es el del @thm-conteo con seis fuerzas internas por barra, el rango de su matriz. La barra de parrilla tiene rango tres y tres movimientos por nudo.
+:::
+
+*Ejemplos.* El balcón: $3(2)+6-3(3)=3$. Una mesa de cuatro columnas empotradas y cuatro vigas: $6(8)+24-6(8)=24$. El espacio es muy hiperestático, y por eso las estimaciones manuales se hacen con modelos simplificados.
+
+## Ejes principales y flexión oblicua {#sec-7-principales}
+
+¿Qué pasa si los ejes locales no son los principales? Se toman ejes $y$, $z$ cualesquiera en la sección, con origen en el eje de la barra.
+
+::: {#thm-7-principales}
+## Desacoplamiento en ejes principales
+
+Con la hipótesis de secciones planas,
+$$
+\begin{bmatrix}N\\M_y\\M_z\end{bmatrix}=E\begin{bmatrix}A&S_y&-S_z\\S_y&I_y&-I_{yz}\\-S_z&-I_{yz}&I_z\end{bmatrix}\begin{bmatrix}u_x'\\\theta_y'\\\theta_z'\end{bmatrix},
+$$ {#eq-7-acople}
+con $S_y=\int z\dd A$, $S_z=\int y\dd A$ e $I_{yz}=\int yz\dd A$. Los tres esfuerzos se desacoplan si y solo si el origen es el centroide y los ejes son principales, $I_{yz}=0$. Estos forman con los originales el ángulo $\gamma_p$ que cumple
+$$
+\tan2\gamma_p=\frac{2I_{yz}}{I_z-I_y}.
+$$ {#eq-7-gammap}
+:::
+
+::: {.proof}
+Un punto de la sección se desplaza a lo largo de la barra $u_x+\theta_y\,z-\theta_z\,y$: el giro $(0,\theta_y,\theta_z)$ aplicado a $(0,y,z)$ da esa componente $x$. Al derivar, $\varepsilon=u_x'+z\,\theta_y'-y\,\theta_z'$. Los esfuerzos son $N=\int\sigma\dd A$, $M_y=\int z\,\sigma\dd A$ y $M_z=-\int y\,\sigma\dd A$. Al sustituir $\sigma=E\varepsilon$ aparecen las nueve integrales.
+
+La matriz es diagonal exactamente cuando $S_y=S_z=I_{yz}=0$. Las dos primeras condiciones definen el centroide.
+
+*Ángulo.* En ejes girados $\gamma$, $y'=y\cos\gamma+z\operatorname{sen}\gamma$ y $z'=-y\operatorname{sen}\gamma+z\cos\gamma$. Entonces
+$$
+I_{y'z'}=\int y'z'\dd A=(I_y-I_z)\operatorname{sen}\gamma\cos\gamma+I_{yz}(\cos^2\gamma-\operatorname{sen}^2\gamma)=\tfrac12(I_y-I_z)\operatorname{sen}2\gamma+I_{yz}\cos2\gamma ,
+$$
+que se anula con la @eq-7-gammap. Si $I_y=I_z$ e $I_{yz}=0$, todos los ejes son principales.
+:::
+
+La matriz del enunciado es la tercera aparición de una misma idea: los ejes principales son los vectores propios de una matriz simétrica, y en ellos el problema se separa. Un eje de simetría de la sección es siempre principal, porque a cada elemento con producto $yz$ le corresponde otro con $-yz$.
+
+La [flexión oblicua]{.indice} aparece con cargas que no siguen los ejes principales. Con una carga inclinada respecto de los ejes principales, la barra no se desplaza en la dirección de la carga. Se descompone la carga, se calcula cada flexión y se suma. La componente en la dirección débil puede ser pequeña y, sin embargo, dominar el desplazamiento (@exm-7-correa). En un ángulo o en una Z, los ejes principales no son paralelos a las alas: una carga vertical los mueve también de lado.
+
+## Centro de corte {#sec-7-corte}
+
+### Una carga que retuerce sin querer {#sec-7-canal}
+
+Se apoya una carga sobre el alma de un perfil canal, y el perfil gira. La carga pasa por el alma y casi por el centroide, pero las tensiones cortantes de la flexión también tienen momento. En las alas de la canal son horizontales, de sentidos opuestos, y forman un par (@fig-7-canal). Para equilibrarlo, la carga tendría que pasar por un punto situado **detrás del alma**: el [centro de corte]{.indice}.
+
+::: {#fig-7-canal fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=1.05]
+  \draw[azulosc,line width=5pt](1.7,2.8)--(0,2.8)--(0,0)--(1.7,0);
+  \draw[despl,line width=1.1pt](1.6,3.12)--node[above,font=\small]{$H_a$}(.1,3.12);\draw[despl,line width=1.1pt](.1,-.32)--node[below,font=\small]{$H_a$}(1.6,-.32);
+  \draw[despl,line width=1.1pt](.3,2.4)--node[right,font=\small,pos=.2]{$V$}(.3,.4);
+  \node[circle,draw=terra,fill=white,inner sep=1.7pt,line width=1pt](S)at(-.75,1.4){};\node[left,font=\small,align=right]at(-.9,1.4){centro de\\corte};
+  \draw[gris,densely dashed](S)--(2.2,1.4);\node[circle,fill=azulosc,inner sep=1.5pt]at(.55,1.4){};\node[right,font=\small]at(2.2,1.4){eje de simetría};
+  \draw[cota](-.75,-.95)--node[below,font=\small]{$e$}(0,-.95);\draw[cota](2.15,0)--(2.15,1.3);\draw[cota](2.15,1.5)--node[right,font=\small]{$h/2$}(2.15,2.8);
+  \draw[cota](0,3.75)--node[above,font=\small]{$b_a$}(1.7,3.75);\draw[gris,line width=.4pt](-.75,-1.05)--(-.75,1.2)(0,-1.05)--(0,-.2);
+  \begin{scope}[shift={(7.6,0)}]
+    \draw[azulosc,line width=5pt](1.7,2.8)--(0,2.8)--(0,0)--(1.7,0);
+    \draw[azul,line width=.9pt,fill=azulcl](1.7,2.95)--(0,2.95)--(0,3.6)--cycle;\draw[azul,line width=.9pt,fill=azulcl](1.7,-.15)--(0,-.15)--(0,-.8)--cycle;
+    \draw[azul,line width=.9pt,fill=azulcl](-.12,0)--(-.7,0)..controls(-1.05,.9)and(-1.05,1.9)..(-.7,2.8)--(-.12,2.8)--cycle;
+    \node[font=\small,align=center]at(.95,1.4){flujo\\$q_f$};
+  \end{scope}
+\end{tikzpicture}
+```
+Perfil canal que resiste un cortante vertical $V$. A la izquierda, las resultantes de las tensiones en cada placa: las de las alas forman un par $H_ah$. A la derecha, el flujo cortante, lineal en las alas y parabólico en el alma.
+:::
+
+::: {#thm-7-canal}
+## Centro de corte de una canal
+
+En una canal de pared delgada, con altura $h$ entre ejes de alas, ancho $b_a$ desde el eje del alma y espesores $t_f$ (alas) y $t_w$ (alma), el centro de corte está sobre el eje de simetría, detrás del alma, a una distancia
+$$
+e=\frac{b_a^2h^2t_f}{4I}=\frac{3\,b_a^2\,t_f}{6\,b_at_f+h\,t_w}.
+$$ {#eq-7-ecanal}
+Una carga $V$ aplicada a una distancia $d$ del centro de corte equivale a $V$ en él más un momento torsor $V\,d$.
+:::
+
+::: {.proof}
+*Flujo en las alas.* En el ala superior, a distancia $s$ del borde libre, se aísla el trozo entre el borde y $s$, de longitud $\dd x$. Su tensión normal es $M(h/2)/I$ en magnitud, uniforme en el ala, y crece con $\dd M=V\dd x$. La diferencia de fuerzas normales la equilibra el flujo: $q_f\dd x=\dfrac{V\dd x}I\cdot\dfrac h2\cdot t_fs$. El flujo es lineal y
+$$
+H_a=\int_0^{b_a}q_f\dd s=\frac{V\,h\,t_f\,b_a^2}{4I}.
+$$
+
+*Posición.* Respecto de un punto del alma, el flujo del alma no tiene momento, porque su línea pasa por él. El de las dos alas es $H_ah$. La resultante de todas las tensiones es una fuerza $V$ cuya línea de acción está a una distancia $e$ del alma tal que $Ve=H_ah$. Se sustituye $H_a$ y sale la primera forma. La inercia es la de las dos alas y el alma, despreciando la inercia propia de las alas:
+$$
+I=2b_at_f\frac{h^2}4+\frac{t_wh^3}{12}=\frac{h^2}{12}(6b_at_f+h\,t_w).
+$$
+Si la carga exterior pasa por esa línea, la flexión equilibra todo y no queda torsor. Si pasa a una distancia $d$, sobra el par $V\,d$. Con carga paralela a las alas, la simetría pone el flujo simétrico y la resultante sobre el eje de simetría, que contiene por tanto al centro de corte.
+:::
+
+El sentido no necesita signos: la carga debe estar **del lado opuesto a las alas**, porque ahí es donde el par de $V$ compensa al de las alas.
+
+Por el teorema de Betti (@thm-2-betti), el centro de corte es también el punto que no se desplaza cuando la barra solo se retuerce: si una fuerza en él no produce giro, un torsor no produce desplazamiento en él.
+
+::: {.nota-diseno titulo="Dónde está el centro de corte"}
+En una sección con dos ejes de simetría coincide con el centroide. Con uno, está sobre él. En un ángulo o una T, está en el cruce de las placas, porque los flujos de ambas pasan por ese punto. En un núcleo de ascensores en forma de C, puede estar **fuera** del núcleo, a varios metros del centroide, y una fuerza lateral centrada en el hueco retuerce el edificio.
+:::
+
+En el elemento de doce movimientos, la axial actúa en el centroide y los cortantes en el centro de corte. Si no coinciden, lo sencillo es colocar el eje en el centro de corte cuando dominan la flexión y la torsión, y añadir los torsores $V\,d$ de las cargas.
+
+## Límites: el alabeo impedido {#sec-7-alabeo}
+
+La teoría de Saint-Venant supone que todas las secciones se alabean igual. En un empotramiento no pueden: $u_x=0$ obliga a $\theta_x'=0$. En una sección abierta, impedir el alabeo significa **doblar las alas**, y eso aporta rigidez.
+
+Si $\theta_x'$ varía, la @eq-7-sv da deformaciones normales $\varepsilon=\partial u_x/\partial x=\omega\,\theta_x''$ y energía adicional. Con la función $\omega$ medida desde el centro de corte y de media nula, esas tensiones no producen $N$, $M_y$ ni $M_z$. La [constante de alabeo]{.indice} es
+$$
+I_\omega=\int\omega^2\dd A\quad[\unit{\m^6}].
+$$ {#eq-7-iw}
+
+::: {#thm-7-alabeo}
+## Torsión con alabeo impedido
+
+(a) Sin torsores repartidos, el equilibrio es
+$$
+M_t=GJ\,\theta_x'-EI_\omega\,\theta_x''' .
+$$ {#eq-7-vlasov}
+
+(b) Una barra de longitud $L$, empotrada con el alabeo impedido en un extremo y con el momento $M_t$ en el otro, libre de alabearse, gira
+$$
+\theta_x(L)=\frac{M_tL}{GJ}\left[1-\frac{\tanh\lambda L}{\lambda L}\right],\qquad \lambda=\sqrt{\frac{GJ}{EI_\omega}} .
+$$ {#eq-7-tanh}
+:::
+
+::: {.proof}
+*Parte (a).* La energía por unidad de longitud es $\frac12GJ{\theta_x'}^2+\frac12\int E\varepsilon^2\dd A=\frac12GJ{\theta_x'}^2+\frac12EI_\omega{\theta_x''}^2$. Los trabajos virtuales, con $M_t$ en el extremo, dan
+$$
+\int_0^L\big(GJ\,\theta_x'\,\delta\theta_x'+EI_\omega\,\theta_x''\,\delta\theta_x''\big)\dd x=M_t\,\delta\theta_x(L).
+$$
+Se integra por partes el segundo término, una vez: $\big[EI_\omega\theta_x''\delta\theta_x'\big]_0^L-\int EI_\omega\theta_x'''\delta\theta_x'\dd x$. En $x=0$, $\delta\theta_x'=0$. En $x=L$, $\delta\theta_x'$ es libre, luego $\theta_x''(L)=0$. Como $M_t\,\delta\theta_x(L)=\int_0^LM_t\,\delta\theta_x'\dd x$, queda $\int_0^L(GJ\theta_x'-EI_\omega\theta_x'''-M_t)\,\delta\theta_x'\dd x=0$ para toda variación. El @lem-2-fundamental da la @eq-7-vlasov.
+
+*Parte (b).* Con $\varphi=\theta_x'$, la ecuación es $\varphi''-\lambda^2\varphi=-\lambda^2M_t/(GJ)$, con $\varphi(0)=0$ y $\varphi'(L)=0$. La solución es
+$$
+\varphi=\frac{M_t}{GJ}\left[1-\frac{\cosh\lambda(L-x)}{\cosh\lambda L}\right],
+$$
+como se comprueba al sustituir: el coseno hiperbólico cumple la ecuación homogénea, la constante es la solución particular y se satisfacen las dos condiciones. Al integrar entre 0 y $L$ se obtiene la @eq-7-tanh.
+:::
+
+El producto $\lambda L$ decide. Si es grande, el corchete tiende a 1 y basta Saint-Venant; si es pequeño, domina la flexión de las alas:
+
+| $\lambda L$ | 0.5 | 1 | 2 | 3 | 5 | 10 |
+|:-----------------------|:---:|:---:|:---:|:---:|:---:|:---:|
+| Giro real / giro con solo $GJ$ | 0.08 | 0.24 | 0.52 | 0.67 | 0.80 | 0.90 |
+
+: Efecto del alabeo impedido en un extremo {#tbl-7-alabeo}
+
+En tubos y secciones macizas, $\lambda L$ es muy grande y el efecto desaparece. En vigas I y en núcleos abiertos de concreto suele estar entre 0.5 y 5: el elemento habitual **exagera el giro** y, lo que es peor, **no informa** de las tensiones normales $E\omega\theta_x''$. Los programas con un séptimo movimiento por nudo, $\theta_x'$, lo resuelven.
+
+\Needspace{16\baselineskip}
+
+## Interpretación física y límites de validez {#sec-7-limites}
+
+| Hipótesis | Si falla | Cómo se advierte | Qué hacer |
+|:------------------|:-----------------|:-----------------|:-----------------|
+| Alabeo libre | giro exagerado, tensiones ocultas | sección abierta, $\lambda L<5$ | @eq-7-tanh o séptimo movimiento |
+| Carga en el centro de corte | torsor omitido | canal, ángulo, C | añadir $V\,d$ |
+| Ejes principales | flexiones acopladas | Z, ángulo, sección girada | hallar $\gamma_p$ |
+| $GJ$ sin fisurar | torsor de compatibilidad excesivo | viga de borde de concreto | repetir con $GJ$ reducido |
+| Giros pequeños | el orden de los giros importa | giros mayores que 0.1 rad | análisis no lineal |
+| Piso rígido en su plano | reparto falso | planta larga o con huecos | modelar la losa |
+
+: Límites del modelo espacial {#tbl-7-limites tbl-colwidths="[24,26,25,25]"}
+
+**Los giros grandes no son vectores.** Gire un libro $90^\circ$ alrededor de un eje horizontal y luego $90^\circ$ alrededor del vertical; repita en el orden contrario. El resultado es distinto. Los giros finitos no se suman como vectores. Con ángulos del orden de $10^{-3}$, la diferencia es del orden de $10^{-6}$, y la @eq-7-girorigido vale.
+
+**El piso como cuerpo rígido.** Una losa se deforma muy poco en su plano. Todos sus nudos comparten entonces tres movimientos: $U$, $V$ y el giro $\Theta$ alrededor de la vertical. Por la @eq-7-girorigido, el nudo situado en $(x,y)$ respecto del punto de referencia se mueve
+$$
+u_x=U-y\,\Theta,\qquad u_y=V+x\,\Theta,\qquad \theta_z=\Theta .
+$$ {#eq-7-diafragma}
+Los otros tres movimientos de cada nudo siguen libres. El [diafragma rígido]{.indice} se impone sustituyendo estas igualdades en la energía, como se hizo con las barras inextensibles en la @sec-6-axial. El capítulo 9 trata las ligaduras en general y el 10, la reducción a tres movimientos por piso.
+
+## Procedimiento de cálculo {#sec-7-procedimiento}
+
+1. **Decidir el modelo.** Cargas solo verticales sobre barras en un plano: parrilla. En otro caso, pórtico espacial.
+2. **Propiedades.** $A$, $I_y$, $I_z$ en ejes principales; $J$ con la @eq-7-rectangulo, la suma $\sum ht^3/3$ o Bredt, según la sección. *Control:* $J\le I_p$.
+3. **Orientar.** $\vet{n}$, vector de referencia y $\gamma$ de cada barra. *Control:* $\mat{R}\mat{R}\T=\mat{I}$, $\det\mat{R}=1$ y un dibujo de las secciones.
+4. **Matrices.** $\loc{\mat{k}}$, $\mat{T}$ con cuatro bloques y $\mat{T}\T\loc{\mat{k}}\mat{T}$. *Control:* los seis movimientos rígidos no producen fuerzas.
+5. **Cargas** en ejes locales, incluidos los torsores por excentricidad respecto del centro de corte.
+6. **Ensamblar, imponer diafragmas y apoyos, y resolver.**
+7. **Recuperar** los seis esfuerzos de cada barra en ejes locales.
+8. **Comprobar** las seis ecuaciones de equilibrio global. La del momento vertical detecta casi todos los errores de torsión en planta.
+9. **Clasificar cada torsor:** de equilibrio o de compatibilidad.
+
+{{< include _07-ejemplos.qmd >}}
+
+{{< include _07-cierre.qmd >}}

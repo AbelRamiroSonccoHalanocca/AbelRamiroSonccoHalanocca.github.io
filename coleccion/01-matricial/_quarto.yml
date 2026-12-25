@@ -20,6 +20,7 @@ book:
     - capitulos/04-armaduras.qmd
     - capitulos/05-vigas.qmd
     - capitulos/06-porticos.qmd
+    - capitulos/07-espacial.qmd
     - referencias.qmd
   appendices:
     - apendices/soluciones.qmd

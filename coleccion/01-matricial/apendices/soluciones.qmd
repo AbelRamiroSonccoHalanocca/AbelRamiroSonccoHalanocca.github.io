@@ -573,3 +573,101 @@ $$
 
 **@exr-6-tirante.** Tirante: $\qty{37.5}{\kN}$ de tracción. La cumbrera baja $\qty{6.5}{\mm}$ en lugar de $12.2$ (valor con deformación axial). El empuje en la base pasa de $32.4$ a $\qty{18.9}{\kN}$; el momento en la base, de $57.5$ a $31.9$; en el alero, de $72.2$ a $\qty{43.6}{\kN\m}$. En la cumbrera el momento cambia de signo, de $+26.8$ a $\qty{-4.7}{\kN\m}$, y el máximo del faldón es $\qty{22.9}{\kN\m}$. Con la viga horizontal, $24\,000\theta+6500\theta=-120$ y la esquina recibe $\qty{94.4}{\kN\m}$; el centro, $\qty{85.6}{\kN\m}$.
 
+
+## Capítulo 7 {.unnumbered}
+
+**@exr-7-ejes.** $L=\qty{5}{\m}$, $\vet{n}=(0,\,0.8,\,0.6)$ y $n_h=0.8$. La @eq-7-r0 da
+$$
+\mat{R}=\begin{bmatrix}0&0.8&0.6\\-1&0&0\\0&-0.6&0.8\end{bmatrix}.
+$$
+*Control:* $\vet{n}\times\vet{e}_y=(0,0.8,0.6)\times(-1,0,0)=(0,\,-0.6,\,0.8)$, la tercera fila.
+
+*Carga vertical:* $\mat{R}(0,0,-10)\T=(-6,\,0,\,-8)$. Hay $\qty{6}{\kN\per\m}$ de axial y $\qty{8}{\kN\per\m}$ según $-\loc{z}$: la barra se flexiona alrededor de $\loc{y}$, con $I_y$. *Viento:* $\mat{R}(5,0,0)\T=(0,\,-5,\,0)$: solo carga según $\loc{y}$, y flexión alrededor de $\loc{z}$, con $I_z$.
+
+**@exr-7-repartida.** $u_z=\qty{-8.75}{\mm}$ y $\theta_x=\theta_y=\num{3.33e-3}$ rad. $M_A=\qty{-80}{\kN\m}$, $M_B=\qty{10}{\kN\m}$ y $M_t=\qty{10}{\kN\m}$. El cortante en B es nulo por simetría.
+
+**@exr-7-hueca.** *Maciza.* $A=\qty{90000}{\mm\squared}$, $I=300^4/12=\qty{6.75e8}{\mm^4}$ y $J=0.1406(300^4)=\qty{1.139e9}{\mm^4}$.
+
+*Hueca.* $A=300^2-200^2=\qty{50000}{\mm\squared}$ e $I=(300^4-200^4)/12=\qty{5.42e8}{\mm^4}$. Para $J$, la línea media es un cuadrado de $\qty{250}{\mm}$ y $\oint\dd s/t=1000/50=20$:
+$$
+J=\frac{4(250^2)^2}{20}=\qty{7.81e8}{\mm^4}.
+$$
+
+Con el 56 % del material se conservan el 80 % de $I$ y el 69 % de $J$. En las dos propiedades el material del centro aporta poco, porque su brazo es pequeño; el área, en cambio, cuenta todo por igual. Bredt es aproximada aquí, porque $t/a=0.2$ no es muy pequeño, y su valor queda algo por debajo del real.
+
+**@exr-7-conteo.** (a) $3(4)+4-3(5)=1$. (b) $6(2)+12-6(3)=6$. (c) 48. (d) 36.
+
+**@exr-7-marquesina.** *Torsor repartido.* Por metro de viga, la losa pesa $5(2)=\qty{10}{\kN}$ con un brazo de $\qty{1}{\m}$: $m_t=\qty{10}{\kN\m\per\m}$.
+
+*Diagrama.* Por simetría, cada extremo toma la mitad: $M_t=\pm10(6)/2=\pm\qty{30}{\kN\m}$, lineal y nulo en el centro.
+
+*Giro.* $\theta_x'=M_t/(GJ)$. Entre el extremo y el centro, el área del diagrama es $\frac12(30)(3)=45$:
+$$
+\theta_{\text{máx}}=\frac{m_tL^2}{8\,GJ}=\frac{10(36)}{8(29\,336)}=\frac{45}{29\,336}=\num{1.53e-3}\text{ rad}.
+$$
+En el borde de la losa, $\num{1.53e-3}(2000)=\qty{3.1}{\mm}$, que se suman a la flecha de la viga y a la de la propia losa.
+
+*Con el 10 % de $GJ$:* el giro y el descenso se multiplican por diez, $\qty{31}{\mm}$, y los torsores **no cambian**. Es torsión de equilibrio: la losa no tiene otro apoyo. Debe resistirse entera, y además controlarse la deformación.
+
+**@exr-7-asiento.** $u_z=\qty{-5}{\mm}$, $\theta_x=\num{-2.22e-3}$ y $\theta_y=\num{2.22e-3}$ rad. En AB, el cortante es $\qty{13.3}{\kN}$, los momentos son $\qty{-33.3}{\kN\m}$ en A y $\qty{+6.67}{\kN\m}$ en B, y el torsor, $\qty{6.67}{\kN\m}$ en valor absoluto. En la viga que llega a C, los momentos tienen los signos contrarios.
+
+**@exr-7-circular.** *Cerrado.* $A_m=\pi r^2$ y $\oint\dd s/t=2\pi r/t$:
+$$
+J_c=\frac{4\pi^2r^4}{2\pi r/t}=2\pi r^3t .
+$$
+La inercia polar de un anillo delgado es su área por $r^2$: $I_p=2\pi rt\cdot r^2$, el mismo valor. Es el caso de igualdad del @thm-7-sv.
+
+*Abierto.* $J_a=\frac13(2\pi r)t^3$. El cociente es $J_c/J_a=3r^2/t^2$.
+
+*Resistencia.* Para la misma tensión $\tau$: cerrado, $M_t=2\pi r^2t\,\tau$; abierto, $M_t=J_a\tau/t=\frac23\pi rt^2\,\tau$. El cociente es $3r/t$.
+
+*Números.* $r/t=20$: la rigidez se divide entre **1200** y la resistencia, entre **60**.
+
+**@exr-7-rigido.** $\loc{\vet{u}}_1=(0,0,0,\theta_x,\theta_y,\theta_z)$ y $\loc{\vet{u}}_2=(0,\,\theta_zL,\,-\theta_yL,\,\theta_x,\theta_y,\theta_z)$. Axial y torsión: los dos extremos se mueven igual. En la flexión con $I_z$, el cortante es $g_z\theta_z-b_z\theta_zL+g_z\theta_z=0$, porque $b_zL=2g_z$, y el momento, $4i_z\theta_z-g_z\theta_zL+2i_z\theta_z=0$, porque $g_zL=6i_z$. En la otra flexión cambian a la vez los signos de $g_y$ y del desplazamiento, y el resultado es el mismo.
+
+**@exr-7-angulo.** *Parte (a).* La matriz $\mat{I}_s=\begin{bmatrix}I_z&I_{yz}\\I_{yz}&I_y\end{bmatrix}=\int\begin{bmatrix}y\\z\end{bmatrix}\begin{bmatrix}y&z\end{bmatrix}\dd A$ se transforma, al girar los ejes con $\mat{Q}$ ortogonal, en $\mat{Q}\mat{I}_s\mat{Q}\T$. Su traza y su determinante no cambian: $I_y+I_z$ e $I_yI_z-I_{yz}^2$. En ejes principales, las dos inercias tienen esa suma y ese producto, luego son las raíces de $I^2-(I_y+I_z)I+(I_yI_z-I_{yz}^2)=0$:
+$$
+I_{1,2}=\frac{I_y+I_z}2\pm\sqrt{\Big(\frac{I_y-I_z}2\Big)^2+I_{yz}^2}.
+$$
+
+*Parte (b).* Alas sobre los ejes $y$ y $z$. El centroide está a $b/4$ de cada una. Con ejes en él:
+$$
+\begin{aligned}
+I_y&=t\int_0^b\Big(z-\frac b4\Big)^2\dd z+bt\Big(\frac b4\Big)^2=b^3t\Big(\frac7{48}+\frac3{48}\Big)=\frac5{24}b^3t=I_z,\\
+I_{yz}&=2t\int_0^b\Big(-\frac b4\Big)\Big(y-\frac b4\Big)\dd y=2t\Big(-\frac b4\Big)\Big(\frac{b^2}4\Big)=-\frac18b^3t .
+\end{aligned}
+$$
+Las inercias principales son $\frac5{24}\pm\frac3{24}$: $\frac13b^3t$ y $\frac1{12}b^3t$, en relación **cuatro a uno**. Como $I_y=I_z$, los ejes principales están a $45^\circ$: el eje de simetría del ángulo y su perpendicular.
+
+*Desplazamiento.* Una carga paralela a un ala tiene dos componentes iguales, $F/\sqrt2$, en los ejes principales. Los desplazamientos están en relación 4 a 1. La dirección del movimiento forma $\arctan4=76^\circ$ con el eje rígido, y la de la carga, $45^\circ$: el perfil se desvía $31^\circ$ de la carga. Además, si la carga no pasa por el vértice, se retuerce.
+
+**@exr-7-simetria.** Una fuerza aplicada a lo largo del eje de simetría produce un estado simétrico, sin giro: su línea pasa por el centro de corte. En un perfil I hay dos ejes y el centro es su cruce. En un ángulo, los flujos de las dos alas pasan por el vértice y su resultante también.
+
+**@exr-7-cajon.** *Parte (a).* El centro de corte está a $\qty{29.6}{\mm}$ del alma: $m_t=8(0.0296)=\qty{0.237}{\kN\m\per\m}$. En los extremos, $M_t=0.237(4)/2=\qty{0.474}{\kN\m}$. En el centro,
+$$
+\theta=\frac{m_tL^2}{8\,GJ}=\frac{0.2368(16)}{8(4.954)}=\num{0.0956}\text{ rad}=5.5^\circ .
+$$
+El ala superior se desplaza $100(0.0956)=\qty{9.6}{\mm}$ de lado.
+
+*Parte (b).* El cajón mide entre ejes $\qtyproduct{200 x 150}{\mm}$: $A_m=\qty{30000}{\mm\squared}$ y $\oint\dd s/t=2(150)/10+2(200)/6=96.7$. Entonces $J=4(30\,000)^2/96.7=\qty{3.72e7}{\mm^4}$ y $GJ=\qty{2865}{\kN\m\squared}$. La sección es doblemente simétrica y su centro de corte está en el centro, a $\qty{75}{\mm}$ del alma cargada: $m_t=8(0.075)=\qty{0.60}{\kN\m\per\m}$,
+$$
+M_t=\qty{1.2}{\kN\m},\qquad \theta=\frac{0.60(16)}{8(2865)}=\num{4.19e-4}\text{ rad}.
+$$
+El torsor es 2.5 veces mayor y el giro, **228 veces menor**. Con el doble de acero, la rigidez a torsión se multiplica por 578. El alabeo, que aquí se supuso libre, haría menor el giro de la canal y no influiría en el cajón.
+
+**@exr-7-cuadrante.** Con 64 barras y tracción abajo positiva: $M_0=6.73$, $8.00$, $8.42$ y $\qty{8.95}{\kN\m}$; en el apoyo, $-21.6$, $-20.7$, $-20.4$ y $\qty{-20.0}{\kN\m}$. Ahora sí depende, aunque poco. En la semicircunferencia, las integrales de flexión y de torsión valen lo mismo, y $1/EI+1/GJ$ es factor común; en cualquier otro ángulo son distintas y el factor no se cancela.
+
+**@exr-7-direccion.** Fuerza en $y$, excentricidad de $\qty{0.25}{\m}$ en $x$. Desplazamientos del techo en $y$, en mm:
+
+| Diseño | Sin excentricidad | Lado A | Lado B | Giro ($10^{-3}$ rad) |
+|:-----------|:-----:|:-----:|:-----:|:-----:|
+| original | 12.07 | 11.79 | 12.35 | 0.113 |
+| mejorado | 12.03 | 11.76 | 12.29 | 0.107 |
+
+: Techo del edificio con fuerzas en la dirección y {#tbl-7-direccion tbl-colwidths="[20,24,18,18,20]"}
+
+Los dos diseños se comportan casi igual. El original es simétrico respecto del plano $x=\qty{2.5}{\m}$: en esa dirección su centro de rigidez coincide con el de masa. La mejora solo actúa en la dirección $x$.
+
+Las dos direcciones son necesarias. En $x$, el original llega a $\qty{12.83}{\mm}$ con un giro de $0.559$; en $y$, a $\qty{12.07}{\mm}$ sin giro. Quien calcule solo $y$ no verá la torsión. Quien, en el mejorado, calcule solo $x$, encontrará $\qty{10.0}{\mm}$ y no los $12.0$ de la dirección $y$, que ahora **gobierna**. La causa es que las vigas paralelas a $y$ miden $\qty{8}{\m}$ y son más flexibles que las de $\qty{5}{\m}$.
+
+**@exr-7-sindiafragma.** Original: lado A, $4.93$ y $\qty{8.07}{\mm}$; lado D, $9.24$ y $\qty{13.44}{\mm}$; el momento en la base de A baja a $104.8$ y el de D sube a $\qty{82.5}{\kN\m}$. Los cortantes por columna son 42.5 y 37.5, en lugar de 45.3 y 34.7. Mejorado: $\qty{10.0}{\mm}$ en todas las esquinas. La losa importa en el original, porque transfiere fuerza del lado flexible al rígido; en el simétrico no hay nada que transferir.
