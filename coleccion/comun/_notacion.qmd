@@ -1,0 +1,35 @@
+**Reglas generales.** Las matrices van en negrita mayúscula ($\mat{K}$) y los vectores en negrita minúscula ($\vet{u}$). Los escalares van en cursiva ($E$). La barra superior indica ejes locales del elemento ($\loc{\mat{k}}$); sin barra, ejes globales. El superíndice $e$ identifica al elemento, y los subíndices $l$ y $r$, los grados de libertad libres y restringidos.
+
+| Símbolo | Significado | Unidad SI |
+|:----|:-----------------------------------|:---------|
+| $x,\,y,\,z$ | ejes globales; $\loc{x}$ sigue el eje del elemento | m |
+| $L,\,A,\,I$ | longitud, área e inercia de la sección | m, m², m⁴ |
+| $J$ | constante de torsión de Saint-Venant | m⁴ |
+| $A_s$ | área efectiva de corte | m² |
+| $E,\,G,\,\nu$ | módulos de elasticidad y de corte; coeficiente de Poisson | Pa, Pa, -- |
+| $\alpha$ | coeficiente de dilatación térmica | 1/°C |
+| $u,\,v,\,\theta$ | desplazamiento axial, transversal y giro | m, m, rad |
+| $q$ | carga distribuida, positiva según $+\loc{y}$ | N/m |
+| $w$ | intensidad de carga gravitatoria, $w=-q$ | N/m |
+| $N,\,V,\,M,\,M_t$ | fuerza axial, cortante, momento flector y torsor | N, N, N·m, N·m |
+| $\vet{u},\,\vet{f}$ | desplazamientos y fuerzas nodales | m, rad; N, N·m |
+| $\mat{K},\,\mat{k}^e$ | matriz de rigidez de la estructura y del elemento | N/m y afines |
+| $\mat{F}$ | matriz de flexibilidad | m/N y afines |
+| $\mat{R},\,\mat{T}$ | rotación de ejes globales a locales en un nudo; transformación del elemento, formada por bloques $\mat{R}$ | -- |
+| $\mat{L}^e$ | matriz booleana de ensamblaje: $\vet{u}^e=\mat{L}^e\vet{u}$ | -- |
+| $\mat{B}$ | matriz de compatibilidad, $\vet{d}=\mat{B}\vet{u}$ | -- |
+| $\mat{N},\,\vet{d}$ | funciones de forma; deformaciones de los elementos | -- ; m, rad |
+| $\vet{f}_0,\,\vet{f}_{\mathrm{eq}}$ | fuerzas de empotramiento perfecto y nodales equivalentes, $\vet{f}_{\mathrm{eq}}=-\vet{f}_0$ | N, N·m |
+| $\mat{K}_G,\,\lambda$ | rigidez geométrica; factor de carga | N/m; -- |
+| $\Phi$ | parámetro de corte, $12EI/(GA_sL^2)$ | -- |
+| $U,\,U^{*},\,\Pi$ | energía de deformación, complementaria y potencial total | J |
+
+: Símbolos principales {#tbl-simbolos tbl-colwidths="[18,62,20]"}
+
+**Convenio de signos.** Ejes dextrógiros; giros y momentos nodales positivos en sentido antihorario. $N$ es positiva en tracción. $M$ es positivo si tracciona la fibra inferior ($-\loc{y}$). $V$ es positiva si hace girar la rebanada en sentido horario. Con ello:
+
+$$
+\dv{V}{x}=q,\qquad \dv{M}{x}=V,\qquad M=EI\,\dvn{v}{x}{2}.
+$$ {#eq-convenio}
+
+En los extremos $1$ y $2$ del elemento, $\loc{f}_{y1}=V(0)$, $\loc{m}_1=-M(0)$, $\loc{f}_{y2}=-V(L)$ y $\loc{m}_2=M(L)$. Los diagramas de momento flector se dibujan del lado traccionado.

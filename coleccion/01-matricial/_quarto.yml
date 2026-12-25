@@ -1,0 +1,19 @@
+project:
+  type: book
+  output-dir: _salida
+  execute-dir: project
+metadata-files:
+  - ../comun/_comun.yml
+book:
+  title: "Análisis estructural avanzado"
+  subtitle: "Formulación matricial, demostraciones y cálculo con Python"
+  author: "Curso 1 · Área de estructuras"
+  date: today
+  date-format: "MMMM [de] YYYY"
+  output-file: "analisis-estructural-avanzado"
+  chapters:
+    - index.qmd
+    - hitos/00-prueba.qmd     # se retira en el Hito 2
+    - hitos/01-plan.qmd       # se retira en el Hito 2
+    - referencias.qmd
+bibliography: referencias.bib

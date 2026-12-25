@@ -1,0 +1,120 @@
+# Prueba de diseño {#sec-prueba}
+
+```{python}
+#| include: false
+import sys
+sys.path[:0] = ["codigo", "../comun"]
+import estilo_libro as estilo
+estilo.activar()
+import matplotlib.pyplot as plt, numpy as np
+import viga_simple as vs
+L, w, b, h, E = 6.0, 20e3, 0.30, 0.50, 25e9      # m, N/m, m, m, Pa
+I = b*h**3/12
+Mmax, dmax = vs.momento(L/2, L, w), -vs.flecha(L/2, L, w, E*I)
+```
+
+El problema de prueba es una viga simplemente apoyada con carga uniforme (@fig-viga). Es deliberadamente elemental: interesa el diseño de la página, no el tema. La formulación por rigidez directa que desarrollará el libro se expone en @turner1956; su evolución histórica se resume en @felippa2001.
+
+::: {#fig-viga}
+```{=latex}
+\begin{tikzpicture}
+  \cargaunif{0}{7.2}{0.05}{.75}{$w$}
+  \draw[deformada](0,0)..controls(2.2,-.75)and(5,-.75)..(7.2,0);
+  \draw[barra](0,0)--(7.2,0);
+  \pic at(0,0){fijo};\pic at(7.2,0){movil};
+  \node[left]at(-.25,0){$A$};\node[right]at(7.45,0){$B$};
+  \draw[cota](3.6,0)--node[right,fill=white,inner sep=1.5pt,xshift=2pt]{$\delta$}(3.6,-.56);
+  \draw[cota](0,-1.05)--node[fill=white]{$L$}(7.2,-1.05);
+  \draw[eje](8.6,-.3)--(9.4,-.3)node[right]{$x$};\draw[eje](8.6,-.3)--(8.6,.5)node[above]{$y$};
+\end{tikzpicture}
+```
+Viga simplemente apoyada bajo carga uniforme $w$, con su deformada (línea discontinua).
+:::
+
+::: {#def-elastica}
+## Ecuación de la elástica
+
+En una viga de Euler-Bernoulli de [rigidez a flexión]{.indice entrada="rigidez!a flexión"} constante $EI$, la [elástica]{.indice} $v(x)$ satisface
+$$
+EI\,\dvn{v}{x}{4}=q(x),
+$$ {#eq-elastica}
+con $q$ positiva hacia arriba.
+:::
+
+::: {#thm-flecha}
+## Flecha máxima
+
+Si $q=-w$ es constante y los apoyos son simples, la flecha en el centro de la luz es
+$$
+\delta=\frac{5\,wL^4}{384\,EI}.
+$$ {#eq-flecha}
+:::
+
+::: {.proof}
+Se integra dos veces la @eq-elastica con $q=-w$. Como $M=EI\,v''$ y los apoyos no restringen el giro, $v''(0)=v''(L)=0$, de donde
+$$
+EI\,v''(x)=\frac{w}{2}\,x\,(L-x).
+$$
+Se integra dos veces más y se imponen $v(0)=0$ y $v(L)=0$:
+$$
+v(x)=-\frac{w}{24EI}\left(x^4-2Lx^3+L^3x\right).
+$$
+Por simetría, $v'(L/2)=0$; además $v''>0$ en el interior, así que ese punto es el único mínimo de $v$. Al evaluar, $\delta=-v(L/2)=\dfrac{w}{24EI}\left(\dfrac{1}{16}-\dfrac{2}{8}+\dfrac12\right)L^4$. El paréntesis vale $5/16$ y se obtiene la @eq-flecha.
+:::
+
+::: {.idea-clave}
+La flecha crece con $L^4$ y el momento con $L^2$. Por eso, al aumentar la luz, la rigidez suele gobernar antes que la resistencia.
+:::
+
+::: {#exm-viga}
+## Viga de concreto de 6 m
+
+**Datos.** $L=\qty{6}{\m}$, $w=\qty{20}{\kN\per\m}$, sección de $\qtyproduct{0.30 x 0.50}{\m}$ y $E=\qty{25}{\GPa}$ (sección bruta, sin fisurar).
+
+**Se pide.** El momento máximo y la flecha en el centro.
+
+**Solución.** La inercia es $I=\dfrac{0.30\,(0.50)^3}{12}=\qty{3.125e-3}{\m\tothe{4}}$, y $EI=\qty{78125}{\kN\m\squared}$. Entonces
+$$
+M_{\max}=\frac{wL^2}{8}=\frac{20\,(6)^2}{8}=\qty{90.0}{\kN\m},
+\qquad
+\delta=\frac{5\,(20)(6)^4}{384\,(78125)}=\qty{4.32e-3}{\m}.
+$$
+
+**Verificación.** Un modelo de rigidez con dos elementos reproduce ambos valores (`pruebas/test_00_entorno.py`). El programa da $M_{\max}=$ `{python} f"{Mmax/1e3:.1f}"` kN·m y $\delta=$ `{python} f"{dmax*1e3:.2f}"` mm.
+
+**Interpretación.** $\delta=L/1389$: la flecha elástica instantánea es muy pequeña. La fisuración y la fluencia lenta la aumentarían.
+:::
+
+```{python}
+#| label: fig-respuesta
+#| fig-cap: "Respuesta de la viga del ejemplo: momento flector, dibujado del lado traccionado, y elástica."
+x = np.linspace(0, L, 201)
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(estilo.ANCHO, 1.9))
+M, v = vs.momento(x, L, w)/1e3, vs.flecha(x, L, w, E*I)*1e3
+a1.plot(x, M, color=estilo.AZUL); a1.fill_between(x, M, color=estilo.AZUL, alpha=.12)
+a1.invert_yaxis(); a1.set(xlabel="$x$ (m)", ylabel="$M$ (kN·m)")
+a1.annotate(f"{Mmax/1e3:.1f} kN·m", (L/2, Mmax/1e3), xytext=(0, 16), textcoords="offset points", ha="center", bbox=dict(fc="white", ec="none", pad=1.5))
+a2.plot(x, v, color=estilo.TERRA, ls="--"); a2.set(xlabel="$x$ (m)", ylabel="$v$ (mm)")
+a2.annotate(f"{-dmax*1e3:.2f} mm".replace("-", "−"), (L/2, -dmax*1e3), xytext=(0, 16), textcoords="offset points", ha="center", bbox=dict(fc="white", ec="none", pad=1.5))
+for a in (a1, a2):
+    a.set_xlim(0, L); a.margins(y=.12); a.axhline(0, color=estilo.GRIS, lw=.8, ls="-")
+plt.show()
+```
+
+::: {.error-frecuente}
+Mezclar kN con GPa sin convertir. Con $E=\qty{25}{\GPa}=\qty{25e6}{\kN\per\m\squared}$ la flecha es de milímetros; si se escribe $25\times10^{9}$ junto a cargas en kN, resulta mil veces menor.
+:::
+
+::: {.nota-diseno titulo="Nota de diseño: rigidez efectiva"}
+En concreto armado, la rigidez efectiva depende de la fisuración. Los valores normativos se citarán con edición y artículo.
+:::
+
+El código se compone así, con ajuste automático de las líneas largas:
+
+```{python}
+#| echo: true
+def flecha_maxima(w, L, EI):
+    """Flecha en el centro de una viga simplemente apoyada, carga uniforme (unidades SI)."""
+    return 5*w*L**4/(384*EI)
+print(f"flecha = {1e3*flecha_maxima(20e3, 6.0, 25e9*0.30*0.50**3/12):.2f} mm")
+```

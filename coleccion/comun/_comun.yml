@@ -1,0 +1,43 @@
+lang: es
+execute:
+  echo: false
+  warning: false
+  freeze: false
+crossref:
+  chapters: true
+format:
+  pdf:
+    pdf-engine: lualatex
+    documentclass: scrbook
+    classoption: [twoside, open=right, numbers=noenddot]
+    papersize: a4
+    fontsize: 11pt
+    geometry: [inner=27mm, outer=36mm, top=27mm, bottom=30mm, headsep=8mm]
+    mainfont: LibertinusSerif
+    mainfontoptions: [Extension=.otf, UprightFont=*-Regular, ItalicFont=*-Italic, BoldFont=*-Bold, BoldItalicFont=*-BoldItalic]
+    sansfont: LibertinusSans
+    sansfontoptions: [Extension=.otf, UprightFont=*-Regular, ItalicFont=*-Italic, BoldFont=*-Bold]
+    monofont: Inconsolatazi4
+    monofontoptions: [Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold]
+    mathfont: LibertinusMath-Regular.otf
+    linestretch: 1.08
+    number-sections: true
+    number-depth: 2
+    toc: true
+    toc-title: "Índice general"
+    highlight-style: github
+    toc-depth: 2
+    colorlinks: true
+    linkcolor: azulosc
+    citecolor: azulosc
+    urlcolor: azul
+    fig-format: pdf
+    fig-pos: htbp
+    cite-method: biblatex
+    biblatexoptions: [style=apa, backend=biber]
+    latex-clean: false
+    include-in-header: ../comun/preambulo.tex
+    include-after-body:
+      text: \printindex
+filters:
+  - ../comun/cajas.lua

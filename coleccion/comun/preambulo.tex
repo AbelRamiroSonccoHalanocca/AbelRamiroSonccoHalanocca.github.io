@@ -1,0 +1,117 @@
+% ===== Colección de estudios de maestría: preámbulo común =====
+\usepackage{microtype}
+\usepackage{mathtools}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={.},group-separator={\,},group-minimum-digits=5,
+  per-mode=symbol,inter-unit-product=\ensuremath{{}\cdot{}}}
+\usepackage{booktabs,longtable,array}
+\usepackage{fvextra}
+\usepackage{csquotes}
+
+% --- Paleta: azul, terracota y gris (contraste suficiente en blanco y negro) ---
+\usepackage{xcolor}
+\definecolor{azulosc}{HTML}{1F3A5F}
+\definecolor{azul}{HTML}{2A5FA5}
+\definecolor{terra}{HTML}{C0562B}
+\definecolor{gris}{HTML}{5F6B73}
+\definecolor{azulcl}{HTML}{EEF3F9}
+\definecolor{terracl}{HTML}{FBF1EC}
+\definecolor{griscl}{HTML}{F4F5F6}
+
+% --- Títulos y cabeceras ---
+\addtokomafont{disposition}{\color{azulosc}}
+\setkomafont{chapter}{\normalfont\sffamily\bfseries\huge\color{azulosc}}
+\renewcommand*{\chapterformat}{%
+  {\color{terra}\fontsize{44}{44}\selectfont\thechapter}\hspace{0.7em}}
+% babel-spanish añade un punto tras el número de sección; se recupera el formato KOMA
+\makeatletter
+\AtBeginDocument{\renewcommand*{\@seccntformat}[1]{\csname #1format\endcsname}}
+\makeatother
+\RedeclareSectionCommand[beforeskip=0pt,afterskip=1.6\baselineskip]{chapter}
+\usepackage[automark,headsepline=0.4pt]{scrlayer-scrpage}
+\clearpairofpagestyles
+\ihead{\headmark}\ohead{\pagemark}
+\cfoot[\pagemark]{}
+\setkomafont{pageheadfoot}{\normalfont\sffamily\small\color{gris}}
+\setkomafont{pagenumber}{\normalfont\sffamily\small\bfseries\color{azulosc}}
+\setkomafont{caption}{\small}
+\setkomafont{captionlabel}{\small\sffamily\bfseries\color{azulosc}}
+
+% --- Índice alfabético ---
+\usepackage{imakeidx}
+\makeindex[intoc,title={Índice alfabético},columns=2]
+
+% --- Notación (ver comun/_notacion.qmd) ---
+\newcommand{\mat}[1]{\symbf{#1}}                    % matriz: negrita, mayúscula
+\newcommand{\vet}[1]{\symbf{#1}}                    % vector: negrita, minúscula
+\newcommand{\loc}[1]{\bar{#1}}                      % magnitud en ejes locales
+\newcommand{\T}{^{\mathsf{T}}}                      % transpuesta
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}             % diferencial
+\newcommand{\dv}[2]{\frac{\mathrm{d}#1}{\mathrm{d}#2}}
+\newcommand{\dvn}[3]{\frac{\mathrm{d}^{#3}#1}{\mathrm{d}#2^{#3}}}
+\DeclareMathOperator{\rango}{rango}
+\DeclareMathOperator{\nucleo}{núcleo}
+\DeclareMathOperator{\diag}{diag}
+
+% --- Cajas ---
+\usepackage[most]{tcolorbox}
+\tcbset{cajabase/.style={breakable,enhanced,parbox=false,sharp corners,boxrule=0pt,
+  left=9pt,right=9pt,top=6pt,bottom=6pt,before skip=11pt plus 2pt,after skip=11pt plus 2pt},
+  titulada/.style={cajabase,fonttitle=\sffamily\bfseries\small,attach title to upper={\par}}}
+\newtcolorbox{errorfrecuente}[1][Error frecuente]{titulada,colback=white,
+  coltitle=terra,title={▲\enspace #1},borderline={0.8pt}{0pt}{terra,dashed}}
+\newtcolorbox{ideaclave}[1][Idea clave]{cajabase,colback=azulcl,colframe=azulosc,
+  boxrule=0.6pt,colbacktitle=azulosc,coltitle=white,fonttitle=\sffamily\bfseries\small,title={#1}}
+\newtcolorbox{notadiseno}[1][Nota de diseño]{titulada,colback=griscl,coltitle=azulosc,
+  title={■\enspace #1},borderline west={1.2pt}{0pt}{gris},borderline west={1.2pt}{3pt}{gris}}
+% Entornos numerados de Quarto (definición, teorema, ejemplo...) y demostración
+\tcbset{
+  cajadef/.style={cajabase,colback=azulcl,borderline west={3.5pt}{0pt}{azul}},
+  cajateo/.style={cajabase,colback=white,colframe=azulosc,boxrule=1pt},
+  cajademo/.style={cajabase,colback=white,borderline west={0.8pt}{0pt}{gris}},
+  cajaej/.style={cajabase,colback=white,borderline north={1.2pt}{0pt}{terra},
+    borderline south={1.2pt}{0pt}{terra}}}
+\AtBeginDocument{%
+  \newcommand{\encajar}[2]{\ifcsname#1\endcsname\tcolorboxenvironment{#1}{#2}\fi}%
+  \encajar{definition}{cajadef}\encajar{theorem}{cajateo}\encajar{lemma}{cajateo}%
+  \encajar{corollary}{cajateo}\encajar{proposition}{cajateo}%
+  \encajar{example}{cajaej}\encajar{proof}{cajademo}%
+  \ifcsname Shaded\endcsname\renewenvironment{Shaded}{\begin{tcolorbox}[cajabase,colback=griscl,
+      top=3pt,bottom=3pt]}{\end{tcolorbox}}\fi
+  \ifcsname Highlighting\endcsname
+    \RecustomVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,breakanywhere,
+      commandchars=\\\{\},fontsize=\footnotesize}\fi
+  \RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere,
+    fontsize=\footnotesize}%
+}
+% Símbolos usados como íconos de caja, dibujados para no depender de la fuente
+\usepackage{newunicodechar}
+\newunicodechar{▲}{\tikz[baseline=-0.1ex]\fill(0,0)--(0.9ex,1.6ex)--(1.8ex,0)--cycle;}
+\newunicodechar{■}{\tikz[baseline=-0.1ex]\fill(0,0)rectangle(1.3ex,1.3ex);}
+
+% --- Portada ---
+\makeatletter
+\renewcommand{\maketitle}{%
+  \begin{titlepage}
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[azulosc](current page.north west)rectangle([yshift=-15.2cm]current page.north east);
+    \fill[terra]([yshift=-15.2cm]current page.north west)rectangle([yshift=-15.45cm]current page.north east);
+    \begin{scope}[shift={([xshift=-9.6cm,yshift=-14.2cm]current page.north east)},white,opacity=.32,line width=1.6pt]
+      \foreach \i in {0,1,2}{\draw(0,2.1*\i)--(0,2.1*\i+2.1)(3.8,2.1*\i)--(3.8,2.1*\i+2.1)(7.6,2.1*\i)--(7.6,2.1*\i+2.1);
+        \draw(0,2.1*\i+2.1)--(7.6,2.1*\i+2.1);
+        \foreach \x in {0,3.8,7.6}\fill(\x,2.1*\i+2.1)circle(3pt);}
+      \foreach \x in {0,3.8,7.6}\draw(\x-.4,0)--(\x+.4,0);
+    \end{scope}
+    \node[anchor=north west,text width=15.5cm,align=left,white,font=\sffamily]
+      at([xshift=2.6cm,yshift=-3cm]current page.north west)
+      {{\large\coleccion\par}\vspace{1.1cm}
+       {\fontsize{32}{38}\selectfont\bfseries\spaceskip=.32em\@title\par}\vspace{.5cm}{\Large\@subtitle\par}};
+    \node[anchor=south west,text width=15.5cm,align=left,azulosc,font=\sffamily]
+      at([xshift=2.6cm,yshift=2.6cm]current page.south west){\large\@author\par\medskip\color{gris}\@date};
+  \end{tikzpicture}
+  \end{titlepage}}
+\makeatother
+\newcommand{\coleccion}{Colección de estudios de maestría}
+
+% --- TikZ ---
+\input{../comun/tikz-estructuras.tex}
