@@ -1,0 +1,565 @@
+# Acciones indirectas y ligaduras {#sec-acciones}
+
+```{python}
+#| include: false
+import sys
+sys.path[:0] = ["codigo", "../comun"]
+import estilo_libro as estilo
+estilo.activar()
+import matplotlib.pyplot as plt, numpy as np
+```
+
+## Un problema real: la pasarela que empujó dos edificios {#sec-9-motivo}
+
+Una pasarela metálica de $\qty{30}{\m}$ une la azotea de dos edificios (@fig-9-motivo). Tiene $EA=\qty{2e6}{\kN}$ y $\alpha=\qty{12e-6}{\per\degreeCelsius}$. A la altura de la unión, los edificios ofrecen rigideces laterales $k_1=\qty{30000}{\kN\per\m}$ y $k_2=\qty{60000}{\kN\per\m}$. El proyecto la fijó en ambos extremos. En la primera tarde de verano se calienta $\qty{30}{\degreeCelsius}$, y aparecen grietas junto a los anclajes. No hay ninguna carga sobre ella. ¿Con qué fuerza empuja?
+
+::: {#fig-9-motivo fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.92]
+  \foreach\x/\w/\n in{0/2.2/{edificio 1},8.2/2.8/{edificio 2}}{\fill[griscl](\x,0)rectangle(\x+\w,3.6);\draw[azulosc,line width=.9pt](\x,0)rectangle(\x+\w,3.6);
+    \foreach\y in{.9,1.8,2.7}{\draw[gris,line width=.4pt](\x,\y)--(\x+\w,\y);}\node[font=\small,fill=griscl]at(\x+\w/2,1.35){\n};}
+  \fill[suelo](-.5,0)rectangle(11.5,-.2);\draw[azulosc,line width=.9pt](-.5,0)--(11.5,0);
+  \draw[barra,line width=3pt](2.2,3.3)--(8.2,3.3);\node[nudo]at(2.2,3.3){};\node[nudo]at(8.2,3.3){};
+  \node[terra,font=\small]at(5.2,3.7){$\Delta T=+30\ ^\circ$C};\draw[cota](2.2,2.75)--node[fill=white,font=\small]{30 m}(8.2,2.75);
+  \draw[despl](2.0,4.0)--(.9,4.0)node[left,font=\small]{$u_1$ ($-$)};\draw[despl](8.4,4.0)--(9.5,4.0)node[right,font=\small]{$u_2$ (+)};
+\end{tikzpicture}
+```
+Pasarela fija a dos edificios. Será el caso conductor del capítulo: solo tiene dos movimientos, $u_1$ y $u_2$, positivos hacia la derecha.
+:::
+
+\Needspace{12\baselineskip}
+
+| Persona | Razonamiento | Fuerza (kN) |
+|:---:|:---------------------------------------------------|:-----:|
+| 1 | no hay cargas: no hay esfuerzos | 0 |
+| 2 | extremos inmóviles: $EA\,\alpha\,\Delta T$ | 720 |
+| 3 | la pasarela es rígida y separa los edificios $\qty{10.8}{\mm}$ | 216 |
+| 4 | edificios y pasarela se deforman | 166 |
+
+: Cuatro respuestas a la misma pregunta {#tbl-9-motivo tbl-colwidths="[13,67,20]"}
+
+La primera persona cree que toda fuerza nace de una carga. La segunda cree que el calor produce una fuerza fija. En realidad, el calor produce un **alargamiento**, y la fuerza depende de cuánto se resista lo que está alrededor.
+
+Este capítulo reúne lo que tienen en común la temperatura, los asentamientos, los errores de fabricación, los apoyos inclinados y los diafragmas rígidos. Ninguno es una carga. Todos son **condiciones sobre la geometría**, y la fuerza es su consecuencia.
+
+## Objetivos y conocimientos previos {#sec-9-objetivos}
+
+Al terminar el capítulo, el lector podrá:
+
+1. Decidir, antes de calcular, si una acción indirecta producirá esfuerzos.
+2. Separar un perfil de temperatura cualquiera en alargamiento, curvatura y tensiones autoequilibradas.
+3. Calcular los efectos de asentamientos, errores de fabricación y operaciones de gateo.
+4. Escribir cualquier ligadura como $\mat{D}\vet{u}=\vet{c}$ e imponerla por transformación, por multiplicadores o por penalización.
+5. Interpretar un multiplicador como la fuerza de la ligadura.
+6. Elegir un factor de penalización y acotar su error.
+7. Decidir si un diafragma puede suponerse rígido y hallar la fuerza que transmite.
+
+Se usan las ecuaciones de equilibrio y compatibilidad con deformaciones impuestas (@eq-3-sistema), las autotensiones (@lem-3-ortogonal), el mínimo de una función cuadrática (@lem-2-cuadratica) y el complemento de Schur (@lem-8-schur).
+
+## Matemática necesaria {#sec-9-matematica}
+
+### Todas las soluciones de unas ecuaciones de más incógnitas {#sec-9-general}
+
+Una ligadura es una ecuación entre movimientos. En la pasarela, si se supone rígida, $u_2-u_1=c$, con $c=\qty{10.8}{\mm}$. Varias ligaduras forman un sistema
+$$
+\mat{D}\,\vet{u}=\vet{c},
+$$ {#eq-9-ligadura}
+con $m$ filas, una por ligadura, y $n$ columnas, una por movimiento. Como $m<n$, hay infinitas soluciones. Se quiere describirlas **todas** con $n-m$ parámetros. La idea es elegir $m$ movimientos **dependientes**, $\vet{u}_d$, y despejarlos en función de los demás, $\vet{u}_i$.
+
+::: {#lem-9-general}
+## Solución general y fuerzas ortogonales
+
+Sean independientes las filas de $\mat{D}=[\mat{D}_d\;\;\mat{D}_i]$, con las columnas ordenadas de modo que $\mat{D}_d$ sea invertible.
+
+(a) Las soluciones de la @eq-9-ligadura son exactamente los vectores
+$$
+\vet{u}=\mat{A}\,\vet{q}+\vet{u}_c,\qquad
+\mat{A}=\begin{bmatrix}-\mat{D}_d^{-1}\mat{D}_i\\\mat{I}\end{bmatrix},\quad
+\vet{u}_c=\begin{bmatrix}\mat{D}_d^{-1}\vet{c}\\\vet{0}\end{bmatrix}.
+$$ {#eq-9-general}
+
+(b) Un vector $\vet{g}$ cumple $\mat{A}\T\vet{g}=\vet{0}$ si y solo si $\vet{g}=\mat{D}\T\vet{\mu}$ para algún $\vet{\mu}$, que es único.
+:::
+
+::: {.proof}
+*Parte (a).* La @eq-9-ligadura es $\mat{D}_d\vet{u}_d+\mat{D}_i\vet{u}_i=\vet{c}$. Como $\mat{D}_d$ es invertible, equivale a $\vet{u}_d=\mat{D}_d^{-1}(\vet{c}-\mat{D}_i\vet{u}_i)$, con $\vet{u}_i$ arbitrario. Se llama $\vet{q}=\vet{u}_i$. Existe esa ordenación porque una matriz con $m$ filas independientes tiene $m$ columnas independientes.
+
+*Parte (b).* Se separa $\vet{g}=(\vet{g}_d,\vet{g}_i)$. La condición $\mat{A}\T\vet{g}=\vet{0}$ es
+$$
+-\mat{D}_i\T\mat{D}_d^{-\mathsf{T}}\vet{g}_d+\vet{g}_i=\vet{0}.
+$$
+Se define $\vet{\mu}=\mat{D}_d^{-\mathsf{T}}\vet{g}_d$. Entonces $\vet{g}_d=\mat{D}_d\T\vet{\mu}$ y la condición da $\vet{g}_i=\mat{D}_i\T\vet{\mu}$: juntas, $\vet{g}=\mat{D}\T\vet{\mu}$. A la inversa, $\mat{A}\T\mat{D}\T=(\mat{D}\mat{A})\T=(-\mat{D}_i+\mat{D}_i)\T=\mat{0}$. Es único porque la primera igualdad lo determina.
+:::
+
+*Caso conductor.* $\mat{D}=[-1\;\;1]$. Con $u_2$ dependiente, $\mat{A}=[1\;\;1]\T$ y $\vet{u}_c=(0,\,c)$: los dos edificios se mueven juntos una cantidad $q$, y el segundo, además, $c$. Los vectores con $\mat{A}\T\vet{g}=0$ son los que suman cero: $\vet{g}=\mu(-1,1)$, un par de fuerzas iguales y opuestas. Es la forma de la fuerza en una barra.
+
+### Mínimo con condiciones: los multiplicadores de Lagrange {#sec-9-lagrange}
+
+La estructura minimiza su energía potencial $\Pi(\vet{u})=\frac12\vet{u}\T\mat{K}\vet{u}-\vet{f}\T\vet{u}$ (@thm-2-minima). Con una ligadura ya no puede elegir cualquier $\vet{u}$: busca el mínimo **sobre la recta** o el plano de los movimientos permitidos.
+
+::: {#fig-9-lagrange fig-pos="H"}
+```{python}
+from ligaduras import penalizar, multiplicadores
+K, D, c = np.diag([30., 60.]), np.array([[-1., 1.]]), 10.8       # kN/mm y mm
+f = np.array([90., 0.])
+u1, u2 = np.meshgrid(np.linspace(-12, 8, 200), np.linspace(-4, 12, 200))
+Pi = .5*(30*u1**2 + 60*u2**2) - 90*u1
+fig, ax = plt.subplots(figsize=(estilo.ANCHO, 3.3))
+u, mu = multiplicadores(K, f, D, c); m = .5*u @ K @ u - f @ u
+ax.contour(u1, u2, Pi, levels=[-100, 150, 500, m, 2200, 3300], colors=estilo.GRIS, linewidths=.8, linestyles="-")
+t = np.array([-12, 1.]); ax.plot(t, t + c, color=estilo.AZULOSC, ls="-", label="movimientos permitidos, $u_2-u_1=c$")
+P = np.array([penalizar(K, f, D, c, e)[0] for e in np.geomspace(.1, 1e4, 200)])
+ax.plot(*P.T, color=estilo.TERRA, ls="--", label="penalización, $\\eta$ creciente")
+ax.plot(3, 0, "o", color="white", mec=estilo.AZULOSC, ls="none"); ax.annotate("mínimo libre", (3, 0), (8, -12), textcoords="offset points", fontsize=9)
+ax.plot(*u, "o", color=estilo.AZULOSC, ls="none"); ax.annotate("mínimo con ligadura", u, (-14, -18), textcoords="offset points", fontsize=9, ha="right")
+ax.set(xlabel="$u_1$ (mm)", ylabel="$u_2$ (mm)", xlim=(-12, 8), ylim=(-4, 12)); ax.legend(fontsize=8.5, loc="lower center", bbox_to_anchor=(.5, 1), ncol=2)
+plt.show()
+```
+Energía potencial de los dos edificios con un viento de 90 kN sobre el primero. En el mínimo sobre la recta, la curva de nivel es tangente a ella.
+:::
+
+En la @fig-9-lagrange, el punto buscado es aquel en que la recta **toca** una curva de nivel sin cruzarla. Si la cruzara, avanzar un poco por la recta bajaría la energía. Tangencia significa que el gradiente de $\Pi$ es perpendicular a la recta, es decir, paralelo a $\mat{D}\T$. El factor de proporcionalidad es el [multiplicador de Lagrange]{.indice}.
+
+::: {#lem-9-lagrange}
+## Mínimo cuadrático con ligaduras
+
+Sea $\mat{K}$ simétrica y semidefinida positiva, con $\vet{u}\T\mat{K}\vet{u}>0$ para todo $\vet{u}\neq\vet{0}$ que cumpla $\mat{D}\vet{u}=\vet{0}$, y sean independientes las filas de $\mat{D}$. Entre los $\vet{u}$ con $\mat{D}\vet{u}=\vet{c}$ hay un único mínimo de $\Pi$. Es el único $\vet{u}$ para el que existe $\vet{\mu}$ con
+$$
+\begin{bmatrix}\mat{K}&\mat{D}\T\\\mat{D}&\mat{0}\end{bmatrix}\begin{bmatrix}\vet{u}\\\vet{\mu}\end{bmatrix}=\begin{bmatrix}\vet{f}\\\vet{c}\end{bmatrix},
+$$ {#eq-9-kkt}
+y $\vet{\mu}$ también es único.
+:::
+
+::: {.proof}
+Se sustituye $\vet{u}=\mat{A}\vet{q}+\vet{u}_c$ (@lem-9-general) en $\Pi$. Queda una función cuadrática de $\vet{q}$, ya sin condiciones, con matriz $\mat{A}\T\mat{K}\mat{A}$. Es definida positiva: si $\vet{q}\neq\vet{0}$, $\vet{w}=\mat{A}\vet{q}$ no es nulo, cumple $\mat{D}\vet{w}=\vet{0}$ y $\vet{w}\T\mat{K}\vet{w}>0$. Por el @lem-2-cuadratica hay un único mínimo, donde se anula la derivada:
+$$
+\mat{A}\T(\mat{K}\vet{u}-\vet{f})=\vet{0}.
+$$
+Por la parte (b) del @lem-9-general, eso equivale a que $\vet{f}-\mat{K}\vet{u}=\mat{D}\T\vet{\mu}$ con un único $\vet{\mu}$. Es la primera fila de la @eq-9-kkt; la segunda es la ligadura.
+:::
+
+La matriz $\mat{K}$ puede ser singular. Una estructura sin apoyos se vuelve estable si las ligaduras se los proporcionan: lo que se exige es que ningún movimiento **permitido** carezca de rigidez.
+
+## La idea física antes de las ecuaciones {#sec-9-idea}
+
+Se corta la pasarela en un extremo y se deja que el calor actúe (@fig-9-idea). Se alarga $c=\alpha\,\Delta T\,L=12\times10^{-6}(30)(30)=\qty{10.8}{\mm}$ sin ninguna fuerza. Ahora no cabe. Para volver a unirla hay dos recursos: comprimir la pasarela y separar los edificios. Los tres elementos reciben la **misma fuerza** y se reparten el alargamiento: son resortes en serie.
+$$
+N=-\frac{c}{\dfrac1{k_1}+\dfrac L{EA}+\dfrac1{k_2}}=-\frac{0.0108}{(3.333+1.5+1.667)10^{-5}}=\qty{-166}{\kN}.
+$$ {#eq-9-serie}
+
+::: {#fig-9-idea fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.95]
+  \foreach\s/\t in{0/{(a) sin unir: el alargamiento es libre},-2.5/{(b) unida: se reparte $c$ y aparece $N$}}{\node[font=\small]at(4.6,\s-1.0){\t};}
+  \pic at(0,0){muroizq};\resorte{(0,0)}{(1.8,0)}{$k_1$}\node[nudo]at(1.8,0){};\draw[barra,line width=3pt](1.8,0)--(7.9,0);\pic at(9.2,0){muroder};\resorte{(7.3,-.35)}{(9.2,-.35)}{$k_2$}\node[nudo]at(7.3,-.35){};
+  \draw[gris,densely dotted,line width=.8pt](7.3,-.35)--(7.3,.75)(7.9,0)--(7.9,.75);\draw[terra,line width=.8pt,{Latex[length=1.5mm]}-{Latex[length=1.5mm]}](7.3,.6)--node[above,font=\small]{$c$}(7.9,.6);
+  \begin{scope}[shift={(0,-2.5)}]
+    \pic at(0,0){muroizq};\resorte{(0,0)}{(1.5,0)}{}\draw[barra,line width=3pt](1.5,0)--(7.5,0);\resorte{(7.5,0)}{(9.2,0)}{}\pic at(9.2,0){muroder};\node[nudo]at(1.5,0){};\node[nudo]at(7.5,0){};
+    \draw[gris,densely dotted,line width=.8pt](1.8,-.4)--(1.8,.55)(7.3,-.4)--(7.3,.55);\draw[despl](1.8,.42)--(1.42,.42)node[left,font=\small]{$u_1$};\draw[despl](7.3,.42)--(7.62,.42)node[right,font=\small]{$u_2$};
+    \draw[carga,line width=1.1pt](2.9,.4)--(3.8,.4);\draw[carga,line width=1.1pt](6.1,.4)--(5.2,.4);\node[terra,font=\small]at(4.5,.4){$N$};
+  \end{scope}
+\end{tikzpicture}
+```
+La acción es un alargamiento; la fuerza, el precio de impedirlo.
+:::
+
+De la @eq-9-serie salen las cuatro respuestas de la @tbl-9-motivo. Con edificios infinitamente rígidos quedan $EA\,\alpha\Delta T=720$. Con la pasarela rígida, $216$. Si un extremo desliza, $k_2=0$ y la fuerza es nula, pero hay que dejar sitio para los $\qty{10.8}{\mm}$.
+
+::: {.idea-clave titulo="Una carga exige una fuerza; una acción indirecta exige un movimiento"}
+Con una carga, el equilibrio fija la fuerza total y la rigidez decide el desplazamiento. Con una acción indirecta es al revés: el movimiento está fijado y la rigidez decide la fuerza. Rigidizar protege de las cargas y **castiga** ante la temperatura y los asentamientos.
+:::
+
+Hay dos lugares donde imponer la geometría. **Dentro** de una barra: calor, retracción, error de longitud. O **entre** movimientos nodales: apoyos que ceden, planos inclinados, cuerpos rígidos. Las secciones siguientes tratan primero lo de dentro y después lo de entre.
+
+## ¿Producirá esfuerzos? {#sec-9-compatibles}
+
+Las deformaciones impuestas se reúnen en $\vet{d}_0$, un valor por barra en una armadura y tres en un pórtico: el alargamiento y los dos giros respecto de la cuerda. Sin cargas ni movimientos de apoyos, la @eq-3-sistema queda
+$$
+\mat{B}\T\vet{s}=\vet{0},\qquad \mat{B}\vet{u}=\mat{C}\vet{s}+\vet{d}_0 .
+$$ {#eq-9-indirecta}
+La primera dice algo que conviene no olvidar: las fuerzas debidas a acciones indirectas son siempre una **autotensión**. Se equilibran solas, y sus reacciones suman cero.
+
+::: {#thm-9-compatibles}
+## Deformaciones que no producen fuerzas
+
+En una estructura estable, las siguientes afirmaciones son equivalentes:
+
+(a) $\vet{d}_0$ no produce fuerzas;
+
+(b) $\vet{d}_0$ es compatible: hay unos desplazamientos con $\mat{B}\vet{u}=\vet{d}_0$;
+
+(c) $\mat{G}\T\vet{d}_0=\vet{0}$, donde las columnas de $\mat{G}$ son una base de las autotensiones.
+:::
+
+::: {.proof}
+*De (a) a (b).* Con $\vet{s}=\vet{0}$, la segunda ecuación es $\mat{B}\vet{u}=\vet{d}_0$.
+
+*De (b) a (a).* La pareja formada por ese $\vet{u}$ y $\vet{s}=\vet{0}$ cumple las dos ecuaciones. La solución es única (@thm-3-equivalencia): es esa.
+
+*(b) y (c).* Por el @lem-3-ortogonal, los vectores $\mat{B}\vet{u}$ son exactamente los perpendiculares a todas las soluciones de $\mat{B}\T\vet{s}=\vet{0}$, es decir, a las columnas de $\mat{G}$.
+:::
+
+Dicho en palabras: si las piezas deformadas **siguen encajando**, nadie empuja a nadie. La condición (c) es la prueba práctica. Una sola autotensión permite comprobarlo sin resolver la estructura.
+
+::: {#cor-9-isostatica}
+## Dos casos sin esfuerzos
+
+(a) En una estructura isostática, ninguna temperatura, error de fabricación o asentamiento produce esfuerzos resultantes.
+
+(b) Si toda la estructura se calienta lo mismo y los apoyos no impiden la dilatación, tampoco.
+:::
+
+::: {.proof}
+*Parte (a).* No hay autotensiones: $\mat{B}\T\vet{s}=\vet{0}$ solo tiene la solución $\vet{s}=\vet{0}$. Un asentamiento es una deformación impuesta $-\mat{B}_r\vet{u}_r$ (@sec-3-flexibilidad) y queda incluido.
+
+*Parte (b).* El campo $\vet{u}(\vet{x})=\alpha\,\Delta T\,\vet{x}$ alarga cada barra $\alpha\Delta T L$ y no la curva ni gira sus extremos. Es compatible, y se aplica el teorema.
+:::
+
+*Ejemplo numérico.* En el panel con dos diagonales del capítulo 3, la autotensión es $\mat{G}=(-r,-r,-r,-r,1,1)\T$ con $r=0.7071$. Si solo se calienta un lado $\qty{20}{\degreeCelsius}$, $\mat{G}\T\vet{d}_0=-0.7071\,\alpha(20)(3)\neq0$: hay fuerzas. Si se calientan los seis, $-4(0.7071)(3)+2(4.243)=0$: no las hay.
+
+La palabra «resultantes» de la parte (a) es necesaria. Una viga isostática calentada de forma desigual no tiene momentos, pero sí puede tener **tensiones**. La sección siguiente lo explica.
+
+## Temperatura: de un perfil cualquiera a dos números {#sec-9-termica}
+
+El sol no calienta una viga de forma lineal. La cara superior de un tablero puede estar $\qty{15}{\degreeCelsius}$ por encima del resto, y esa diferencia desaparece a pocas decenas de centímetros. El elemento viga solo entiende dos deformaciones: un alargamiento $\varepsilon_0$ y una curvatura $\kappa_0$. ¿Cuáles corresponden a un perfil $\Delta T(y)$ cualquiera, y qué se pierde?
+
+Con $y$ medida desde el centroide y hacia arriba, una sección que permanece plana tiene $\varepsilon=\varepsilon_0-\kappa_0y$. Las fibras querrían $\alpha\,\Delta T(y)$. Como en general no es una recta, las fibras no se ponen de acuerdo, y su desacuerdo produce tensiones aunque la viga esté libre.
+
+::: {#thm-9-perfil}
+## Descomposición de un perfil térmico
+
+Una sección de módulo $E$ uniforme recibe un aumento de temperatura $\Delta T(y)$. Se supone que permanece plana.
+
+(a) Si $N=0$ y $M=0$, su alargamiento y su curvatura son
+$$
+\varepsilon_0=\frac1A\int_A\alpha\,\Delta T\dd A,\qquad \kappa_0=-\frac1I\int_A\alpha\,\Delta T\,y\dd A .
+$$ {#eq-9-perfil}
+
+(b) Quedan las tensiones
+$$
+\sigma_r(y)=E\,\big[\varepsilon_0-\kappa_0\,y-\alpha\,\Delta T(y)\big],
+$$ {#eq-9-residuo}
+que no tienen resultante ni momento, no dependen de los apoyos y son nulas si $\Delta T$ es lineal.
+
+(c) En una estructura cualquiera, $N=EA(\varepsilon-\varepsilon_0)$, $M=EI(\kappa-\kappa_0)$ y $\sigma=\dfrac NA-\dfrac{My}I+\sigma_r$.
+:::
+
+::: {.proof}
+La tensión es $E$ por la deformación que **excede** a la térmica: $\sigma=E(\varepsilon-\kappa y-\alpha\Delta T)$, con $\varepsilon$ y $\kappa$ los de la sección. Con $\int y\dd A=0$ y $\int y^2\dd A=I$,
+$$
+N=\int\sigma\dd A=EA\,\varepsilon-E\!\int\!\alpha\Delta T\dd A,\qquad
+M=-\int\sigma y\dd A=EI\,\kappa+E\!\int\!\alpha\Delta T\,y\dd A .
+$$
+El signo de $M$ es el del convenio: positivo si tracciona las fibras de $y<0$.
+
+*Parte (a).* Se anulan $N$ y $M$ y se despeja.
+
+*Parte (c).* Al sustituir la @eq-9-perfil, $N=EA(\varepsilon-\varepsilon_0)$ y $M=EI(\kappa-\kappa_0)$. Se despejan $\varepsilon=\varepsilon_0+N/(EA)$ y $\kappa=\kappa_0+M/(EI)$, y se llevan a $\sigma$: aparecen $N/A$, $-My/I$ y el resto, que es $\sigma_r$.
+
+*Parte (b).* $\sigma_r$ es la tensión del caso $N=M=0$; por tanto, no tiene resultantes. Su expresión solo contiene la sección y la temperatura. Si $\Delta T=a+by$, la @eq-9-perfil da $\varepsilon_0=\alpha a$ y $\kappa_0=-\alpha b$, y el corchete es cero.
+:::
+
+::: {#fig-9-perfil fig-pos="H"}
+```{python}
+from ligaduras import perfil_termico
+p = perfil_termico([(0, 1, .4)], lambda y: 20*max(0., 1 - (1 - y)/.4), [.6])
+y = np.linspace(0, 1, 401); libre = 1e-5*20*np.maximum(0, 1 - (1 - y)/.4); recta = p["e0"] - p["k0"]*(y - .5)
+fig, ax = plt.subplots(1, 3, figsize=(estilo.ANCHO, 2.6), sharey=True)
+ax[0].plot(libre*1e5, y, color=estilo.TERRA, ls="-"); ax[0].set(xlabel="$\\Delta T$ (°C)", ylabel="altura (m)", title="temperatura")
+ax[1].plot(libre*1e6, y, color=estilo.TERRA, ls="--"); ax[1].plot(recta*1e6, y, color=estilo.AZUL, ls="-"); ax[1].set(xlabel="deformación ($10^{-6}$)", title="libre (- -) y plana (—)")
+s = p["residuo"](y)/1e3; ax[2].plot(s, y, color=estilo.AZULOSC, ls="-"); ax[2].fill_betweenx(y, 0, s, color=estilo.AZUL, alpha=.18); ax[2].set(xlabel="$\\sigma_r$ (MPa)", title="autoequilibradas")
+for a in ax: a.axvline(0, color=estilo.GRIS, lw=.7, ls="-"); a.title.set_fontsize(9.5)
+plt.show()
+```
+Sección rectangular de 0.40 × 1.00 m con la parte superior caliente. La sección plana es la recta que mejor se ajusta a las deformaciones libres; la diferencia son tensiones.
+:::
+
+La @fig-9-perfil muestra la lectura geométrica: $\varepsilon_0-\kappa_0y$ es la recta de **mínimos cuadrados** de $\alpha\Delta T$. La superficie caliente quiere alargarse más que la recta, y queda comprimida; por debajo aparece tracción.
+
+::: {.error-frecuente titulo="Los programas de pórticos no calculan $\sigma_r$"}
+Un programa de barras recibe $\varepsilon_0$ y $\kappa_0$, y devuelve $N$ y $M$. Las tensiones de la @eq-9-residuo no están en ninguna salida. En una viga isostática son las **únicas** que existen, y el programa dirá, con razón, que los momentos son nulos.
+:::
+
+**Lo que recibe el elemento.** Con $\varepsilon_0$ y $\kappa_0$, las fuerzas nodales equivalentes son las de los capítulos 5 y 6: $EA\varepsilon_0(-1,1)$ en dirección axial y $EI\kappa_0(-1,1)$ en los giros. La retracción del concreto es $\varepsilon_0<0$. Un cable tensado con un gato, o una barra corta que se fuerza hasta encajar, es $\varepsilon_0=-\delta/L$.
+
+## Asentamientos {#sec-9-asientos}
+
+Los movimientos conocidos de los apoyos, $\vet{u}_r$, entran por $-\mat{K}_{lr}\vet{u}_r$ (@sec-apoyos). Eso basta para calcular. Para **entender** conviene eliminar los movimientos libres y quedarse solo con los apoyos.
+
+::: {#thm-9-asientos}
+## La matriz de asentamientos
+
+Sea $\mat{K}$ la matriz completa de una estructura cuyos únicos movimientos sin deformación son los de cuerpo rígido, y $\mat{K}^{*}=\mat{K}_{rr}-\mat{K}_{rl}\mat{K}_{ll}^{-1}\mat{K}_{lr}$.
+
+(a) Sin cargas, las reacciones debidas a unos movimientos de apoyo son $\vet{r}=\mat{K}^{*}\vet{u}_r$.
+
+(b) $\mat{K}^{*}$ es simétrica: la reacción en $i$ por un asentamiento unitario de $j$ es igual a la de $j$ por el de $i$.
+
+(c) $\mat{K}^{*}\vet{u}_r=\vet{0}$ si y solo si los apoyos se mueven como un cuerpo rígido.
+
+(d) Si entre el terreno, que se mueve $\vet{g}$, y la estructura hay apoyos elásticos de rigideces $\mat{S}_a=\diag(k_a)$,
+$$
+\vet{r}=\big(\mat{I}+\mat{K}^{*}\mat{S}_a^{-1}\big)^{-1}\mat{K}^{*}\vet{g}.
+$$ {#eq-9-elasticos}
+:::
+
+::: {.proof}
+*Partes (a) y (b).* Es el @lem-8-schur con $\vet{f}_l=\vet{0}$: se conservan los apoyos y se eliminan los movimientos libres.
+
+*Parte (c).* Por el mismo lema, $\vet{u}_r\T\mat{K}^{*}\vet{u}_r$ es el mínimo de $\vet{u}\T\mat{K}\vet{u}$ con esos $\vet{u}_r$. Si $\mat{K}^{*}\vet{u}_r=\vet{0}$, el mínimo es cero, y lo alcanza un $\vet{u}$ sin energía de deformación: un movimiento rígido. A la inversa, si los apoyos siguen un movimiento rígido, el resto de la estructura puede seguirlo sin fuerzas, y la solución es única.
+
+*Parte (d).* El apoyo elástico empuja con $\vet{r}=\mat{S}_a(\vet{g}-\vet{u}_r)$. Se despeja $\vet{u}_r=\vet{g}-\mat{S}_a^{-1}\vet{r}$ y se sustituye en $\vet{r}=\mat{K}^{*}\vet{u}_r$. La matriz es invertible: si $\vet{r}=-\mat{K}^{*}\mat{S}_a^{-1}\vet{r}$, con $\vet{z}=\mat{S}_a^{-1}\vet{r}$ queda $\vet{z}\T\mat{S}_a\vet{z}=-\vet{z}\T\mat{K}^{*}\vet{z}\le0$, luego $\vet{z}=\vet{0}$.
+:::
+
+La parte (c) es la más útil en la práctica. Un edificio que baja $\qty{50}{\mm}$ por igual no sufre. Uno que se inclina como un bloque tampoco, aunque sus puertas no cierren. Lo que esfuerza es la **distorsión**: la parte de los asentamientos que no cabe en un movimiento rígido.
+
+La parte (d) dice que un suelo deformable amortigua. Con un solo apoyo que cede, $r=\dfrac{K^{*}g}{1+K^{*}/k_a}$: otra vez dos resortes en serie.
+
+*Ejemplo numérico.* Una viga de dos tramos iguales tiene tres apoyos y dos movimientos rígidos, así que $\mat{K}^{*}$ tiene rango uno. Su única autotensión es $(1,-2,1)$, y resulta
+$$
+\mat{K}^{*}=\frac{3EI}{2L^3}\begin{bmatrix}1&-2&1\\-2&4&-2\\1&-2&1\end{bmatrix}
+$$ {#eq-9-tresapoyos}
+(@exr-9-apoyos). Toda la información de tres asentamientos se reduce a un número, $g_1-2g_2+g_3$.
+
+## Ligaduras entre movimientos {#sec-9-ligaduras}
+
+### Un catálogo {#sec-9-catalogo}
+
+Muchas hipótesis habituales son filas de $\mat{D}$:
+
+| Situación | Ligadura | Filas |
+|:-------------------------|:------------------------------------------|:----:|
+| Apoyo que cede $\delta$ | $v_i=-\delta$ | 1 |
+| Rodillo sobre un plano de ángulo $\beta$ | $-u_i\operatorname{sen}\beta+v_i\cos\beta=0$ | 1 |
+| Barra inextensible, con $\varepsilon_0$ | $\vet{n}\T(\vet{u}_j-\vet{u}_i)=\varepsilon_0L$ | 1 |
+| Rótula entre dos nudos | $u_i=u_j$, $v_i=v_j$; giros libres | 2 |
+| Brazo rígido horizontal $c_1$ | $u_j=u_i$, $v_j=v_i+c_1\theta_i$, $\theta_j=\theta_i$ | 3 |
+| Diafragma con $n_d$ nudos | @eq-9-rigido | $3(n_d-1)$ |
+| Balancín de brazos iguales | $v_1-2v_2+v_3=0$ | 1 |
+
+: Hipótesis habituales escritas como ligaduras {#tbl-9-catalogo tbl-colwidths="[34,54,12]"}
+
+Tres métodos las imponen. El primero **quita** incógnitas, el segundo las **añade**, el tercero deja las mismas y cambia la matriz.
+
+### Primer método: transformar {#sec-9-transformar}
+
+::: {#thm-9-transformacion}
+## Transformación
+
+En las condiciones del @lem-9-lagrange, sea $\vet{u}=\mat{A}\vet{q}+\vet{u}_c$ la solución general de las ligaduras.
+
+(a) Los parámetros son la solución única de
+$$
+\big(\mat{A}\T\mat{K}\mat{A}\big)\,\vet{q}=\mat{A}\T\big(\vet{f}-\mat{K}\vet{u}_c\big).
+$$ {#eq-9-transformacion}
+
+(b) Las fuerzas que las ligaduras ejercen sobre la estructura son $\vet{g}=\mat{K}\vet{u}-\vet{f}$. No trabajan en ningún movimiento permitido: $\mat{A}\T\vet{g}=\vet{0}$.
+:::
+
+::: {.proof}
+*Parte (a).* En la demostración del @lem-9-lagrange se obtuvo $\mat{A}\T(\mat{K}\vet{u}-\vet{f})=\vet{0}$, con $\mat{A}\T\mat{K}\mat{A}$ definida positiva. Se sustituye $\vet{u}$.
+
+*Parte (b).* El equilibrio de los nudos, con las ligaduras actuando como fuerzas, es $\mat{K}\vet{u}=\vet{f}+\vet{g}$. La igualdad es la de la parte (a), y para un movimiento permitido $\delta\vet{u}=\mat{A}\,\delta\vet{q}$ el trabajo es $\delta\vet{u}\T\vet{g}=\delta\vet{q}\T\mat{A}\T\vet{g}=0$.
+:::
+
+Los apoyos inclinados del capítulo 4, las barras inextensibles del 6 y los brazos rígidos del 8 eran este teorema con tres matrices $\mat{A}$ distintas.
+
+*Caso conductor,* con la pasarela rígida, el calor y un viento $F=\qty{90}{\kN}$ que empuja el edificio 1 hacia el 2. $\mat{A}=[1\;\;1]\T$ y $\vet{u}_c=(0,\,0.0108)$:
+$$
+(30\,000+60\,000)\,q=90-60\,000(0.0108)=-558\ \Rightarrow\ q=u_1=\qty{-6.2}{\mm},\quad u_2=\qty{4.6}{\mm}.
+$$
+Fuerza sobre el edificio 1: $30\,000(-0.0062)-90=\qty{-276}{\kN}$, hacia fuera. Sobre el 2, $60\,000(0.0046)=\qty{+276}{\kN}$. Suman cero, como exige la parte (b).
+
+### Segundo método: multiplicadores {#sec-9-multiplicadores}
+
+::: {#thm-9-multiplicadores}
+## Los multiplicadores son fuerzas
+
+En las condiciones del @lem-9-lagrange:
+
+(a) La @eq-9-kkt da los mismos desplazamientos que la transformación, y las fuerzas de las ligaduras sobre la estructura son $\vet{g}=-\mat{D}\T\vet{\mu}$.
+
+(b) Si la fila $i$ mide el alargamiento de una pieza, $\mu_i$ es su fuerza axial, positiva en tracción.
+
+(c) Si $\mat{K}$ es definida positiva, con $\vet{u}_0=\mat{K}^{-1}\vet{f}$ los desplazamientos sin ligaduras y $\mat{F}_c=\mat{D}\mat{K}^{-1}\mat{D}\T$,
+$$
+\mat{F}_c\,\vet{\mu}=\mat{D}\vet{u}_0-\vet{c}.
+$$ {#eq-9-flexible}
+
+(d) Si $\Pi_{\min}(\vet{c})$ es la energía potencial de la solución, $\mu_i=-\dfrac{\partial\Pi_{\min}}{\partial c_i}$.
+:::
+
+::: {.proof}
+*Parte (a).* El @lem-9-lagrange afirma que ambos describen el mismo mínimo. De la primera fila, $\vet{g}=\mat{K}\vet{u}-\vet{f}=-\mat{D}\T\vet{\mu}$.
+
+*Parte (b).* Para una barra de dirección $\vet{n}$ entre $i$ y $j$, la fila es $[-\vet{n}\T\;\;\vet{n}\T]$. Las fuerzas sobre los nudos son $+\mu\vet{n}$ en $i$ y $-\mu\vet{n}$ en $j$: tiran de cada uno hacia el otro, como una barra traccionada.
+
+*Parte (c).* De la primera fila, $\vet{u}=\vet{u}_0-\mat{K}^{-1}\mat{D}\T\vet{\mu}$. Al llevarla a $\mat{D}\vet{u}=\vet{c}$ sale la @eq-9-flexible.
+
+*Parte (d).* Si $\vet{c}$ cambia $\dd\vet{c}$, la solución cambia $\dd\vet{u}$, con $\mat{D}\dd\vet{u}=\dd\vet{c}$. Entonces $\dd\Pi=(\mat{K}\vet{u}-\vet{f})\T\dd\vet{u}=-\vet{\mu}\T\mat{D}\dd\vet{u}=-\vet{\mu}\T\dd\vet{c}$.
+:::
+
+La @eq-9-flexible es el **método de flexibilidad** del capítulo 3: $\mat{D}\vet{u}_0-\vet{c}$ es lo que falta para encajar, $\mat{F}_c$ es la flexibilidad y $\vet{\mu}$, la redundante. Los multiplicadores no son un artificio. Son las fuerzas que un ingeniero dibujaría al cortar la ligadura.
+
+*Caso conductor.* $F_c=\frac1{30\,000}+\frac1{60\,000}=\num{5e-5}$. Sin ligadura, $u_{01}=90/30\,000=\qty{3}{\mm}$ y $u_{02}=0$:
+$$
+\mu=\frac{(0-0.003)-0.0108}{5\times10^{-5}}=\qty{-276}{\kN}.
+$$
+Compresión, y el mismo valor. Sin viento serían $-216$, la respuesta de la tercera persona.
+
+El precio es que la matriz de la @eq-9-kkt es mayor y no es definida positiva: tiene ceros en la diagonal y tantos valores propios negativos como ligaduras (@exr-9-inercia). La factorización de Cholesky no sirve; hace falta eliminación con pivotes.
+
+### Tercer método: penalizar {#sec-9-penalizar}
+
+Se añade a la energía un castigo por incumplir, $\frac\eta2\|\mat{D}\vet{u}-\vet{c}\|^2$, con $\eta$ grande. Al anular la derivada,
+$$
+\big(\mat{K}+\eta\,\mat{D}\T\mat{D}\big)\,\vet{u}_\eta=\vet{f}+\eta\,\mat{D}\T\vet{c}.
+$$ {#eq-9-penal}
+Es lo que hace quien pone una barra «muy rígida»: cada fila de $\mat{D}$ se convierte en un resorte de rigidez $\eta$. No se cambian incógnitas ni se pierde la definición positiva. A cambio, la ligadura no se cumple del todo. ¿Cuánto falla?
+
+::: {#thm-9-penalizacion}
+## Error de la penalización
+
+Sea $\mat{K}$ definida positiva y $\vet{\mu}_\eta=\eta(\mat{D}\vet{u}_\eta-\vet{c})$ la fuerza de los resortes.
+
+(a) $\big(\mat{F}_c+\tfrac1\eta\mat{I}\big)\vet{\mu}_\eta=\mat{D}\vet{u}_0-\vet{c}$: cada ligadura recibe una flexibilidad adicional $1/\eta$.
+
+(b) Con una sola ligadura, si $k_c=1/F_c$ es la rigidez que la estructura le opone,
+$$
+\frac{\mu-\mu_\eta}\mu=\frac{k_c}{\eta+k_c}.
+$$ {#eq-9-error}
+
+(c) Con varias, $\|\vet{\mu}-\vet{\mu}_\eta\|\le\dfrac{k_{\max}}{\eta+k_{\max}}\|\vet{\mu}\|$, donde $k_{\max}$ es el mayor valor propio de $\mat{F}_c^{-1}$.
+:::
+
+::: {.proof}
+*Parte (a).* La @eq-9-penal es $\mat{K}\vet{u}_\eta+\mat{D}\T\vet{\mu}_\eta=\vet{f}$. Como antes, $\mat{D}\vet{u}_\eta=\mat{D}\vet{u}_0-\mat{F}_c\vet{\mu}_\eta$. Y por definición $\mat{D}\vet{u}_\eta-\vet{c}=\vet{\mu}_\eta/\eta$. Se igualan.
+
+*Partes (b) y (c).* Como $\mat{D}\vet{u}_0-\vet{c}=\mat{F}_c\vet{\mu}$, de (a) sale
+$$
+\big(\mat{F}_c+\tfrac1\eta\mat{I}\big)(\vet{\mu}-\vet{\mu}_\eta)=\tfrac1\eta\vet{\mu}
+\quad\Rightarrow\quad
+\vet{\mu}-\vet{\mu}_\eta=(\mat{I}+\eta\mat{F}_c)^{-1}\vet{\mu}.
+$$
+$\mat{F}_c$ es simétrica y definida positiva, porque las filas de $\mat{D}$ son independientes. Sus valores propios son $1/k_j$, y los de la matriz del segundo miembro, $\dfrac1{1+\eta/k_j}=\dfrac{k_j}{\eta+k_j}$. Crecen con $k_j$: el mayor es el de $k_{\max}$, y ese es el factor por el que, como mucho, puede multiplicarse la longitud de un vector.
+:::
+
+*Caso conductor.* $k_c=\qty{20000}{\kN\per\m}$. La pasarela **real** es un resorte de $\eta=EA/L=\qty{66667}{\kN\per\m}$, y el error de suponerla rígida es $\frac{20}{86.7}=23\,$%: $216(1-0.231)=166$, la cuarta respuesta. La penalización no es solo un truco numérico. Toda ligadura física tiene una rigidez finita, y la @eq-9-error dice si puede considerarse perfecta.
+
+| $\eta/k_c$ | 3.3 | 10 | 100 | 1 000 | $10^6$ |
+|:------------|:----:|:----:|:----:|:----:|:----:|
+| Error (%) | 23 | 9.1 | 0.99 | 0.10 | 0.0001 |
+
+: Error de suponer rígida una pieza de rigidez $\eta$ {#tbl-9-error tbl-colwidths="[25,15,15,15,15,15]"}
+
+**¿Por qué no poner $\eta=10^{30}$?** Porque el computador guarda unas 16 cifras. En $K_{11}+\eta$, si $\eta$ es $10^{16}$ veces mayor, $K_{11}$ desaparece sin aviso. El error de redondeo crece aproximadamente como $10^{-16}\,\eta/k$, y el del método disminuye como $k/\eta$. Se igualan hacia $\eta\approx10^8k$, donde ambos rondan $10^{-8}$. Con $\eta$ entre $10^4$ y $10^8$ veces la rigidez que la rodea, el resultado es bueno. El @exm-9-losa lo mide en un edificio.
+
+### Cuál elegir {#sec-9-comparar}
+
+| | Transformación | Multiplicadores | Penalización |
+|:------------------|:---------------:|:---------------:|:---------------:|
+| Incógnitas | $n-m$ | $n+m$ | $n$ |
+| Cumple la ligadura | exactamente | exactamente | con error $k/\eta$ |
+| Matriz | definida positiva | indefinida | definida positiva, mal condicionada |
+| Fuerza de la ligadura | $\mat{K}\vet{u}-\vet{f}$ | es la incógnita $\vet{\mu}$ | $\eta(\mat{D}\vet{u}-\vet{c})$ |
+| Filas repetidas en $\mat{D}$ | hay que detectarlas | matriz singular | las tolera |
+| Conviene para | diafragmas, apoyos inclinados | ligaduras generales, contacto | piezas de rigidez real |
+
+: Comparación de los tres métodos {#tbl-9-comparar tbl-colwidths="[25,25,25,25]"}
+
+## Un tablero que se dilata sobre varios apoyos {#sec-9-fijo}
+
+Un puente largo se dilata sobre pilas y apoyos elásticos. Su tablero es mucho más rígido, en dirección axial, que los apoyos. ¿Qué punto se queda quieto?
+
+::: {#cor-9-fijo}
+## Punto fijo
+
+Un tablero indeformable por fuerzas axiales se alarga $\varepsilon_0$ por unidad de longitud sobre apoyos de rigideces horizontales $k_j$, situados en $x_j$. Cada punto se mueve
+$$
+u(x)=\varepsilon_0\,(x-x_0),\qquad x_0=\frac{\sum k_jx_j}{\sum k_j},
+$$ {#eq-9-fijo}
+y cada apoyo recibe la fuerza $k_j\varepsilon_0(x_j-x_0)$.
+:::
+
+::: {.proof}
+La ligadura es que todos los puntos comparten un desplazamiento: $u_j=q+\varepsilon_0x_j$. Es la @eq-9-general con $\mat{A}=(1,\dots,1)\T$ y $\vet{u}_c=\varepsilon_0(x_1,\dots,x_n)\T$. Con $\mat{K}=\diag(k_j)$ y sin cargas, la @eq-9-transformacion es $\big(\sum k_j\big)q=-\varepsilon_0\sum k_jx_j$, es decir, $q=-\varepsilon_0x_0$.
+:::
+
+El [punto fijo]{.indice} es el centroide de las rigideces. Para reducir las fuerzas, las piezas rígidas deben estar **juntas**: una pila rígida cerca de $x_0$ casi no trabaja, y dos pilas rígidas en extremos opuestos se empujan mutuamente.
+
+## Diafragmas y cuerpos rígidos {#sec-9-diafragma}
+
+La @eq-7-diafragma apareció como un hecho geométrico. Aquí se completa: qué ocurre con las fuerzas, si importa el punto de referencia y cuándo es lícita.
+
+::: {#thm-9-diafragma}
+## Diafragma rígido
+
+Los $n_d$ nudos de un piso, en $(x_i,y_i)$, pertenecen a un cuerpo rígido en su plano. Sea $O=(x_o,y_o)$ un punto cualquiera, con traslaciones $U$, $V$, y sea $\Theta$ el giro.
+
+(a) Para giros pequeños,
+$$
+\begin{bmatrix}u_{x}\\u_{y}\\\theta_{z}\end{bmatrix}_i=\mat{A}_i\begin{bmatrix}U\\V\\\Theta\end{bmatrix},\qquad
+\mat{A}_i=\begin{bmatrix}1&0&-(y_i-y_o)\\0&1&x_i-x_o\\0&0&1\end{bmatrix}.
+$$ {#eq-9-rigido}
+
+(b) Las fuerzas de los nudos entran por su resultante y su momento respecto de $O$: $\sum\mat{A}_i\T\vet{f}_i=\big(\sum f_x,\ \sum f_y,\ \sum[m_i+(x_i-x_o)f_{y}-(y_i-y_o)f_{x}]\big)$.
+
+(c) Los desplazamientos de los nudos y los esfuerzos no dependen del punto $O$ elegido.
+:::
+
+::: {.proof}
+*Parte (a).* Un giro pequeño $\Theta$ alrededor de $O$ mueve un punto situado a $(a,b)$ de él en $(-b\,\Theta,\,a\,\Theta)$. Se suma la traslación. El giro es común.
+
+*Parte (b).* Se multiplica $\mat{A}_i\T$ por $(f_x,f_y,m)$: las dos primeras filas dan las fuerzas; la tercera, $-(y_i-y_o)f_x+(x_i-x_o)f_y+m_i$.
+
+*Parte (c).* Los movimientos de otro punto $O'$ del mismo cuerpo son $\vet{q}'=\mat{H}\vet{q}$, con $\mat{H}$ de la misma forma que $\mat{A}_i$ y determinante 1. Como los nudos se mueven igual, $\mat{A}_i=\mat{A}_i'\mat{H}$. Los conjuntos de movimientos permitidos, $\{\mat{A}\vet{q}\}$ y $\{\mat{A}'\vet{q}'\}$, son el mismo. El mínimo de la energía sobre un mismo conjunto es el mismo.
+:::
+
+El centro de masa se usa como punto de referencia por comodidad: allí la fuerza sísmica no necesita momento. No es una condición del modelo.
+
+### ¿Cuándo es rígida una losa? {#sec-9-rigida}
+
+La respuesta está en la @eq-9-error. La losa es un resorte de rigidez $\eta$ que une pórticos. Si estos le oponen una rigidez $k_c$, suponerla rígida produce en la fuerza que transmite un error relativo $k_c/(\eta+k_c)$. No basta con saber que la losa es de concreto: importa **comparada con qué**. Una losa de $\qty{12}{\cm}$ es rígida para pórticos y puede no serlo para muros situados a gran distancia. Una cubierta de madera o de plancha sin concreto suele quedar en medio, y entonces debe modelarse (@exm-9-reparto).
+
+::: {.error-frecuente titulo="Temperatura con diafragma rígido"}
+Un diafragma rígido no puede dilatarse. Si se activa y se calienta la losa, el programa responde que las columnas no se mueven ni se esfuerzan, y que las vigas soportan $EA\,\alpha\Delta T$. Las dos cosas son falsas: en la realidad la losa se dilata casi libremente y son las columnas de los extremos las que sufren. Para calcular temperatura o retracción **hay que desactivar el diafragma** (@exm-9-nave).
+:::
+
+La misma ligadura oculta la fuerza axial de vigas y tirantes contenidos en el plano: si los nudos no se separan, su alargamiento es cero. La fuerza existe, y es la de la ligadura, $\mat{K}\vet{u}-\vet{f}$. Con ella se proyecta el refuerzo que lleva la fuerza del piso hasta los muros.
+
+## Interpretación física y límites de validez {#sec-9-limites}
+
+**Rigidez y riesgo.** Las fuerzas por acciones indirectas son proporcionales a la rigidez **efectiva** en el momento en que ocurren. Al fisurarse una pieza, al fluir el acero o con la fluencia lenta del concreto, la fuerza se reduce. Por eso rara vez provocan por sí solas el colapso de una estructura dúctil, y sí causan grietas, juntas cerradas y apoyos arrancados. En piezas frágiles, en uniones o en problemas de estabilidad no hay ese alivio.
+
+**El orden importa.** Una deformación impuesta solo produce esfuerzos si la estructura ya es hiperestática **cuando actúa**. El descenso de una pila antes de cerrar la continuidad del tablero no cuenta; después, sí.
+
+\Needspace{17\baselineskip}
+
+| Hipótesis | Si falla | Cómo se advierte | Qué hacer |
+|:-------------------|:-------------------|:-------------------|:-------------------|
+| Rigidez elástica instantánea | fuerzas exageradas | acciones lentas en concreto | módulo reducido, según norma |
+| Sección plana | $\sigma_r$ distinta | almas muy anchas, zonas de apoyo | elementos finitos |
+| Ligadura en los dos sentidos | tracción en un apoyo que solo empuja | signo de $\mu$ | quitar la ligadura y repetir |
+| Giros pequeños en el diafragma | el piso «crece» | $\Theta$ mayor que 0.05 rad | análisis geométrico no lineal |
+| Diafragma rígido | reparto erróneo | $\eta/k_c$ menor que 20 | modelar la losa |
+
+: Límites de los modelos del capítulo {#tbl-9-limites tbl-colwidths="[25,24,25,26]"}
+
+El valor 20 corresponde a un error del 5 % en la @eq-9-error. Es un criterio de cálculo, no de una norma.
+
+## Procedimiento de cálculo {#sec-9-procedimiento}
+
+1. **Clasificar.** ¿La acción es interna ($\varepsilon_0$, $\kappa_0$) o una condición entre movimientos ($\mat{D}$, $\vet{c}$)?
+2. **Anticipar.** ¿Hay autotensiones? ¿Es compatible la deformación? Si lo es, no habrá esfuerzos.
+3. **Temperatura:** reducir el perfil a $\varepsilon_0$ y $\kappa_0$ con la @eq-9-perfil y guardar $\sigma_r$ para el final.
+4. **Ligaduras:** escribir $\mat{D}$ y $\vet{c}$ con unidades. *Control:* filas independientes, y algún movimiento conocido que las cumpla.
+5. **Imponer** por transformación si son pocas y sencillas; por multiplicadores si se quieren las fuerzas; por penalización si la pieza tiene una rigidez real.
+6. **Resolver** por separado cada acción, sin mezclarla con las cargas.
+7. **Recuperar** los esfuerzos restando la deformación impuesta: $N=EA(\varepsilon-\varepsilon_0)$, $M=EI(\kappa-\kappa_0)$.
+8. **Comprobar:** las reacciones de una acción indirecta suman cero; $\mat{D}\vet{u}=\vet{c}$; el signo de $\vet{\mu}$ es posible.
+9. **Acotar:** repetir con la rigidez reducida y con los dos signos de la temperatura.
+10. **Combinar** solo los efectos simultáneos y desfavorables, con los factores de la norma.
+
+{{< include _09-ejemplos.qmd >}}
+
+{{< include _09-cierre.qmd >}}

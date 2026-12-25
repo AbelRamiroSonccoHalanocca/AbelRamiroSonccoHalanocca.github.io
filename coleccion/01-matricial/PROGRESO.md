@@ -11,7 +11,8 @@
 - [x] Hito 7. Capítulo 6, pórticos planos: aprobado
 - [x] Hito 8. Capítulo 7, parrillas y pórticos espaciales: aprobado
 - [x] Hito 9. Capítulo 8, elementos y conexiones especiales: **entregado**
-- [ ] Hitos 10 a 15. Capítulos 9 a 14 (siguiente: 9, acciones y restricciones), uno por hito
+- [ ] Hito 10. Capítulo 9, acciones indirectas y ligaduras: **a medias** (ver `coleccion/CONTINUAR.md`)
+- [ ] Hitos 11 a 15. Capítulos 10 a 14, uno por hito
 - [x] Hito 4b. Capítulos 1 y 2 ampliados al nivel de detalle del 3, a petición del usuario: **entregado**
 - [ ] Penúltimo hito. Apéndices, soluciones, formulario e índice alfabético
 - [ ] Hito final. Revisión integral y PDF definitivo
