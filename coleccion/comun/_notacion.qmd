@@ -51,6 +51,14 @@
 | $e$ | distancia del alma al centro de corte; excentricidad del centro de masa | m |
 | $m_t$ | momento torsor repartido | N·m/m |
 | $U,\,V,\,\Theta$ | traslaciones y giro de un diafragma rígido | m, m, rad |
+| $\mat{K}^{*},\,\vet{f}^{*}$ | matriz y fuerzas condensadas (complemento de Schur) | -- |
+| $t_i,\,p_i$ | puntos y pesos de Gauss | -- |
+| $\mat{F},\,\vet{e},\,\vet{e}_0$ | flexibilidad de la barra apoyada; giros respecto de la cuerda; los debidos a la carga (capítulo 8) | 1/(N·m); rad |
+| $k_\theta,\,\zeta$ | rigidez al giro de una unión; factor de empotramiento | N·m/rad; -- |
+| $c_1,\,c_2,\,\ell,\,\mat{H}$ | brazos rígidos; distancia entre nudos; matriz de los brazos | m; m; -- |
+| $k_0,\,k_w,\,\lambda$ | módulo de balasto; rigidez del apoyo por metro de viga; su parámetro | N/m³; N/m²; 1/m |
+| $K_1$ a $K_4$ | funciones de la viga sobre apoyo elástico | -- |
+| $T,\,\alpha,\,k_b$ | axial de acoplamiento; parámetro del medio continuo; rigidez de un dintel | N; 1/m; N/m |
 | $\mat{K}_G,\,\lambda$ | rigidez geométrica; factor de carga | N/m; -- |
 | $\Phi$ | parámetro de corte, $12EI/(GA_sL^2)$ | -- |
 | $U,\,U^{*},\,\Pi$ | energía de deformación, complementaria y potencial total | J |

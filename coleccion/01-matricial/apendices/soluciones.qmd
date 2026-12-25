@@ -671,3 +671,116 @@ Los dos diseños se comportan casi igual. El original es simétrico respecto del
 Las dos direcciones son necesarias. En $x$, el original llega a $\qty{12.83}{\mm}$ con un giro de $0.559$; en $y$, a $\qty{12.07}{\mm}$ sin giro. Quien calcule solo $y$ no verá la torsión. Quien, en el mejorado, calcule solo $x$, encontrará $\qty{10.0}{\mm}$ y no los $12.0$ de la dirección $y$, que ahora **gobierna**. La causa es que las vigas paralelas a $y$ miden $\qty{8}{\m}$ y son más flexibles que las de $\qty{5}{\m}$.
 
 **@exr-7-sindiafragma.** Original: lado A, $4.93$ y $\qty{8.07}{\mm}$; lado D, $9.24$ y $\qty{13.44}{\mm}$; el momento en la base de A baja a $104.8$ y el de D sube a $\qty{82.5}{\kN\m}$. Los cortantes por columna son 42.5 y 37.5, en lugar de 45.3 y 34.7. Mejorado: $\qty{10.0}{\mm}$ en todas las esquinas. La losa importa en el original, porque transfiere fuerza del lado flexible al rígido; en el simétrico no hay nada que transferir.
+
+## Capítulo 8 {.unnumbered}
+
+**@exr-8-voladizo.** Con el extremo 1 fijo quedan $v_2$ y $\theta_2$. En la punta no hay momento:
+$$
+-6L\,v_2+(4+\Phi)L^2\theta_2=0\ \Rightarrow\ \theta_2=\frac{6v_2}{(4+\Phi)L}.
+$$
+La fuerza es $P=\dfrac{EI}{(1+\Phi)L^3}\Big(12-\dfrac{36}{4+\Phi}\Big)v_2=\dfrac{EI}{(1+\Phi)L^3}\cdot\dfrac{12(1+\Phi)}{4+\Phi}v_2=\dfrac{12EI}{(4+\Phi)L^3}v_2$. Al despejar,
+$$
+v_2=\frac{PL^3}{3EI}\Big(1+\frac\Phi4\Big).
+$$
+*Proporción de corte,* $\frac{\Phi/4}{1+\Phi/4}$ con $\Phi=3(h/L)^2$: $\Phi=0.75$, $0.12$ y $0.03$ dan 15.8 %, 2.9 % y 0.7 %.
+
+*Por qué $\Phi/4$.* El corte añade siempre $PL/(GA_s)=\Phi PL^3/(12EI)$. La flexión vale $PL^3/(12EI)$ en la barra con los dos giros impedidos y cuatro veces más en el voladizo. El corte es el mismo; lo que cambia es con qué se compara.
+
+**@exr-8-articulada.** $\dfrac{EI}{(1+\Phi)L}\Big[4+\Phi-\dfrac{(2-\Phi)^2}{4+\Phi}\Big]=\dfrac{EI}{(1+\Phi)L}\cdot\dfrac{12(1+\Phi)}{4+\Phi}=\dfrac{3EI}{L(1+\Phi/4)}$, el inverso de $F_{11}$.
+
+**@exr-8-clases.** La fracción del momento de empotramiento es $3\zeta/(2+\zeta)$.
+
+*90 %:* $3\zeta=1.8+0.9\zeta$, luego $\zeta=1.8/2.1=\frac67$. De la @eq-8-zeta, $\dfrac{3EI}{k_\theta L}=\dfrac1\zeta-1=\dfrac16$: $k_\theta=18\,EI/L$.
+
+*20 %:* $3\zeta=0.4+0.2\zeta$, $\zeta=\frac17$ y $\dfrac{3EI}{k_\theta L}=6$: $k_\theta=0.5\,EI/L$.
+
+*Comentario.* Entre «casi articulada» y «casi rígida» hay un factor de 36. Casi todas las uniones reales caen dentro. Las palabras no describen la unión sola, sino la unión **con** su viga: la misma unión es rígida para una viga larga y flexible para una corta.
+
+**@exr-8-cuadratura.** Con dos puntos, $\xi(1-\xi)=\frac14(1-t^2)=\frac16$ y la suma es $1/36=0.0278$. Con tres, $2\cdot\frac5{18}(0.1)^2+\frac8{18}\cdot\frac1{16}=0.03333$, el valor exacto, $1/30$. Era previsible: el integrando tiene grado 4, dos puntos llegan a 3 y tres, a 5.
+
+**@exr-8-nudo.** *Rigidez de la viga.* Los dos nudos giran igual. Por el @thm-8-brazos (c), con $c_1=c_2=c$ y $\Phi=0$,
+$$
+k_{\theta1\theta1}+k_{\theta1\theta2}=6i+4gc+2bc^2=6i\Big(1+\frac{2c}L\Big)^2=\frac{6EI\,\ell^2}{L^3},
+$$
+porque $g=6i/L$ y $b=12i/L^2$. Con $L=5.5$ y $\ell=6$: $144\,000(36)/166.4=\qty{31159}{\kN\m}$, 1.298 veces los 24 000 del eje a eje.
+
+*Deriva.* Equivale a $\rho=\frac23(1.298)=0.8655$:
+$$
+k=4500\cdot\frac{1+6(0.8655)}{2+3(0.8655)}=4500\cdot\frac{6.193}{4.597}=\qty{6063}{\kN\per\m},\qquad u=\frac{45}{6063}=\qty{7.42}{\mm}.
+$$
+*Momentos.* La inflexión está a $4(1+2.597)/6.193=\qty{2.323}{\m}$ de la base. Base: $22.5(2.323)=52.3$. Cabeza: $22.5(1.677)=\qty{37.7}{\kN\m}$, que es el momento de la viga en el eje. Su cortante es $37.7(2)/6=\qty{12.6}{\kN}$ y el momento en la cara, $37.7-12.6(0.25)=\qty{34.6}{\kN\m}$.
+
+*Control:* $2(52.3+37.7)/4=45$. Unos brazos del 4 % de la luz cada uno reducen la deriva un 7 %.
+
+**@exr-8-escalon.** $F_{11}=\frac3{16}$, $F_{12}=-\frac18$ y $F_{22}=\frac5{16}$, en $L/EI$. $k_{22}=\frac{80}{11}=7.27$, $k_{24}=\frac{32}{11}=2.91$ y $k_{44}=\frac{48}{11}=4.36$, en $EI/L$. Dos puntos en toda la barra dan $F_{11}=0.1778$ en lugar de $0.1875$: el salto no es un polinomio. Con dos en cada mitad, el resultado es exacto.
+
+**@exr-8-bloqueo.** La distorsión es $v'-\theta=\dfrac{v_2}L-\theta_2\xi$, y la curvatura, $\theta_2/L$.
+
+*(i) Exacta.*
+$$
+U=\frac{EI}{2L}\theta_2^2+\frac{GA_sL}2\Big(\frac{v_2^2}{L^2}-\frac{v_2\theta_2}L+\frac{\theta_2^2}3\Big).
+$$
+Sin momento en la punta, $\partial U/\partial\theta_2=0$. Si $EI$ es despreciable frente a $GA_sL^2$, $\theta_2=\frac32v_2/L$. La fuerza es
+$$
+P=\frac{\partial U}{\partial v_2}=GA_s\Big(\frac{v_2}L-\frac{\theta_2}2\Big)\to\frac{GA_s}{4L}v_2 .
+$$
+*(ii) Un punto,* en $\xi=\frac12$: el paréntesis se sustituye por $\big(\frac{v_2}L-\frac{\theta_2}2\big)^2$. Entonces
+$$
+\frac{EI}L\theta_2=\frac{GA_sL}2\Big(\frac{v_2}L-\frac{\theta_2}2\Big)=\frac{PL}2 .
+$$
+Cuando $\Phi\to0$ el paréntesis tiende a cero, $\theta_2\to2v_2/L$ y $P\to\dfrac{4EI}{L^3}v_2$.
+
+*Interpretación.* La respuesta correcta es $3EI/L^3$. Con un punto, un solo elemento se equivoca un 33 %, y converge al refinar. Con la integral exacta, la rigidez es proporcional a $GA_s$, no a $EI$: el cociente con la correcta es $\frac{GA_sL^2}{12EI}=1/\Phi$, que no tiene límite. La causa: una viga esbelta exige distorsión nula **en todos los puntos**, $v_2/L=\theta_2\xi$, y con rectas eso solo es posible si nada se mueve. Un solo punto exige menos, y deja vivir a la flexión.
+
+**@exr-8-serie.** Con los giros $(\theta_1',\theta_1,\theta_2)$ la matriz es $\begin{bmatrix}k_\theta+4i&-k_\theta&2i\\-k_\theta&k_\theta&0\\2i&0&4i\end{bmatrix}$. Al eliminar el primero, $k_{22}=k_\theta-\dfrac{k_\theta^2}{k_\theta+4i}=\dfrac{4ik_\theta}{k_\theta+4i}$. Con $k_\theta=\dfrac{3i\zeta}{1-\zeta}$ queda $\dfrac{12i\zeta}{4-\zeta}$. Los otros dos salen igual: $\dfrac{2ik_\theta}{k_\theta+4i}=\dfrac{6i\zeta}{4-\zeta}$ y $4i-\dfrac{4i^2}{k_\theta+4i}=\dfrac{12i}{4-\zeta}$.
+
+**@exr-8-modos.** Las tres partes de $\mat{F}$ tienen iguales los dos términos diagonales. Toda matriz $\begin{bmatrix}p&q\\q&p\end{bmatrix}$ cumple
+$$
+\begin{bmatrix}p&q\\q&p\end{bmatrix}\begin{bmatrix}1\\-1\end{bmatrix}=(p-q)\begin{bmatrix}1\\-1\end{bmatrix},\qquad
+\begin{bmatrix}p&q\\q&p\end{bmatrix}\begin{bmatrix}1\\1\end{bmatrix}=(p+q)\begin{bmatrix}1\\1\end{bmatrix}.
+$$
+Con $p=\frac L{6EI}\big(2+\frac\Phi2\big)+\frac1{k_\theta}$ y $q=\frac L{6EI}\big(-1+\frac\Phi2\big)$:
+$$
+p-q=\frac L{2EI}+\frac1{k_\theta},\qquad p+q=\frac{L(1+\Phi)}{6EI}+\frac1{k_\theta}.
+$$
+Las rigideces son los inversos: al sacar $2EI/L$ y $6EI/L$ como factor aparecen las del enunciado. El corte está solo en el modo antisimétrico; la unión, en los dos.
+
+*Dintel.* $6EI/L=\qty{562500}{\kN\m}$, el mismo valor que $k_\theta$. El divisor es $1+0.75+1=2.75$ en lugar de $1.75$: el cortante baja de 214 a $214.3(1.75/2.75)=\qty{136}{\kN}$. Un agrietamiento concentrado en las caras, que actúa como una unión flexible, puede quitar más de un tercio de la fuerza.
+
+**@exr-8-consistente.** $k_w\int N_1^2\dd x=\frac{13}{35}k_wL$. La exacta es el mínimo de $\frac12\int(EIv''^2+k_wv^2)\dd x$ entre todas las elásticas con esos extremos, y la cúbica es una de ellas: el argumento del @thm-8-variable. Exceso de $k_a$: 0.04 %, 3.9 % y 22 %.
+
+**@exr-8-corta.** $EI=25\times10^6(0.40^4)/12=\qty{53333}{\kN\m\squared}$. Con los giros impedidos, $k=\dfrac{12EI}{(1+\Phi)h^3}$ y $\Phi=3(0.4/h)^2$.
+
+| Columna | $\Phi$ | $k$ sin corte (kN/m) | $k$ con corte (kN/m) | $V$ sin corte (kN) | $V$ con corte (kN) |
+|:----------|:-----:|:-----:|:-----:|:-----:|:-----:|
+| 3 m, cada una | 0.053 | 23 704 | 22 504 | 10.3 | 14.1 |
+| 1 m | 0.480 | 640 000 | 432 432 | 279.3 | 271.7 |
+
+: Reparto del cortante entre columnas {#tbl-8-corta tbl-colwidths="[19,11,18,18,17,17]"}
+
+*Desplazamiento:* $300/687\,407=0.44$ y $300/477\,440=\qty{0.63}{\mm}$. *Momentos* con corte, $Vh/2$: $21.2$ en las largas y $\qty{135.9}{\kN\m}$ en la corta. *Control:* $2(14.1)+271.7=300$.
+
+La conclusión no cambia: la corta toma el 91 % en lugar del 93 %. El corte la ablanda un 32 %, pero sigue siendo 19 veces más rígida que cada una de las largas. Con $\qty{272}{\kN}$ en $\qty{0.16}{\m\squared}$, la tensión media es $\qty{1.7}{\MPa}$: es una pieza que fallaría por corte. La solución es de proyecto, no de cálculo: evitarla.
+
+**@exr-8-incierto.** $u\propto k_w^{-3/4}$ y $M\propto k_w^{-1/4}$. Mitad: $\qty{7.08}{\mm}$ y $\qty{141}{\kN\m}$. Doble: $\qty{2.50}{\mm}$ y $\qty{99.9}{\kN\m}$. El desplazamiento varía entre −41 % y +68 %; el momento, entre −16 % y +19 %. El refuerzo se proyecta con confianza; el desplazamiento se informa como intervalo.
+
+**@exr-8-centrada.** *Longitud.* La resultante está a $\qty{4.75}{\m}$ del borde izquierdo: $L=2(4.75)=\qty{9.50}{\m}$, con un vuelo derecho de $\qty{2.50}{\m}$.
+
+*Rígida.* Presión uniforme, $2400/(2\cdot9.5)=\qty{126.3}{\kPa}$, es decir, $\qty{252.6}{\kN\per\m}$. Momentos: bajo $P_1$, $252.6(1^2)/2=126.3$; bajo $P_2$, $252.6(2.5^2)/2=\qty{789.5}{\kN\m}$.
+
+*Flexible,* con el programa: $\lambda L=3.08$; presiones entre $104$ y $\qty{162}{\kPa}$; momentos de $155$ bajo $P_1$, $-548$ en el tramo y $\qty{821}{\kN\m}$ bajo $P_2$.
+
+*Juicio.* Para el suelo, sí: la presión máxima baja de 299 a $\qty{162}{\kPa}$, y es casi uniforme, de modo que la zapata no se inclina. Para el concreto, el momento mayor pasa de $-894$ a $+821$, parecido, pero cambia de sitio y de cara. La hipótesis rígida acierta aquí dentro del 4 % en el momento bajo $P_2$, porque en el vuelo la presión es casi uniforme. Con $\qty{0.60}{\m}$ de canto, el punzonamiento bajo $P_2$ debe comprobarse aparte.
+
+**@exr-8-canto.** Se ejecuta `muro_acoplado(canto=...)`:
+
+| Canto (m) | $\alpha H$ | Techo (mm) | Acoplamiento (%) | Mayor $V$ (kN) | $V/(0.9bh)$ (MPa) |
+|:-----:|:-----:|:-----:|:-----:|:-----:|:-----:|
+| 0.40 | 4.33 | 10.1 | 53 | 220 | 2.4 |
+| 0.60 | 6.95 | 8.1 | 62 | 286 | 2.1 |
+| 0.90 | 10.3 | 7.2 | 67 | 334 | 1.7 |
+| 1.20 | 13.0 | 6.9 | 69 | 353 | 1.3 |
+
+: Muro acoplado con distintos dinteles {#tbl-8-canto tbl-colwidths="[13,12,15,20,18,22]"}
+
+El desplazamiento apenas mejora a partir de $0.60$. La tensión sí baja, porque la sección crece más deprisa que la fuerza. Entre $0.60$ y $0.90$ decide la altura libre de la puerta.

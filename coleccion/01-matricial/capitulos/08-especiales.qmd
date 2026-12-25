@@ -1,0 +1,665 @@
+# Elementos y conexiones especiales {#sec-especiales}
+
+```{python}
+#| include: false
+import sys
+sys.path[:0] = ["codigo", "../comun"]
+import estilo_libro as estilo
+estilo.activar()
+import matplotlib.pyplot as plt, numpy as np
+```
+
+## Un problema real: el dintel que nadie modeló bien {#sec-8-motivo}
+
+Dos muros de concreto de $\qty{3.60}{\m}$ de largo están separados por un pasillo de $\qty{1.20}{\m}$. Sobre cada puerta hay un **dintel** de $\qtyproduct{0.25 x 0.60}{\m}$ que une los dos muros (@fig-8-motivo). Con $E=\qty{25}{\GPa}$ y $G=\qty{10}{\GPa}$, su rigidez es $EI=\qty{112500}{\kN\m\squared}$. Un sismo leve inclina los dos muros un ángulo $\theta=10^{-4}$ rad: un milímetro cada diez metros de altura. ¿Qué cortante recibe el dintel?
+
+::: {#fig-8-motivo fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=1.05]
+  \fill[griscl](0,0)rectangle(3.6,2.6);\fill[griscl](4.8,0)rectangle(8.4,2.6);
+  \draw[azulosc,line width=.9pt](0,0)--(0,2.6)(3.6,0)--(3.6,2.6)(4.8,0)--(4.8,2.6)(8.4,0)--(8.4,2.6);
+  \fill[azulcl,draw=azulosc,line width=.9pt](3.6,1.0)rectangle(4.8,1.6);
+  \draw[gris,densely dashed](1.8,-.1)--(1.8,2.8)(6.6,-.1)--(6.6,2.8);
+  \draw[azulosc,line width=3.4pt](1.8,1.3)--(3.6,1.3)(4.8,1.3)--(6.6,1.3);\draw[barra](3.6,1.3)--(4.8,1.3);
+  \node[nudo]at(1.8,1.3){};\node[nudo]at(6.6,1.3){};\node[font=\small]at(2.7,1.65){brazo rígido};\node[font=\small]at(5.7,1.65){brazo rígido};\node[font=\small]at(4.2,1.85){dintel};
+  \draw[cota](0,-.45)--node[fill=white,font=\small]{3.60 m}(3.6,-.45);\draw[cota](3.6,-.45)--node[fill=white,font=\small]{1.20}(4.8,-.45);\draw[cota](4.8,-.45)--node[fill=white,font=\small]{3.60 m}(8.4,-.45);
+  \draw[cota](1.8,3)--node[fill=white,font=\small]{4.80 m entre ejes}(6.6,3);
+  \draw[terra,-{Latex[length=2mm]},line width=.8pt](1.35,2.35)arc(140:40:.55)node[right,font=\small]{$\theta$};\draw[terra,-{Latex[length=2mm]},line width=.8pt](6.15,2.35)arc(140:40:.55)node[right,font=\small]{$\theta$};
+\end{tikzpicture}
+```
+Dintel entre dos muros. Los muros se representan por sus ejes. Será el caso conductor del capítulo.
+:::
+
+Cuatro personas entregan estos resultados:
+
+| Persona | Modelo del dintel | Cortante (kN) |
+|:---:|:---------------------------------------------------|:-----:|
+| 1 | barra de eje a eje, $L=\qty{4.80}{\m}$ | 5.9 |
+| 2 | barra de la luz libre, $L=\qty{1.20}{\m}$, con extremos que solo giran | 93.8 |
+| 3 | la anterior, y además los bordes de los muros suben y bajan | 375 |
+| 4 | la anterior, con deformación por corte | 214 |
+
+: Cuatro cálculos para el mismo dintel {#tbl-8-motivo tbl-colwidths="[13,67,20]"}
+
+Entre la primera y la tercera hay un factor de 64. Ninguna se equivocó al sumar ni al invertir una matriz. Todas usaron la matriz correcta de **otra** pieza.
+
+Hasta ahora las barras han sido ideales: esbeltas, de sección constante, soldadas a nudos sin tamaño y con apoyos solo en los extremos. Este capítulo retira esas cinco condiciones: corte, uniones flexibles, nudos grandes, sección variable y suelo continuo. Podrían ser cinco recetas. Se verá que las cuatro primeras son una sola idea, y que la quinta necesita volver a la ecuación diferencial.
+
+## Objetivos y conocimientos previos {#sec-8-objetivos}
+
+Al terminar el capítulo, el lector podrá:
+
+1. Deducir la matriz de una barra a partir de su flexibilidad, sin resolver ecuaciones diferenciales.
+2. Decidir cuándo cuenta la deformación por corte, e incluirla.
+3. Representar rótulas y uniones semirrígidas, y leer su efecto en momentos y derivas.
+4. Introducir brazos rígidos y distinguir el momento en el eje del momento en la cara.
+5. Tratar barras de sección variable con pocos puntos de integración.
+6. Calcular vigas de cimentación y pilotes sobre un suelo elástico.
+7. Modelar un muro acoplado y comprobarlo a mano.
+
+Se usan el elemento viga y sus cargas (@thm-5-rigidez y @thm-5-cargas), la carga unitaria con cortante (@thm-2-unitaria), la contragradiencia (@thm-3-contra) y el área de corte, $A_s=\frac56A$ en un rectángulo.
+
+## Matemática necesaria {#sec-8-matematica}
+
+### Eliminar incógnitas: el complemento de Schur {#sec-8-schur}
+
+A menudo interesan solo algunos movimientos. Los demás se despejan una vez y desaparecen. Se ordenan las incógnitas en las que **se conservan**, $r$, y las que **se eliminan**, $c$:
+$$
+\begin{bmatrix}\mat{K}_{rr}&\mat{K}_{rc}\\\mat{K}_{cr}&\mat{K}_{cc}\end{bmatrix}\begin{bmatrix}\vet{u}_r\\\vet{u}_c\end{bmatrix}=\begin{bmatrix}\vet{f}_r\\\vet{f}_c\end{bmatrix}.
+$$
+
+::: {#lem-8-schur}
+## Complemento de Schur
+
+Sea $\mat{K}$ simétrica y semidefinida positiva, con $\mat{K}_{cc}$ definida positiva.
+
+(a) Los movimientos $\vet{u}_r$ cumplen $\mat{K}^{*}\vet{u}_r=\vet{f}^{*}$, con
+$$
+\mat{K}^{*}=\mat{K}_{rr}-\mat{K}_{rc}\mat{K}_{cc}^{-1}\mat{K}_{cr},\qquad \vet{f}^{*}=\vet{f}_r-\mat{K}_{rc}\mat{K}_{cc}^{-1}\vet{f}_c .
+$$ {#eq-8-schur}
+
+(b) $\vet{u}_r\T\mat{K}^{*}\vet{u}_r$ es el **mínimo** de $\vet{u}\T\mat{K}\vet{u}$ entre todos los $\vet{u}_c$ posibles.
+
+(c) $\mat{K}^{*}$ es simétrica, semidefinida positiva y no mayor que $\mat{K}_{rr}$: $\vet{u}_r\T\mat{K}^{*}\vet{u}_r\le\vet{u}_r\T\mat{K}_{rr}\vet{u}_r$.
+:::
+
+::: {.proof}
+*Parte (a).* La segunda fila da $\vet{u}_c=\mat{K}_{cc}^{-1}(\vet{f}_c-\mat{K}_{cr}\vet{u}_r)$. Se sustituye en la primera.
+
+*Parte (b).* Sea $\vet{w}=\vet{u}_c+\mat{K}_{cc}^{-1}\mat{K}_{cr}\vet{u}_r$. Al desarrollar,
+$$
+\vet{u}\T\mat{K}\vet{u}=\vet{u}_r\T\mat{K}^{*}\vet{u}_r+\vet{w}\T\mat{K}_{cc}\vet{w},
+$$
+porque $\vet{w}\T\mat{K}_{cc}\vet{w}=\vet{u}_c\T\mat{K}_{cc}\vet{u}_c+2\vet{u}_c\T\mat{K}_{cr}\vet{u}_r+\vet{u}_r\T\mat{K}_{rc}\mat{K}_{cc}^{-1}\mat{K}_{cr}\vet{u}_r$. El último término no es negativo y se anula con $\vet{w}=\vet{0}$.
+
+*Parte (c).* La simetría es visible. El mínimo de cantidades no negativas no es negativo. Y no supera al valor que se obtiene con $\vet{u}_c=\vet{0}$, que es $\vet{u}_r\T\mat{K}_{rr}\vet{u}_r$.
+:::
+
+La parte (b) tiene lectura física: los movimientos que se eliminan quedan **libres**, y la estructura los acomoda con la mínima energía. La (c) dice que soltar algo nunca aumenta la rigidez.
+
+*Ejemplo numérico.* Una barra con $i=EI/L=\qty{4000}{\kN\m}$ tiene, para sus dos giros, $\begin{bmatrix}16\,000&8000\\8000&16\,000\end{bmatrix}$. Si el segundo queda libre, $K^{*}=16\,000-8000^2/16\,000=\qty{12000}{\kN\m}$. Es el conocido $3EI/L$.
+
+### Integrar con pocos puntos: la cuadratura de Gauss {#sec-8-gauss}
+
+Las integrales de una barra de sección variable rara vez tienen primitiva cómoda. La [cuadratura de Gauss]{.indice} las sustituye por una suma de valores en $n$ puntos $t_i$ con pesos $p_i$:
+$$
+\int_{-1}^{1}f(t)\dd t\approx\sum_{i=1}^np_i\,f(t_i).
+$$ {#eq-8-gauss}
+Con $n$ puntos y $n$ pesos hay $2n$ números que elegir, y un polinomio de grado $2n-1$ tiene $2n$ coeficientes. Es razonable esperar que se puedan integrar exactamente.
+
+::: {#lem-8-gauss}
+## Cuadratura de Gauss
+
+Sea $P_n$ un polinomio de grado $n$ ortogonal a todos los de grado menor: $\int_{-1}^1P_n\,g\dd t=0$ si $g$ tiene grado menor que $n$. Entonces:
+
+(a) $P_n$ tiene $n$ raíces reales distintas dentro de $(-1,1)$;
+
+(b) si los puntos son esas raíces y $p_i=\int_{-1}^1\ell_i\dd t$, con $\ell_i$ el polinomio de grado $n-1$ que vale 1 en $t_i$ y 0 en los demás, la @eq-8-gauss es **exacta** hasta el grado $2n-1$;
+
+(c) los pesos son positivos.
+:::
+
+::: {.proof}
+*Parte (a).* Sean $t_1,\dots,t_m$ los puntos de $(-1,1)$ donde $P_n$ cambia de signo, y $g=(t-t_1)\cdots(t-t_m)$. El producto $P_ng$ no cambia de signo, y su integral no es cero. Por la ortogonalidad, el grado de $g$ no puede ser menor que $n$: $m=n$.
+
+*Parte (b).* Sea $f$ de grado hasta $2n-1$. Se divide entre $P_n$: $f=P_n\,g+r$, con $g$ y $r$ de grado menor que $n$. La integral de $P_ng$ es nula, y en los puntos $f(t_i)=r(t_i)$ porque $P_n(t_i)=0$. Como $r$ tiene grado menor que $n$, coincide con su interpolación $\sum r(t_i)\ell_i$. Por tanto $\int f=\int r=\sum p_ir(t_i)=\sum p_if(t_i)$.
+
+*Parte (c).* $\ell_i^2$ tiene grado $2n-2$ y se integra exactamente: $0<\int\ell_i^2\dd t=\sum_jp_j\ell_i(t_j)^2=p_i$.
+:::
+
+*Los dos primeros casos.* $P_1=t$: un punto en el centro, con peso 2. $P_2=t^2-\frac13$, ortogonal a $1$ y a $t$: puntos $\pm1/\sqrt3$, con pesos 1. Para tres puntos, $P_3=t^3-\frac35t$.
+
+\Needspace{10\baselineskip}
+
+| $n$ | Puntos $t_i$ | Pesos $p_i$ | Exacta hasta el grado |
+|:---:|:-----------------:|:----------------:|:-----:|
+| 1 | 0 | 2 | 1 |
+| 2 | ±0.577350 | 1 | 3 |
+| 3 | 0; ±0.774597 | 8/9; 5/9 | 5 |
+| 4 | ±0.339981; ±0.861136 | 0.652145; 0.347855 | 7 |
+
+: Puntos y pesos de Gauss en el intervalo de −1 a 1 {#tbl-8-gauss tbl-colwidths="[10,36,32,22]"}
+
+En una barra, $\xi=(1+t)/2$ y $\dd x=\frac L2\dd t$.
+
+*Ejemplo numérico.* $\int_0^1\xi^4\dd\xi=0.2$. Con dos puntos, $\xi=0.21132$ y $0.78868$: $\frac12(0.00199+0.38690)=0.19444$, un 3 % menos. Con tres, exacto.
+
+## La idea física antes de las ecuaciones {#sec-8-idea}
+
+Se toma una barra apoyada en sus dos extremos y se le aplican momentos $m_1$ y $m_2$. El equilibrio fija sus esfuerzos **sin preguntar de qué está hecha**: el momento varía linealmente y el cortante es constante. Toda parte deformable que encuentre ese momento a su paso añade su propio giro (@fig-8-serie).
+
+::: {#fig-8-serie fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=1]
+  \draw[barra](0,0)--(6.4,0);\pic at(0,0){fijo};\pic at(6.4,0){movil};
+  \draw[terra,-{Latex[length=2mm]},line width=1pt](-.35,-.35)arc(230:130:.5)node[left=4pt,font=\small,pos=.5]{$m_1$};\draw[terra,-{Latex[length=2mm]},line width=1pt](6.75,-.35)arc(-50:50:.5)node[right=4pt,font=\small,pos=.5]{$m_2$};
+  \foreach\x in{0,6.4}{\draw[azul,fill=white,line width=1pt](\x,0)circle(.13);}
+  \begin{scope}[shift={(0,-2.1)}]
+    \draw[azulosc,line width=.9pt](0,0)--(.35,0);\draw[azulosc,line width=.9pt,decorate,decoration={zigzag,segment length=5pt,amplitude=3pt}](.35,0)--(1.25,0);\draw[azulosc,line width=.9pt](1.25,0)--(1.6,0);
+    \draw[bloque](1.6,-.3)rectangle(3.0,.3);\draw[azulosc,line width=.9pt](3.0,0)--(3.4,0);\draw[bloque](3.4,-.3)rectangle(4.8,.3);\draw[azulosc,line width=.9pt](4.8,0)--(5.15,0);
+    \draw[azulosc,line width=.9pt,decorate,decoration={zigzag,segment length=5pt,amplitude=3pt}](5.15,0)--(6.05,0);\draw[azulosc,line width=.9pt](6.05,0)--(6.4,0);
+    \node[font=\small]at(2.3,0){flexión};\node[font=\small]at(4.1,0){corte};\node[font=\small]at(.8,-.5){unión 1};\node[font=\small]at(5.6,-.5){unión 2};
+  \end{scope}
+\end{tikzpicture}
+```
+La misma pareja de momentos atraviesa las uniones, la flexión y el corte de la barra. Sus giros se suman.
+:::
+
+Son resortes **en serie**. Las rigideces de elementos en serie no se suman; sus flexibilidades, sí. De ahí el plan:
+
+1. Escribir la flexibilidad de la barra apoyada, sumando una matriz por cada parte deformable.
+2. Invertir una matriz de $2\times2$.
+3. Completar con la geometría hasta los cuatro movimientos.
+
+::: {.idea-clave titulo="Una sola pregunta"}
+Ante una barra nueva no se pregunta «¿cuál es su matriz?», sino «¿cuánto giran sus extremos cuando le aplico un momento?». Lo segundo se puede calcular, medir en un ensayo y sumar.
+:::
+
+Un tramo **rígido**, en cambio, no añade flexibilidad: cambia el lugar donde se miden los movimientos. Es un asunto de geometría. Y un **suelo** debajo de la barra rompe la hipótesis de partida, porque el equilibrio ya no fija los esfuerzos. Por eso esos dos casos se tratan aparte.
+
+## La barra a partir de su flexibilidad {#sec-8-flexibilidad}
+
+Los giros que deforman la barra son los medidos desde la **cuerda**: $e_1=\theta_1-\psi$ y $e_2=\theta_2-\psi$, con $\psi=(v_2-v_1)/L$. En forma matricial, $\vet{e}=\mat{A}\vet{u}$, con
+$$
+\mat{A}=\begin{bmatrix}1/L&1&-1/L&0\\1/L&0&-1/L&1\end{bmatrix}.
+$$ {#eq-8-a}
+
+::: {#thm-8-flexibilidad}
+## Matriz de una barra por su flexibilidad
+
+Una barra recta sin carga intermedia, con $EI(x)$, $GA_s(x)$ y uniones de rigidez al giro $k_{\theta1}$ y $k_{\theta2}$ en sus extremos, cumple:
+
+(a) $\vet{e}=\mat{F}\,\vet{m}$, con $\vet{m}=(m_1,m_2)$, $\xi=x/L$ y
+$$
+\mat{F}=\int_0^L\!\begin{bmatrix}(1-\xi)^2&-\xi(1-\xi)\\-\xi(1-\xi)&\xi^2\end{bmatrix}\!\frac{\dd x}{EI}
++\frac1{L^2}\begin{bmatrix}1&1\\1&1\end{bmatrix}\!\int_0^L\!\frac{\dd x}{GA_s}
++\begin{bmatrix}1/k_{\theta1}&0\\0&1/k_{\theta2}\end{bmatrix};
+$$ {#eq-8-f}
+
+(b) $\vet{f}^e=\mat{k}\,\vet{u}^e$, con
+$$
+\mat{k}=\mat{A}\T\mat{F}^{-1}\mat{A};
+$$ {#eq-8-k}
+
+(c) $\mat{k}$ es simétrica, semidefinida positiva y de rango dos.
+:::
+
+::: {.proof}
+*Parte (a).* El equilibrio de la barra apoyada da
+$$
+M(x)=-(1-\xi)\,m_1+\xi\,m_2,\qquad V=\dv Mx=\frac{m_1+m_2}L,
+$$
+con $M(0)=-m_1$ y $M(L)=m_2$, según el convenio de signos. Los esfuerzos por $m_1=1$ son $M_1=-(1-\xi)$ y $V_1=1/L$; por $m_2=1$, $\xi$ y $1/L$. La carga unitaria (@thm-2-unitaria) da cada giro como $\int M_iM/(EI)\dd x+\int V_iV/(GA_s)\dd x$. En la unión 1, el momento $m_1$ produce el giro $m_1/k_{\theta1}$, que se suma a $e_1$ y no afecta a $e_2$. Al reunir los términos en $m_1$ y $m_2$ sale la @eq-8-f.
+
+*Parte (b).* $\mat{F}$ es definida positiva: $\vet{m}\T\mat{F}\vet{m}\ge\int M^2/(EI)\dd x$, que solo se anula si $M$ es nulo en toda la barra, es decir, si $\vet{m}=\vet{0}$. Entonces $\vet{m}=\mat{F}^{-1}\mat{A}\vet{u}^e$. Por la contragradiencia (@thm-3-contra), las cuatro fuerzas son $\vet{f}^e=\mat{A}\T\vet{m}$. La primera es $(m_1+m_2)/L=V$, como debe ser.
+
+*Parte (c).* $\vet{u}\T\mat{k}\vet{u}=\vet{e}\T\mat{F}^{-1}\vet{e}\ge0$, y se anula solo con $\mat{A}\vet{u}=\vet{0}$. Las dos filas de $\mat{A}$ son independientes: el rango es dos, y los dos movimientos restantes son los de cuerpo rígido.
+:::
+
+*Comprobación.* Con $EI$ constante, sin corte y con uniones rígidas, las integrales valen $\frac13$ y $\frac16$:
+$$
+\mat{F}=\frac L{6EI}\begin{bmatrix}2&-1\\-1&2\end{bmatrix},\qquad \mat{F}^{-1}=\frac{EI}L\begin{bmatrix}4&2\\2&4\end{bmatrix},
+$$ {#eq-8-euler}
+y la @eq-8-k reproduce la matriz del @thm-5-rigidez.
+
+### Cargas en el tramo {#sec-8-cargas}
+
+::: {#cor-8-cargas}
+## Momentos de empotramiento
+
+Sea $M_0(x)$ el momento de la barra **simplemente apoyada** con su carga, y
+$$
+\vet{e}_0=\int_0^L\begin{bmatrix}-(1-\xi)\\\xi\end{bmatrix}\frac{M_0}{EI}\dd x
+$$ {#eq-8-e0}
+los giros de sus extremos. Los momentos de empotramiento son $\vet{m}_0=-\mat{F}^{-1}\vet{e}_0$. Ni el corte ni las uniones modifican $\vet{e}_0$.
+:::
+
+::: {.proof}
+Con cargas y momentos, los giros son $\vet{e}=\mat{F}\vet{m}+\vet{e}_0$. Empotrar es exigir $\vet{e}=\vet{0}$. La integral de la @eq-8-e0 es la carga unitaria.
+
+*Corte.* Aporta a cada giro $\frac1L\int V_0/(GA_s)\dd x$. Con $GA_s$ constante, es proporcional a $\int V_0\dd x=M_0(L)-M_0(0)=0$. *Uniones.* En la barra apoyada no reciben momento y no giran.
+:::
+
+La última frase del enunciado, en cuanto al corte, supone $GA_s$ constante. Los cortantes de los extremos se obtienen después por equilibrio: a los de la barra apoyada se suma $(m_{01}+m_{02})/L$ en el extremo 1 y se resta en el 2.
+
+*Ejemplo.* Con carga uniforme $w$ hacia abajo, $\vet{e}_0=\frac{wL^3}{24EI}(-1,1)$ y $\vet{m}_0=\frac{wL^2}{12}(1,-1)$: el resultado del capítulo 5, sin integrar ninguna función de forma.
+
+## Deformación por corte: la barra de Timoshenko {#sec-8-timoshenko}
+
+### Qué cambia
+
+En la teoría de Euler-Bernoulli, la sección gira lo mismo que el eje. Si el corte deforma la barra, hay dos ángulos distintos: el giro $\theta$ de la sección y la pendiente $v'$ del eje. Su diferencia es la distorsión:
+$$
+v'=\theta-\frac V{GA_s},\qquad M=EI\,\theta',\qquad \dv Mx=V .
+$$ {#eq-8-cinematica}
+El signo procede del convenio: un $V$ positivo empuja hacia arriba la cara izquierda de la rebanada, y el eje baja hacia la derecha (@fig-8-corte). El grado de libertad del nudo es el giro de la **sección**, porque es lo que comparten las barras soldadas en él.
+
+::: {#fig-8-corte fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=1]
+  \foreach\k/\t in{0/{(a) solo flexión},5.2/{(b) solo corte}}{\node[font=\small]at(\k+1.3,-1.35){\t};}
+  \begin{scope}
+    \draw[bloque](-.1,.72)--(-.1,-.72)to[bend right=8](2.55,-.42)--(2.25,.98)to[bend left=8](-.1,.72);
+    \draw[azul,line width=1pt](-.1,0)to[bend right=8](2.4,.28);\draw[terra,line width=.8pt,densely dashed](2.55,-.42)--(2.25,.98);\node[font=\small,right]at(2.5,.75){$\theta=v'$};
+  \end{scope}
+  \begin{scope}[shift={(5.2,0)}]
+    \draw[bloque](0,.7)--(0,-.7)--(2.6,-1.15)--(2.6,.25)--cycle;\draw[azul,line width=1pt](0,0)--(2.6,-.45);
+    \draw[carga](-.25,-.5)--(-.25,.5)node[left,pos=.5]{$V$};\draw[carga](2.85,.1)--(2.85,-.95)node[right,pos=.5]{$V$};
+    \node[font=\small,azul,right]at(3.3,-.1){$v'=-V/(GA_s)$};\node[font=\small,right]at(3.3,.4){$\theta=0$};
+  \end{scope}
+\end{tikzpicture}
+```
+Una rebanada larga de viga. (a) En flexión, las secciones giran con el eje. (b) En corte, las secciones siguen verticales y el eje se inclina.
+:::
+
+### La matriz
+
+::: {#thm-8-timoshenko}
+## Barra con deformación por corte
+
+Con $EI$ y $GA_s$ constantes, sea
+$$
+\Phi=\frac{12EI}{GA_sL^2}.
+$$ {#eq-8-phi}
+
+(a) La matriz de la barra es
+$$
+\mat{k}=\frac{EI}{(1+\Phi)L^3}\begin{bmatrix}12&6L&-12&6L\\6L&(4+\Phi)L^2&-6L&(2-\Phi)L^2\\-12&-6L&12&-6L\\6L&(2-\Phi)L^2&-6L&(4+\Phi)L^2\end{bmatrix}.
+$$ {#eq-8-timo}
+
+(b) Cuando $\Phi\to0$ se recupera la matriz de Euler-Bernoulli. Cuando $\Phi\to\infty$, la rigidez lateral tiende a $GA_s/L$.
+
+(c) Para una carga simétrica, los momentos de empotramiento no dependen de $\Phi$.
+:::
+
+::: {.proof}
+*Parte (a).* El término de corte de la @eq-8-f vale $\dfrac1{GA_sL}=\dfrac{\Phi L}{12EI}$ en los cuatro lugares. Entonces
+$$
+\mat{F}=\frac L{6EI}\begin{bmatrix}2+\Phi/2&-1+\Phi/2\\-1+\Phi/2&2+\Phi/2\end{bmatrix}.
+$$
+El determinante de la matriz numérica es $(2+\frac\Phi2)^2-(1-\frac\Phi2)^2=3(1+\Phi)$: suma por diferencia. Al invertir,
+$$
+\mat{F}^{-1}=\frac{6EI}L\cdot\frac1{3(1+\Phi)}\begin{bmatrix}2+\Phi/2&1-\Phi/2\\1-\Phi/2&2+\Phi/2\end{bmatrix}=\frac{EI}{(1+\Phi)L}\begin{bmatrix}4+\Phi&2-\Phi\\2-\Phi&4+\Phi\end{bmatrix}.
+$$
+La suma de cada fila es $6EI/[(1+\Phi)L]$. Dividida entre $L$ da los términos en $6L$, y la suma de las dos filas entre $L^2$, los términos en 12.
+
+*Parte (b).* El primer límite es inmediato. Para el segundo, $\dfrac{12EI}{(1+\Phi)L^3}\to\dfrac{12EI}{\Phi L^3}=\dfrac{GA_s}L$.
+
+*Parte (c).* Con carga simétrica, $\vet{e}_0=e_0(-1,1)$. El vector $(-1,1)$ es propio de $\mat{F}^{-1}$, con valor $\frac{EI}{(1+\Phi)L}(4+\Phi-2+\Phi)=\frac{2EI}L$, sin $\Phi$.
+:::
+
+La parte (c) tiene una causa visible. En un modo **simétrico**, los momentos de los extremos son iguales y opuestos, no hay cortante, y la rigidez es $2EI/L$ en las dos teorías. En el modo **antisimétrico**, el de una columna con desplazamiento lateral o un dintel, el cortante es máximo y la rigidez se divide entre $1+\Phi$.
+
+**Orden de magnitud.** En un rectángulo de canto $h$, $EI/(GA_s)=\frac EG\cdot\frac{h^2}{10}$. Con $E/G=2.5$,
+$$
+\Phi=1.2\,\frac EG\left(\frac hL\right)^2=3\left(\frac hL\right)^2 .
+$$ {#eq-8-phirect}
+Una viga con $L/h=10$ tiene $\Phi=0.03$. Con $L/h=5$, $0.12$. En el dintel, $L/h=2$ y $\Phi=0.75$: el 43 % de su deformación lateral es de corte, $\Phi/(1+\Phi)$.
+
+*Caso conductor.* $GA_s=10^7(\frac56)(0.15)=\qty{1.25e6}{\kN}$ y $\Phi=12(112\,500)/(1.25\times10^6\cdot1.44)=0.75$. El término lateral pasa de $12EI/L^3=781\,250$ a $\qty{446429}{\kN\per\m}$.
+
+::: {.error-frecuente titulo="Interpolar con rectas y quedarse bloqueado"}
+Los elementos finitos de barra con corte suelen interpolar $v$ y $\theta$ con rectas independientes. Si las integrales se calculan exactamente, una viga esbelta resulta cientos de veces más rígida de lo debido. Se llama [bloqueo por corte]{.indice}. El remedio es integrar el término de corte con **un** punto de Gauss (@exr-8-bloqueo). La @eq-8-timo no lo sufre, porque es exacta.
+:::
+
+## Uniones semirrígidas y articulaciones {#sec-8-semi}
+
+Una unión de acero real gira algo cuando recibe momento. Su rigidez $k_\theta=M/\theta$ se mide en ensayos o se calcula con las reglas de la norma aplicable. Comparada con la de la viga, se resume en un número entre 0 y 1, el [factor de empotramiento]{.indice}:
+$$
+\zeta_j=\frac1{1+\dfrac{3EI}{k_{\theta j}L}},\qquad j=1,2.
+$$ {#eq-8-zeta}
+$\zeta=0$ es una articulación y $\zeta=1$, una unión rígida. Es el cociente entre el giro del extremo de la barra apoyada y ese giro más el de la unión.
+
+::: {#thm-8-semi}
+## Barra con uniones semirrígidas
+
+Con $EI$ constante y sin deformación por corte:
+
+(a) la rigidez frente a los giros es
+$$
+\mat{F}^{-1}=\frac{EI}L\cdot\frac{6}{4-\zeta_1\zeta_2}\begin{bmatrix}2\zeta_1&\zeta_1\zeta_2\\\zeta_1\zeta_2&2\zeta_2\end{bmatrix}.
+$$ {#eq-8-semi}
+
+(b) con carga uniforme $w$, los momentos en los extremos, si los nudos no giran, son en valor absoluto
+$$
+|m_{01}|=\frac{wL^2}{12}\cdot\frac{3\zeta_1(2-\zeta_2)}{4-\zeta_1\zeta_2},\qquad |m_{02}|=\frac{wL^2}{12}\cdot\frac{3\zeta_2(2-\zeta_1)}{4-\zeta_1\zeta_2}.
+$$ {#eq-8-semiw}
+
+(c) con $\zeta_2=0$ quedan la rigidez $3\zeta_1EI/L$ y el momento $\zeta_1wL^2/8$: con $\zeta_1=1$, la barra articulada.
+:::
+
+::: {.proof}
+*Parte (a).* $\dfrac1{k_{\theta j}}=\dfrac L{3EI}\Big(\dfrac1{\zeta_j}-1\Big)$. Sumado a $\dfrac L{3EI}$, el término diagonal de $\mat{F}$ queda $\dfrac L{6EI}\cdot\dfrac2{\zeta_j}$:
+$$
+\mat{F}=\frac L{6EI}\begin{bmatrix}2/\zeta_1&-1\\-1&2/\zeta_2\end{bmatrix},\qquad \det=\Big(\frac L{6EI}\Big)^2\frac{4-\zeta_1\zeta_2}{\zeta_1\zeta_2}.
+$$
+Al invertir y simplificar $\zeta_1\zeta_2$ sale la @eq-8-semi. Esa forma vale también si algún $\zeta$ es nulo.
+
+*Parte (b).* $\vet{m}_0=-\mat{F}^{-1}\vet{e}_0$ con $\vet{e}_0=\frac{wL^3}{24EI}(-1,1)$. La primera componente es $\frac{wL^2}{24}\cdot\frac{6(2\zeta_1-\zeta_1\zeta_2)}{4-\zeta_1\zeta_2}$.
+
+*Parte (c).* Se sustituye.
+:::
+
+La matriz de $4\times4$ se completa con la @eq-8-k. Con dos uniones iguales, el momento de los extremos es $\frac{wL^2}{12}\cdot\frac{3\zeta}{2+\zeta}$, y el del centro, el resto hasta $wL^2/8$ (@fig-8-semi).
+
+::: {#fig-8-semi fig-pos="H"}
+```{python}
+r = np.logspace(-1.5, 2.5, 300)             # k L / EI
+z = 1/(1 + 3/r)
+Me = 2/3*3*z/(2 + z)                        # fracción de wL2/8
+lat = z/(2 - z)*1.0                         # modo antisimétrico: 6 z/(2 - z)/6
+fig, ax = plt.subplots(figsize=(estilo.ANCHO, 2.8))
+ax.semilogx(r, Me, label="momento en el extremo")
+ax.semilogx(r, 1 - Me, label="momento en el centro")
+ax.semilogx(r, lat, label="rigidez antisimétrica / 6(EI/L)")
+ax.plot([6], [.5], "o", mfc="white", mec=estilo.AZULOSC, ms=6)
+ax.annotate("equilibrada", (6, .5), (12, -30), textcoords="offset points", fontsize=9)
+ax.set(xlabel="rigidez de la unión, $k_\\theta L/(EI)$", ylabel="fracción de $wL^2/8$", ylim=(0, 1.03))
+ax.legend(fontsize=8.5, loc="lower center", bbox_to_anchor=(.5, 1), ncol=3, columnspacing=1.2)
+plt.show()
+```
+Viga con dos uniones iguales y carga uniforme. El círculo señala la unión que iguala los momentos del extremo y del centro.
+:::
+
+La figura contiene tres lecciones. Una unión con $k_\theta=\frac12EI/L$ ya se comporta casi como articulada, y una con $20EI/L$, casi como rígida. Entre ambas hay una unión, $k_\theta=6EI/L$, que **iguala** los momentos y necesita la viga más ligera (@exm-8-semi). Y la rigidez lateral se pierde antes que el momento: con esa unión equilibrada queda solo la mitad.
+
+## Nudos de tamaño real: brazos rígidos {#sec-8-brazos}
+
+El nudo está en el cruce de los ejes, pero la barra flexible empieza en la **cara** de la columna o del muro. Entre los dos puntos hay un tramo casi indeformable, de longitud $c_1$ en un extremo y $c_2$ en el otro. $L$ es ahora la luz libre y $\ell=c_1+L+c_2$, la distancia entre nudos.
+
+::: {#thm-8-brazos}
+## Barra con brazos rígidos
+
+(a) Los movimientos de las caras son $\vet{u}^f=\mat{H}\,\vet{u}^e$, con
+$$
+\mat{H}=\begin{bmatrix}1&c_1&0&0\\0&1&0&0\\0&0&1&-c_2\\0&0&0&1\end{bmatrix}.
+$$ {#eq-8-h}
+
+(b) La matriz y las fuerzas equivalentes referidas a los nudos son $\mat{H}\T\mat{k}_f\mat{H}$ y $\mat{H}\T\vet{f}_f$.
+
+(c) Si $\mat{k}_f$ tiene los coeficientes $b=\frac{12EI}{(1+\Phi)L^3}$, $g=\frac{bL}2$ y los giros $k_{22}$ y $k_{24}$, los términos de giro son
+$$
+\begin{aligned}
+k_{\theta1\theta1}&=k_{22}+2g\,c_1+b\,c_1^2,\\
+k_{\theta1\theta2}&=k_{24}+g(c_1+c_2)+b\,c_1c_2 .
+\end{aligned}
+$$ {#eq-8-kbrazos}
+
+(d) Si los dos nudos giran lo mismo, $\theta$, sin desplazarse, el cortante es $V=b\,\ell\,\theta$. Respecto de la barra sin corte de eje a eje, está multiplicado por $\dfrac1{1+\Phi}\Big(\dfrac\ell L\Big)^3$.
+:::
+
+::: {.proof}
+*Parte (a).* El brazo gira con el nudo como un cuerpo rígido. La cara 1 está a la derecha de su nudo y sube $c_1\theta_1$. La cara 2 está a la izquierda del suyo y baja $c_2\theta_2$.
+
+*Parte (b).* Por la contragradiencia, $\vet{f}^e=\mat{H}\T\vet{f}^f=\mat{H}\T(\mat{k}_f\mat{H}\vet{u}^e-\vet{f}_f)$.
+
+*Parte (c).* Con $\theta_1=1$, la cara 1 se mueve $(c_1,1)$. Allí la fuerza es $bc_1+g$ y el momento, $gc_1+k_{22}$. El momento en el nudo es el de la cara más la fuerza por el brazo: $k_{22}+gc_1+c_1(bc_1+g)$. Con $\theta_2=1$, la cara 2 se mueve $(-c_2,1)$. En la cara 1 la fuerza es $bc_2+g$ y el momento, $gc_2+k_{24}$. Se trasladan igual.
+
+*Parte (d).* El desplazamiento relativo de las caras es $-c_2\theta-c_1\theta$. El cortante vale $b(c_1+c_2)\theta+2g\theta=b(c_1+c_2+L)\theta=b\ell\theta$. Para la barra de eje a eje es $\frac{12EI}{\ell^3}\ell\theta$. Se dividen.
+:::
+
+*Caso conductor.* $\ell/L=4.8/1.2=4$. El factor es $4^3/1.75=36.6$, y el cortante, $446\,429(4.8)(10^{-4})=\qty{214}{\kN}$: la cuarta persona. El momento en la **cara** es $VL/2=\qty{129}{\kN\m}$, y en el eje del muro, $V\ell/2=\qty{514}{\kN\m}$. El primero es el que se usa para el refuerzo del dintel. El segundo es el que recibe el muro.
+
+::: {.nota-diseno titulo="¿Cuánto mide de verdad el brazo?"}
+Un muro ancho es un brazo rígido casi perfecto. El nudo de un pórtico de acero o de concreto no lo es: el panel se distorsiona por corte y la barra penetra un poco en él. Muchos programas permiten usar solo una fracción de la longitud. No hay un valor universal. Conviene calcular con brazo nulo y con brazo completo, y observar si la diferencia afecta a la decisión.
+:::
+
+La carga que actúa sobre los propios brazos no deforma la barra, pero llega a los nudos: con $w$ hacia abajo, el brazo 1 aporta la fuerza $wc_1$ y el momento $wc_1^2/2$.
+
+## Sección variable {#sec-8-variable}
+
+En una ménsula, un puente con cartelas o una nave de acero, $EI$ cambia a lo largo de la barra. El @thm-8-flexibilidad ya la incluye: basta calcular tres integrales. El capítulo 5 ofrecía otra vía, usar las funciones de Hermite en $\int EI\,\vet{N}''{\vet{N}''}\T\dd x$. No dan lo mismo.
+
+::: {#thm-8-variable}
+## Flexibilidad frente a interpolación
+
+Sea $\mat{k}$ la matriz de la @eq-8-k para una barra con $EI(x)>0$ sin deformación por corte, y $\mat{k}_H$ la obtenida con funciones de Hermite.
+
+(a) $\mat{k}$ es exacta, salvo el error al integrar $\mat{F}$.
+
+(b) $\vet{u}\T\mat{k}_H\vet{u}\ge\vet{u}\T\mat{k}\vet{u}$ para todo $\vet{u}$. La igualdad para todo $\vet{u}$ se da solo si $EI$ es constante.
+:::
+
+::: {.proof}
+*Parte (a).* La demostración del @thm-8-flexibilidad solo usó el equilibrio y la carga unitaria, válidos para cualquier $EI(x)$.
+
+*Parte (b).* Entre todas las elásticas con los valores $\vet{u}$ en los extremos, la verdadera hace mínima la energía $\frac12\int EI\,v''^2\dd x$ (@thm-2-minima), y ese mínimo es $\frac12\vet{u}\T\mat{k}\vet{u}$. La cúbica de Hermite es una de ellas, y su energía es $\frac12\vet{u}\T\mat{k}_H\vet{u}$. Hay igualdad si la verdadera es cúbica: $EIv''$ es lineal por equilibrio y $v''$ sería también lineal. Con $\vet{u}$ tal que el momento verdadero sea constante, $v''=M/(EI)$ es lineal solo si $1/EI$ lo es; con un momento $\propto\xi$, si $\xi/EI$ lo es. Lo primero da $1/EI=p+q\xi$ y lo segundo exige $q=0$.
+:::
+
+La diferencia es de fondo. El **momento** de una barra sin carga es siempre lineal, sea cual sea su sección. La **elástica** no es siempre cúbica. La flexibilidad se apoya en lo que se conoce con certeza; la interpolación, en una suposición. Los programas modernos de pórticos no lineales usan elementos «basados en fuerzas» por esta razón.
+
+Con pocos puntos de Gauss la @eq-8-f converge deprisa (@exm-8-cartela). Si la sección da un **salto**, en cambio, los puntos deben colocarse por separado en cada tramo, porque el @lem-8-gauss supone una función suave.
+
+## Barra sobre apoyo elástico {#sec-8-winkler}
+
+### El modelo
+
+Una viga de cimentación se apoya en toda su longitud. El modelo de Winkler sustituye el suelo por resortes independientes, uno en cada punto: la presión es proporcional al descenso, $p=k_0v$. El coeficiente $k_0$, en $\unit{\kN\per\m\cubed}$, se llama **módulo de balasto**. Por metro de viga de ancho $b_f$, $k_w=k_0b_f$, en $\unit{\kN\per\m\squared}$. El equilibrio añade la reacción a la ecuación de la viga:
+$$
+EI\,\dvn vx4+k_wv=q .
+$$ {#eq-8-winkler}
+
+Los momentos ya no se conocen por equilibrio, porque la reacción depende de $v$. Hay que resolver la ecuación. Contiene una longitud propia:
+$$
+\lambda=\sqrt[4]{\frac{k_w}{4EI}}\quad[\unit{1\per\m}].
+$$ {#eq-8-lambda}
+En este capítulo $\lambda$ tiene este significado, distinto del que tuvo en el alabeo.
+
+### Cuatro funciones cómodas
+
+Se definen, con $z=\lambda x$,
+$$
+\begin{aligned}
+K_1&=\cosh z\cos z, & K_2&=\tfrac12(\cosh z\operatorname{sen}z+\operatorname{senh}z\cos z),\\
+K_3&=\tfrac12\operatorname{senh}z\operatorname{sen}z, & K_4&=\tfrac14(\cosh z\operatorname{sen}z-\operatorname{senh}z\cos z).
+\end{aligned}
+$$ {#eq-8-krylov}
+Al derivar respecto de $z$ se transforman unas en otras: $K_4'=K_3$, $K_3'=K_2$, $K_2'=K_1$ y $K_1'=-4K_4$. Por ejemplo, $K_3'=\frac12(\cosh z\operatorname{sen}z+\operatorname{senh}z\cos z)$. Por tanto, las cuatro cumplen $K^{(4)}=-4K$, que es la @eq-8-winkler sin carga. En $z=0$ solo $K_1$ es distinta de cero, y vale 1. La solución con valores iniciales $v_1$, $\theta_1$, $M(0)=-m_1$ y $V(0)=f_1$ se escribe entonces sin resolver nada:
+$$
+v=v_1K_1+\frac{\theta_1}\lambda K_2-\frac{m_1}{EI\lambda^2}K_3+\frac{f_1}{EI\lambda^3}K_4 .
+$$ {#eq-8-inicial}
+
+### La matriz exacta
+
+::: {#thm-8-winkler}
+## Rigidez de la barra sobre apoyo elástico
+
+Sean $z=\lambda L$, $S=\operatorname{senh}z$, $C=\cosh z$, $s=\operatorname{sen}z$, $c=\cos z$ y $D=S^2-s^2$. La matriz de la barra sin carga es
+$$
+\mat{k}=\begin{bmatrix}k_a&k_b&-k_d&k_e\\k_b&k_c&-k_e&k_f\\-k_d&-k_e&k_a&-k_b\\k_e&k_f&-k_b&k_c\end{bmatrix},
+$$ {#eq-8-kw}
+$$
+\begin{aligned}
+k_a&=\frac{4EI\lambda^3}D(CS+cs), & k_b&=\frac{2EI\lambda^2}D(S^2+s^2), & k_c&=\frac{2EI\lambda}D(CS-cs),\\
+k_d&=\frac{4EI\lambda^3}D(Cs+Sc), & k_e&=\frac{4EI\lambda^2}D\,Ss, & k_f&=\frac{2EI\lambda}D(Cs-Sc).
+\end{aligned}
+$$ {#eq-8-kwterminos}
+
+Con carga uniforme $q$, las fuerzas nodales equivalentes son $\vet{f}_{\text{eq}}=\mat{k}\,(q/k_w,\,0,\,q/k_w,\,0)\T$.
+:::
+
+::: {.proof}
+*Sistema.* La @eq-8-inicial y su derivada, evaluadas en $x=L$, deben dar $v_2$ y $\theta_2$:
+$$
+\begin{aligned}
+-\frac{K_3}{EI\lambda^2}m_1+\frac{K_4}{EI\lambda^3}f_1&=v_2-K_1v_1-\frac{K_2}\lambda\theta_1,\\
+-\frac{K_2}{EI\lambda}m_1+\frac{K_3}{EI\lambda^2}f_1&=\theta_2+4\lambda K_4v_1-K_1\theta_1 .
+\end{aligned}
+$$
+
+*Determinante.* Es $-(K_3^2-K_2K_4)/(EI)^2\lambda^4$. Con las definiciones,
+$$
+K_3^2-K_2K_4=\tfrac14S^2s^2-\tfrac18(C^2s^2-S^2c^2)=\tfrac18(S^2-s^2)=\tfrac D8,
+$$
+donde se usó $C^2=1+S^2$ y $c^2=1-s^2$. Para $z>0$, $S>z>|s|$: $D$ nunca es cero.
+
+*Primeras dos filas.* La regla de Cramer da
+$$
+\begin{aligned}
+f_1&=\frac{8EI\lambda^3}D\Big[(K_1K_2+4K_3K_4)v_1+(K_2^2-K_1K_3)\frac{\theta_1}\lambda-K_2v_2+K_3\frac{\theta_2}\lambda\Big],\\
+m_1&=\frac{8EI\lambda^2}D\Big[(K_1K_3+4K_4^2)v_1+(K_2K_3-K_1K_4)\frac{\theta_1}\lambda-K_3v_2+K_4\frac{\theta_2}\lambda\Big].
+\end{aligned}
+$$
+Se simplifican los productos con las mismas identidades. El primero:
+$$
+K_1K_2+4K_3K_4=\tfrac12\big[Cc(Cs+Sc)+Ss(Cs-Sc)\big]=\tfrac12\big[cs(C^2-S^2)+CS(c^2+s^2)\big]=\tfrac12(CS+cs).
+$$
+De igual modo, $K_2^2-K_1K_3=\frac14(C^2s^2+S^2c^2)=\frac14(S^2+s^2)$, que es también $K_1K_3+4K_4^2$, y $K_2K_3-K_1K_4=\frac14(CS-cs)$. Al sustituir aparecen los seis coeficientes.
+
+*Las otras dos filas.* La barra es simétrica respecto de su centro. Vista desde el otro lado, los desplazamientos conservan el signo y los giros lo cambian. Eso coloca los mismos coeficientes en las filas 3 y 4 con los signos de la @eq-8-kw.
+
+*Carga uniforme.* $v_p=q/k_w$ constante cumple la @eq-8-winkler y no tiene momentos ni cortantes. La parte $v-v_p$ cumple la ecuación sin carga: $\vet{f}^e=\mat{k}(\vet{u}^e-\vet{u}_p)$.
+:::
+
+Los desarrollos en serie para $z$ pequeño muestran de dónde se viene: $k_a=\frac{12EI}{L^3}+\frac{13}{35}k_wL+\cdots$ y $k_c=\frac{4EI}L+\frac1{105}k_wL^3+\cdots$. El primer término es la viga; el segundo, la parte del suelo que carga ese movimiento.
+
+### Una longitud que lo explica todo {#sec-8-longitud}
+
+::: {#cor-8-larga}
+## Vigas largas
+
+(a) Cuando $z=\lambda L$ crece, $k_d$, $k_e$ y $k_f$ tienden a cero como $e^{-z}$: los extremos dejan de influirse. El extremo de una viga muy larga tiene
+$$
+k_a=4EI\lambda^3,\qquad k_b=2EI\lambda^2,\qquad k_c=2EI\lambda .
+$$ {#eq-8-semiinf}
+
+(b) Una carga $P$ en una viga infinita produce bajo ella
+$$
+v_0=\frac{P\lambda}{2k_w},\qquad M_0=\frac P{4\lambda}.
+$$ {#eq-8-infinita}
+
+(c) Una fuerza $H$ en el extremo de una viga muy larga lo desplaza $2H\lambda/k_w$ si puede girar, y la mitad si no puede. En el segundo caso, el momento en el extremo es $H/(2\lambda)$.
+:::
+
+::: {.proof}
+*Parte (a).* $C$ y $S$ crecen como $e^z/2$ y $D$ como $e^{2z}/4$. Los numeradores $CS\pm cs$ y $S^2+s^2$ crecen como $D$; los de $k_d$, $k_e$ y $k_f$, solo como $e^z$.
+
+*Parte (b).* La carga separa dos vigas muy largas y, por simetría, no hay giro. $P=2k_av_0=8EI\lambda^3v_0$, y $k_w=4EI\lambda^4$ da $v_0=P\lambda/(2k_w)$. El momento es $k_bv_0=2EI\lambda^2P/(8EI\lambda^3)$.
+
+*Parte (c).* Sin giro, $H=k_av$: $v=H/(4EI\lambda^3)=H\lambda/k_w$, con momento $k_bv=H/(2\lambda)$. Con giro libre, la rigidez es el complemento de Schur $k_a-k_b^2/k_c=4EI\lambda^3-2EI\lambda^3$, la mitad.
+:::
+
+::: {#fig-8-infinita fig-pos="H"}
+```{python}
+z = np.linspace(-6, 6, 601); a = abs(z)
+fig, axs = plt.subplots(1, 2, figsize=(estilo.ANCHO, 2.35), sharex=True)
+for ax, y, t in ((axs[0], np.exp(-a)*(np.cos(a) + np.sin(a)), "descenso / $v_0$"),
+                 (axs[1], np.exp(-a)*(np.cos(a) - np.sin(a)), "momento / $M_0$")):
+    ax.plot(z, y); ax.axhline(0, color=estilo.GRIS, lw=.7, ls="-")
+    ax.set(xlabel="$\\lambda x$", xticks=[-6, -3, 0, 3, 6]); ax.set_title(t, fontsize=10); ax.invert_yaxis()
+plt.show()
+```
+Viga infinita con una carga en el centro. Descensos y momentos positivos, hacia abajo. A partir de $\lambda x=3$ casi nada queda.
+:::
+
+La [longitud característica]{.indice} $1/\lambda$ clasifica las cimentaciones:
+
+| $\lambda L$ | Comportamiento | Modelo suficiente |
+|:-----------------:|:---------------------------------|:-------------------------------|
+| menor que 1 | cuerpo rígido: presión lineal | equilibrio, sin $EI$ |
+| entre 1 y 3 | la flexión redistribuye la presión | @eq-8-kw |
+| mayor que 3 | cada carga actúa por su cuenta | fórmulas de viga larga |
+
+: Clasificación de una viga sobre apoyo elástico {#tbl-8-longitud tbl-colwidths="[20,42,38]"}
+
+Las fronteras son orientativas. Con $\lambda L=1$, el término de la rigidez $k_a$ ya se predice con error menor que 0.05 % sumando a la viga la parte del suelo interpolada con funciones de Hermite; con $\lambda L=3$, el error de esa aproximación es del 22 %.
+
+## Muros acoplados: el medio continuo {#sec-8-acoplado}
+
+Los muros del problema inicial forman un sistema: cada dintel, al resistir su cortante, tira de un muro hacia arriba y empuja al otro hacia abajo. El par de axiales $T$, con brazo $\ell$, resiste una parte del momento de volteo. ¿Qué parte? Si los dinteles se reparten de forma continua en la altura, la respuesta es una ecuación diferencial sencilla. Servirá para comprobar el modelo de barras.
+
+Sean $x$ la distancia desde el **techo**, $M_e(x)$ el momento de las cargas exteriores, $h$ la altura de piso, $H$ la total y $k_b=\frac{12EI_b}{(1+\Phi)L^3}$ la rigidez de un dintel frente al desplazamiento relativo de sus extremos.
+
+::: {#thm-8-acoplado}
+## Dos muros unidos por dinteles
+
+Dos muros empotrados en la base, de inercias $I_1$, $I_2$ y áreas $A_1$, $A_2$, con ejes a distancia $\ell$, tienen la misma elástica. Con $I_s=I_1+I_2$, la fuerza axial $T(x)$ que se transmiten cumple
+$$
+\dvn Tx2-\alpha^2T=-\frac{k_b\,\ell}{h\,EI_s}M_e,\qquad
+\alpha^2=\frac{k_b}h\left(\frac{\ell^2}{EI_s}+\frac1{EA_1}+\frac1{EA_2}\right),
+$$ {#eq-8-acoplado}
+con $T(0)=0$ y $T'(H)=0$. Con carga lateral uniforme $w$,
+$$
+T=\frac{k_b\ell w}{2hEI_s\alpha^2}\left[x^2+\frac2{\alpha^2}\Big(1-\cosh\alpha x+\frac{\operatorname{senh}\alpha H-\alpha H}{\cosh\alpha H}\operatorname{senh}\alpha x\Big)\right].
+$$ {#eq-8-t}
+:::
+
+::: {.proof}
+*Equilibrio.* Se corta horizontalmente a la distancia $x$. Los dos muros y el par $T\ell$ resisten: $M_e=M_1+M_2+T\ell$. Con la misma curvatura $\kappa$, $M_j=EI_j\kappa$, luego $\kappa=(M_e-T\ell)/(EI_s)$. El cortante de los dinteles por unidad de altura es $T'$, porque es lo que cambia la axial.
+
+*Compatibilidad.* Se cortan los dinteles por el centro, donde el momento es nulo. Los dos labios no pueden separarse en vertical. Hay tres movimientos relativos: el giro $\theta$ de los muros los separa $\theta\ell$, como en el @thm-8-brazos (d); la deformación del dintel los acerca $T'h/k_b$; y el alargamiento de un muro y el acortamiento del otro, entre la base y ese nivel, los acercan también:
+$$
+\theta\ell-\frac{T'h}{k_b}-\int_x^HT\left(\frac1{EA_1}+\frac1{EA_2}\right)\dd s=0 .
+$$
+Se deriva respecto de $x$. Como $x$ crece hacia abajo y el giro disminuye hacia la base, $\theta'=-\kappa$:
+$$
+-\frac{\ell}{EI_s}(M_e-T\ell)-\frac h{k_b}T''+T\left(\frac1{EA_1}+\frac1{EA_2}\right)=0 .
+$$
+Al multiplicar por $-k_b/h$ y ordenar sale la @eq-8-acoplado. *Contorno:* en el techo no hay axial. En la base, $\theta=0$ y la integral es nula, luego $T'=0$.
+
+*Carga uniforme.* $M_e=wx^2/2$. Con $r$ el factor delante del corchete, una solución particular es $r(x^2+2/\alpha^2)$: al sustituirla, $2r-\alpha^2r(x^2+2/\alpha^2)=-\alpha^2rx^2$, que es el segundo miembro. Se añade $B\cosh\alpha x+C\operatorname{senh}\alpha x$. $T(0)=0$ da $B=-2r/\alpha^2$. $T'(H)=0$ da $2rH+\alpha(B\operatorname{senh}\alpha H+C\cosh\alpha H)=0$, de donde sale $C$.
+:::
+
+Todo depende de $\alpha H$. Con dinteles muy flexibles, $\alpha H\to0$ y los muros trabajan **sueltos**, con inercia $I_1+I_2$. Con dinteles muy rígidos, $T''/\alpha^2$ es despreciable y $T=\dfrac{\ell/I_s}{\ell^2/I_s+1/A_1+1/A_2}M_e$: es la axial de una sección única de inercia $I_s+\ell^2\big/\big(\frac1{A_1}+\frac1{A_2}\big)$. El cociente $T\ell/M_e$ en la base se llama [grado de acoplamiento]{.indice}.
+
+## Interpretación física y límites de validez {#sec-8-limites}
+
+**Lo que se afloja reparte; lo que se acorta atrae.** Una unión flexible o el corte quitan momento a la barra y lo llevan a otra parte. Un brazo rígido hace lo contrario: acorta la luz flexible y atrae fuerza.
+
+**Cuatro correcciones, dos signos.** Olvidar el corte o la flexibilidad de las uniones da un modelo demasiado rígido: derivas bajas. Olvidar los brazos da uno demasiado flexible: derivas altas, pero **fuerzas bajas** en los dinteles. Los dos errores no se compensan salvo por casualidad.
+
+**El suelo no es Winkler.** Los resortes son independientes: un punto cargado no hunde a su vecino. En un suelo real sí ocurre. Además, $k_0$ no es una propiedad del suelo solo, porque depende del tamaño de la zapata. Por suerte, los momentos dependen de $k_w$ con potencia $\frac14$: si se duplica, $M_0$ cambia un 16 % (@exr-8-incierto). Los asientos, en cambio, dependen casi en proporción inversa.
+
+\Needspace{20\baselineskip}
+
+| Hipótesis | Si falla | Cómo se advierte | Qué hacer |
+|:------------------|:-------------------|:------------------|:------------------|
+| Unión lineal, $M=k_\theta\theta$ | rigidez menor con momentos altos | curva del ensayo | rigidez secante, o análisis no lineal |
+| Brazo indeformable | derivas subestimadas | nudos pequeños, panel delgado | acotar con brazo nulo |
+| $A_s$ de sección bruta | corte subestimado | concreto agrietado | reducir $GA_s$ |
+| Sección plana | tensiones erróneas | $L/h<2$ | modelo de puntales o elementos finitos |
+| Suelo que solo empuja | tracciones ficticias | $v$ hacia arriba | quitar esos resortes y repetir |
+| Dinteles continuos | reparto por piso aproximado | menos de unos cinco pisos | modelo de barras |
+
+: Límites de los modelos del capítulo {#tbl-8-limites tbl-colwidths="[25,26,25,24]"}
+
+El dintel del problema tiene $L/h=2$, en la frontera de la cuarta fila. La teoría de barras aún predice bien su rigidez, pero no el detalle de sus tensiones, y su refuerzo se proyecta con las reglas de la norma para dinteles cortos.
+
+\Needspace{16\baselineskip}
+
+## Procedimiento de cálculo {#sec-8-procedimiento}
+
+1. **Preguntar por cada barra:** ¿$L/h<10$?, ¿unión no soldada?, ¿nudo ancho?, ¿sección variable?, ¿apoyada en el suelo?
+2. **Medir la luz flexible** $L$ entre caras y los brazos $c_1$, $c_2$.
+3. **Sumar flexibilidades** en $\mat{F}$: flexión (exacta o con 3 a 6 puntos de Gauss), corte y uniones. *Control:* $\mat{F}$ simétrica, con diagonal positiva.
+4. **Invertir y completar:** $\mat{k}=\mat{A}\T\mat{F}^{-1}\mat{A}$. *Control:* rango dos.
+5. **Cargas:** $\vet{m}_0=-\mat{F}^{-1}\vet{e}_0$ y cortantes por equilibrio.
+6. **Llevar a los nudos** con $\mat{H}$; añadir la carga de los brazos.
+7. **Si hay suelo,** calcular $\lambda L$ y elegir el modelo con la @tbl-8-longitud.
+8. **Ensamblar y resolver** como siempre.
+9. **Recuperar en las caras,** no en los ejes. *Control:* momento del nudo igual a momento de la cara más cortante por brazo.
+10. **Acotar:** repetir con los extremos razonables de lo que no se conoce ($k_\theta$, $k_w$, longitud del brazo).
+
+{{< include _08-ejemplos.qmd >}}
+
+{{< include _08-cierre.qmd >}}

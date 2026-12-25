@@ -9,8 +9,9 @@
 - [x] Hito 5. Capítulo 4, armaduras planas y espaciales: aprobado
 - [x] Hito 6. Capítulo 5, vigas: aprobado
 - [x] Hito 7. Capítulo 6, pórticos planos: aprobado
-- [x] Hito 8. Capítulo 7, parrillas y pórticos espaciales: **entregado**
-- [ ] Hitos 9 a 15. Capítulos 8 a 14 (siguiente: 8, elementos y conexiones especiales), uno por hito
+- [x] Hito 8. Capítulo 7, parrillas y pórticos espaciales: aprobado
+- [x] Hito 9. Capítulo 8, elementos y conexiones especiales: **entregado**
+- [ ] Hitos 10 a 15. Capítulos 9 a 14 (siguiente: 9, acciones y restricciones), uno por hito
 - [x] Hito 4b. Capítulos 1 y 2 ampliados al nivel de detalle del 3, a petición del usuario: **entregado**
 - [ ] Penúltimo hito. Apéndices, soluciones, formulario e índice alfabético
 - [ ] Hito final. Revisión integral y PDF definitivo
@@ -81,6 +82,16 @@
 - Se acepta sin demostrar, y se avisa en el texto, que el problema de Neumann del alabeo tiene solución.
 - Compromisos: brazos rígidos (cap. 8), ligaduras en general (cap. 9), reducción a tres movimientos por piso (cap. 10), reducción de GJ, excentricidad accidental y derivas según norma (cap. 14).
 
+## Contenido del capítulo 8
+- 2 lemas (Schur, Gauss), 7 teoremas y 2 corolarios. 9 ejemplos (3, 3, 2 y 1), 14 ejercicios, 10 preguntas.
+- Idea conductora: las flexibilidades de una misma barra se suman (flexión, corte, uniones) y después se invierte; el brazo rígido es un cambio de coordenadas; Winkler exige resolver la ecuación.
+- Caso conductor: dintel de 0.25 x 0.60 m, luz 1.20 m entre muros de 3.60 m (4.80 m entre ejes), E = 25 y G = 10 GPa, EI = 112 500 kN·m², Φ = 0.75. Con los muros girados 1e-4 rad, V = 214 kN (5.9 si se modela de eje a eje).
+- Integrador: muro acoplado de 8 pisos de 3 m, w = 40 kN/m; techo 8.05 mm, T = 1486 kN, acoplamiento 62 %. Contrastado con el medio continuo (thm-8-acoplado). Reutilizable en los caps. 10 y 14.
+- Signo del corte: v' = θ - V/(GA_s); el grado de libertad es el giro de la sección.
+- Código: `elementos.py` (condensar, flexibilidad, timoshenko, winkler, brazos, Barra, Marco) y `muro_acoplado.py`. Pruebas: `test_08_*.py`.
+- `Marco.nudos(e)` da fuerzas en los nudos y `Marco.caras(e)`, en los extremos del tramo flexible; barras desde 1.
+- Compromisos: ligaduras en general (cap. 9), condensación de estructuras completas (cap. 10), axial en barras flexibles (cap. 13), rigideces efectivas y dinteles según norma (cap. 14).
+
 ## Extensión y detalle (petición del usuario en el Hito 4)
 Los capítulos 1 y 2 le parecieron cortos o resumidos. Desde el 3: explicación en palabras antes y después de cada resultado, un caso numérico corto junto a cada teorema, cuentas intermedias visibles y soluciones de impares sin saltos. No rellenar.
 
@@ -93,7 +104,7 @@ Los capítulos 1 y 2 le parecieron cortos o resumidos. Desde el 3: explicación 
 - En demostraciones se escribe `*Parte (a).*`; un `(a)` al inicio de párrafo crea una lista.
 - No usar `\underbrace` ni cuatro primas: la fuente matemática no los compone bien.
 
-- No existe `\sen`: usar `\operatorname{sen}`. Un ejercicio tampoco debe empezar por `(a)`.
+- No existe `\sen`: usar `\operatorname{sen}`. Un ejercicio tampoco debe empezar por `(a)`. Tampoco existe `\pdv`. Los números de una tabla se copian de las pruebas, no de memoria.
 - No poner código en cursiva (`*...`x`...*`): la fuente monoespaciada no tiene itálica.
 
 ## Decisiones técnicas
@@ -107,7 +118,7 @@ Los capítulos 1 y 2 le parecieron cortos o resumidos. Desde el 3: explicación 
 ## Notación
 Fuente única: `comun/_notacion.qmd`. Macros en `comun/preambulo.tex` (`\mat`, `\vet`, `\loc`, `\T`, `\dv`, `\dvn`).
 
-Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R. En el Hito 5: n (vector unitario), g, n_n, λ_i y q_i. En el Hito 6: ξ, ψ, v_h y v_p. En el Hito 7: a, b, g, i, ρ, η, n_r, L_h, w_h, p y Z_u (g = 6EI/L² solo en los caps. 6 y 7). En el Hito 8: ω, I_ω, φ, C_J, A_m, q_f, c_t, β, γ, γ_p, e, m_t, U, V y Θ. En el Hito 4b: U en negrita (factor de Cholesky; R queda para la rotación), P_v y θ (P-Δ), ε0 y κ0 (deformaciones impuestas). En el Hito 4: C, d0, G0, G, x, F_x, Z y r_e.
+Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R. En el Hito 5: n (vector unitario), g, n_n, λ_i y q_i. En el Hito 6: ξ, ψ, v_h y v_p. En el Hito 7: a, b, g, i, ρ, η, n_r, L_h, w_h, p y Z_u (g = 6EI/L² solo en los caps. 6 y 7). En el Hito 8: ω, I_ω, φ, C_J, A_m, q_f, c_t, β, γ, γ_p, e, m_t, U, V y Θ. En el Hito 9: K*, f*, t_i, p_i, F de barra, e, e0, k_θ, ζ, c1, c2, ℓ, H, k_0, k_w, λ (Winkler, solo cap. 8), K_1 a K_4, T, α y k_b. En el Hito 4b: U en negrita (factor de Cholesky; R queda para la rotación), P_v y θ (P-Δ), ε0 y κ0 (deformaciones impuestas). En el Hito 4: C, d0, G0, G, x, F_x, Z y r_e.
 
 ## Por decidir
 Autoría de la portada (sin nombre por ahora).
