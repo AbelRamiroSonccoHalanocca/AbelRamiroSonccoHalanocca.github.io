@@ -1,0 +1,230 @@
+## Implementación en Python {#sec-4-python}
+
+El módulo `armadura.py` resuelve armaduras planas y espaciales con el mismo código. La dimensión se deduce del número de coordenadas de cada nudo.
+
+```python
+{{< include ../codigo/armadura.py >}}
+```
+
+Cada función corresponde a un resultado del capítulo: `rigidez_barra` es la @eq-4-kglobal; `destinos`, la @eq-4-destinos; `ensamblar`, el @thm-4-ensamblaje. Dentro de `resolver`, `feq` es la @eq-4-termica. Antes de resolver, `mecanismos` busca valores propios casi nulos. Calcularlos todos es costoso en modelos grandes; el capítulo 11 dará un control más económico.
+
+**Comparación con el cálculo a mano.** El caso conductor y su calentamiento:
+
+```{python}
+#| echo: true
+import numpy as np
+from armadura import resolver, ensamblar, mecanismos
+
+xy = [(0, 0), (8000, 0), (4000, 3000)]                      # mm
+barras = [(1, 2), (1, 3), (2, 3)]
+EA = [160e3, 200e3, 200e3]                                  # kN
+apoyos = {(1, 0): 0, (1, 1): 0, (2, 1): 0}
+u, r, s = resolver(xy, barras, EA, {(3, 0): 16, (3, 1): -48}, apoyos)
+print("u =", np.round(u[1:], 4).tolist(), " s =", np.round(s, 3))
+print("reacciones =", np.round(r[:2], 3).tolist())
+u, r, s = resolver(xy, barras, EA, {}, apoyos, d0=[2.88, 0, 0])
+print("calor: u2 =", round(u[1, 0], 3), " fuerzas nulas:", np.allclose(s, 0))
+```
+
+**Girar el modelo.** Se comprueba el @thm-4-invariancia con un giro de $25^\circ$ de la ménsula del @exm-4-mensula. Se giran las coordenadas y la carga; los apoyos fijos no cambian:
+
+```{python}
+#| echo: true
+a = np.radians(25)
+Q = np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
+M = np.array([(0, 0), (0, 3000), (4000, 0), (4000, 3000)], float)
+bm, EAm = [(1, 3), (2, 4), (3, 4), (1, 4)], [200e3, 200e3, 120e3, 250e3]
+fijos = {(n, d): 0 for n in (1, 2) for d in (0, 1)}
+u1, _, s1 = resolver(M, bm, EAm, {(3, 1): -30}, fijos)
+f = Q @ [0, -30]
+u2, _, s2 = resolver(M @ Q.T, bm, EAm, {(3, 0): f[0], (3, 1): f[1]}, fijos)
+print("mismas fuerzas:", np.allclose(s1, s2), " u' = Q u:", np.allclose(u2, u1 @ Q.T))
+```
+
+**El quiosco.** Primero se busca el mecanismo; después se corrige:
+
+```{python}
+#| echo: true
+nudos = [(3000, 3000, 0), (-3000, 3000, 0), (-3000, -3000, 0), (3000, -3000, 0),
+         (1500, 0, 1000), (0, 1500, 1000), (-1500, 0, 1000), (0, -1500, 1000)]
+b12 = [(1, 5), (4, 5), (1, 6), (2, 6), (2, 7), (3, 7), (3, 8), (4, 8),
+       (5, 6), (6, 7), (7, 8), (8, 5)]
+EA12 = [240e3]*8 + [160e3]*4
+base = {(n, d): 0 for n in (1, 2, 3, 4) for d in (0, 1, 2)}
+
+m = mecanismos(ensamblar(nudos, b12, EA12)[12:, 12:])
+modo = (m[:, 0]/m[0, 0]).reshape(4, 3)
+print("mecanismos:", m.shape[1]); print(np.round(modo, 3) + 0.0)
+
+carga = {(n, 2): -20 for n in (5, 6, 7, 8)}; carga[5, 2] -= 12
+u, r, s = resolver(nudos, b12 + [(5, 7)], EA12 + [160e3], carga, base)
+print("s =", np.round(s, 2)); print("descenso máximo =", round(-u[:, 2].min(), 2), "mm")
+```
+
+Las filas del modo son los nudos 5 a 8. El 5 y el 7 se alejan del centro y suben $1.5$; el 6 y el 8 hacen lo contrario, como predijo la @eq-4-wk.
+
+**Deducción simbólica.** El determinante de $\mat{B}$ confirma el @thm-4-anillo para dimensiones cualesquiera, sin números:
+
+```{python}
+#| echo: true
+import sympy as sp
+from sympy.polys.matrices import DomainMatrix
+rad, R, h = sp.symbols("a R h", positive=True)
+def det_anillo(n, R):
+    f = sp.pi/n
+    X = [sp.Matrix([rad*sp.cos(2*k*f), rad*sp.sin(2*k*f), h]) for k in range(n)]
+    filas = []
+    for k in range(n):
+        for q in (2*k - 1, 2*k + 1):                       # dos puntales por nudo
+            fila = sp.zeros(1, 3*n)
+            fila[0, 3*k:3*k + 3] = (X[k] - sp.Matrix([R*sp.cos(q*f), R*sp.sin(q*f), 0])).T
+            filas.append(fila)
+        j = (k + 1) % n                                    # barra del anillo
+        fila = sp.zeros(1, 3*n)
+        fila[0, 3*k:3*k + 3] = (X[k] - X[j]).T; fila[0, 3*j:3*j + 3] = (X[j] - X[k]).T
+        filas.append(fila)
+    M = DomainMatrix.from_Matrix(sp.Matrix.vstack(*filas).applyfunc(sp.expand), extension=True)
+    return sp.factor(M.domain.to_sympy(M.charpoly()[-1]))
+print("n = 3:", det_anillo(3, R))
+print("n = 4:", det_anillo(4, sp.sqrt(2)*R))              # con sqrt(2) los datos son enteros
+```
+
+El determinante se conoce salvo el signo, que depende del orden de las filas. Con $n=3$ solo se anula si $h$, $a$ o $R$ son cero. Con $n=4$ es cero siempre.
+
+\Needspace{34\baselineskip}
+
+## Errores frecuentes y cómo detectarlos {#sec-4-errores}
+
+| Error | Síntoma | Control |
+|:---------------------------|:-------------------------|:-------------------------|
+| Usar $c$ en lugar de $c^2$ en la rigidez | desplazamientos pequeños | traza del bloque igual a $EA/L$ |
+| Ángulo con `atan(dy/dx)` | signos erróneos en barras hacia la izquierda | usar $\vet{n}$ con diferencias de coordenadas |
+| Destinos mal numerados | $\mat{K}$ no simétrica o con ceros inesperados | comparar los ceros con el dibujo |
+| Mezclar m y mm | desplazamientos mil veces mayores | estimar $PL/(EA)$ |
+| Olvidar $d_0$ en la @eq-4-fuerza | barra caliente en tracción | caso isostático: fuerzas nulas |
+| Confiar en el conteo | mecanismo inadvertido | menor valor propio, carga asimétrica |
+| Dejar libres los nudos fuera del plano | matriz singular en 3D | sujetar solo lo que esté sujeto en obra |
+| Conectar diagonales que solo se cruzan | rigidez y fuerzas falsas | revisar el detalle del cruce |
+| Diagonal esbelta en compresión | deriva subestimada | retirarla y repetir |
+| Fijar los dos apoyos por costumbre | compresión falsa en el cordón | dibujar cómo se dilata |
+
+: Errores, síntomas y controles {#tbl-4-errores tbl-colwidths="[36,31,33]"}
+
+::: {.error-frecuente titulo="Eliminar las barras con fuerza cero"}
+Una barra sin fuerza en un caso de carga puede ser la que impide un mecanismo. Antes de quitarla, se comprueba el rango de la armadura **sin** ella. Las barras 1 del @exm-4-mensula y 13 del @exm-4-integrador son dos ejemplos.
+:::
+
+\clearpage
+
+## Resumen y formulario {#sec-4-resumen}
+
+**En seis ideas.** (1) Una barra articulada solo responde a la proyección del movimiento sobre su eje. (2) Proyectar, estirar y descomponer da $\frac{EA}{L}\vet{n}\vet{n}\T$, en el plano y en el espacio. (3) Ensamblar es sumar cada bloque en las posiciones de sus nudos. (4) Las fuerzas no dependen de los ejes elegidos. (5) El conteo es necesario, pero no garantiza la estabilidad; hay que revisar la geometría. (6) Una carga simétrica puede ocultar un mecanismo, y el programa puede no avisar.
+
+```{=latex}
+\begin{tcolorbox}[cajabase,colback=white,colframe=azulosc,boxrule=.8pt,title={\sffamily\bfseries\small Formulario del capítulo},colbacktitle=azulosc,coltitle=white]
+\formula{Dirección de la barra}{\vet{n}=(\vet{x}_j-\vet{x}_i)/L}
+\formula{Transformación}{\loc{\vet{u}}=\mat{T}\vet{u},\quad\mat{k}=\mat{T}\T\loc{\mat{k}}\,\mat{T},\quad\mat{T}\T=\mat{T}^{-1}}
+\formula{Bloque de rigidez}{\tfrac{EA}{L}\,\vet{n}\vet{n}\T\ \text{ con signos }+,-,-,+;\quad\text{traza }EA/L}
+\formula{Destinos del nudo $a$}{g(a-1)+1,\ \ldots,\ g\,a}
+\formula{Ensamblaje}{\mat{K}=\textstyle\sum_e{\mat{L}^e}\T\mat{k}^e\mat{L}^e=\mat{B}\T\mat{S}\mat{B}}
+\formula{Fuerza de barra}{s=\tfrac{EA}{L}\left[\vet{n}\T(\vet{u}_j-\vet{u}_i)-d_0\right]}
+\formula{Temperatura o montaje}{\vet{f}^e_{\mathrm{eq}}=\tfrac{EA}{L}\,d_0\,[-\vet{n}\T\;\;\vet{n}\T]\T}
+\formula{Apoyo inclinado}{\vet{u}=\mat{A}\vet{q}\;\Rightarrow\;\mat{A}\T\mat{K}\mat{A}\,\vet{q}=\mat{A}\T\vet{f}}
+\formula{Conteo, armadura libre}{n_e\ge2n_n-3\ \text{(plano)},\quad n_e\ge3n_n-6\ \text{(espacio)}}
+\formula{Suma de modos}{\vet{u}=\textstyle\sum_i(\vet{q}_i\T\vet{f}/\lambda_i)\,\vet{q}_i}
+\formula{Anillo de $n$ lados}{n\text{ impar: estable};\quad n\text{ par: un mecanismo}}
+\formula{Esfuerzo secundario}{\sigma_{\text{sec}}\approx3E\psi\,h_s/L}
+\formula{Armadura rebajada}{P_{\max}\approx0.385\,EA\,(h/b)^3;\quad\text{lineal si }w<h/30}
+\end{tcolorbox}
+```
+
+**Conexión con lo que sigue.** El capítulo 5 sustituye la barra que se estira por la viga que se flexiona. Cambia la matriz del elemento, pero el ensamblaje, los apoyos y las reacciones serán los de este capítulo.
+
+\clearpage
+
+## Ejercicios propuestos {#sec-4-ejercicios}
+
+Las respuestas, y la solución completa de los impares, están en el @sec-soluciones.
+
+### Conceptuales y de cálculo directo {.unnumbered}
+
+::: {#exr-4-barra}
+Una barra con $EA/L=\qty{45}{\kN\per\mm}$ va de $(0,0,0)$ a $(2,4,4)$ m. El primer nudo no se mueve y el segundo se desplaza $(0.6,\,0.3,\,-0.9)$ mm. Halle el bloque de rigidez, la fuerza de la barra y las fuerzas que los nudos le aplican.
+:::
+
+::: {#exr-4-horizontal}
+En el caso conductor actúa solo $H=\qty{16}{\kN}$. Halle los desplazamientos, las fuerzas y las reacciones.
+:::
+
+::: {#exr-4-pendiente}
+En el @exm-4-inclinado, el plano forma un ángulo $\beta$ con la horizontal. Exprese la reacción $R$ y la fuerza del cordón en función de $\beta$. ¿Con qué ángulo queda el cordón sin fuerza? ¿Qué ocurre cuando $\beta\to90^\circ$?
+:::
+
+::: {#exr-4-vientoy}
+En el trípode del @exm-4-tripode, el viento sopla según $y$. Halle con qué fuerza deja de comprimirse cada apoyo, para los dos sentidos. Compruébelo con momentos.
+:::
+
+::: {#exr-4-regla}
+Obtenga la deriva del vano con las dos diagonales del @exm-4-cruz suponiendo columnas y viga indeformables. Compare con el valor del ejemplo y explique el sentido de la diferencia.
+:::
+
+::: {#exr-4-dilatacion}
+Todas las barras del quiosco corregido, incluida la 13, se calientan $\qty{30}{\degreeCelsius}$, con $\alpha=\qty{12e-6}{\per\degreeCelsius}$. Los apoyos no se mueven. Halle los desplazamientos del anillo y demuestre que no aparecen fuerzas.
+:::
+
+### De demostración {.unnumbered}
+
+::: {#exr-4-ejeslocales}
+Sea $\mat{R}$ una matriz ortogonal de $3\times3$ cuya primera fila es $\vet{n}\T$. Demuestre que $\mat{R}\T\diag(1,0,0)\,\mat{R}=\vet{n}\vet{n}\T$ sin importar las otras dos filas. Interprete el resultado.
+:::
+
+::: {#exr-4-traza}
+Demuestre que la suma de los valores propios de la matriz $\mat{K}$ de una armadura sin apoyos es $2\sum_eEA_e/L_e$. ¿Qué detecta y qué no detecta este control?
+:::
+
+::: {#exr-4-coplanaria}
+Todos los nudos y barras de una armadura están en un plano, pero se analiza en el espacio sin apoyos. Demuestre que tiene al menos $n_n$ movimientos sin deformación perpendiculares al plano. ¿Cuántos de ellos no son movimientos rígidos?
+:::
+
+::: {#exr-4-diametral}
+En un anillo de $n$ lados, con $n$ par, se añade una barra entre dos nudos cualesquiera del anillo. Demuestre que elimina el mecanismo solo si ambos tienen el mismo signo en él. ¿Sirve una barra diametral cuando $n=6$?
+:::
+
+### De aplicación profesional {.unnumbered}
+
+::: {#exr-4-asiento}
+En el quiosco corregido, sin cargas, el apoyo 1 desciende $\qty{10}{\mm}$. Halle a mano las fuerzas, usando la autotensión. *Sugerencia:* tome $\pm1$ en los puntales, alternados.
+:::
+
+::: {#exr-4-howe}
+En la armadura del @exm-4-pratt se invierten las cuatro diagonales interiores, que pasan a unir los nudos 2–9, 3–10, 5–10 y 6–11. Halle las fuerzas de las diagonales interiores y los montantes, y la flecha central. ¿Cuál de las dos disposiciones prefiere en acero y por qué?
+:::
+
+::: {#exr-4-altura}
+Una armadura rebajada como la del @exm-4-rebajada tiene $b=\qty{4}{\m}$ y $EA=\qty{2e5}{\kN}$, y soporta $P=\qty{30}{\kN}$. Halle la altura mínima para que la carga máxima sea tres veces $P$. Con ella, estime el descenso lineal y corríjalo por el cambio de geometría.
+:::
+
+::: {#exr-4-imperfeccion}
+Con `armadura.py`, desplace el nudo 5 del quiosco sin corregir una distancia $e=5$, $10$, $20$ y $\qty{50}{\mm}$ en $y$, y aplique la carga asimétrica. Tabule el mayor desplazamiento y el menor valor propio de $\mat{K}_{ll}$. ¿Qué ley siguen? ¿Podría una prueba de carga simétrica revelar el problema?
+:::
+
+## Preguntas para sustentación oral {#sec-4-preguntas}
+
+1. ¿Por qué la rigidez de una barra inclinada lleva $\cos^2\alpha$ y no $\cos\alpha$?
+2. ¿Qué significan los ceros de la matriz de una barra articulada en ejes locales?
+3. Demuestre $\mat{k}=\mat{T}\T\loc{\mat{k}}\,\mat{T}$ de dos maneras. ¿Cuál sigue valiendo si $\mat{T}$ no es ortogonal?
+4. ¿Por qué no hay que definir los tres ejes locales de una barra articulada en el espacio?
+5. Una armadura tiene el número justo de barras. ¿Qué puede fallar?
+6. ¿Cómo distingue un mecanismo de una estructura simplemente flexible en los resultados de un programa?
+7. ¿Por qué un quiosco pentagonal es estable y uno hexagonal con el mismo detalle no?
+8. ¿Qué error se comete al analizar como articulada una armadura con uniones soldadas?
+9. ¿De qué se compone la flecha de una armadura? ¿Cuándo es engañoso usar una viga equivalente?
+10. ¿Por qué un análisis lineal no puede predecir la inversión brusca de una armadura rebajada?
+
+## Lecturas recomendadas {#sec-4-lecturas}
+
+- @mcguire2000: rigidez directa de armaduras, con apoyos inclinados y cargas térmicas.
+- @kassimali2022: organización de un programa por numeración de grados de libertad.
+- @turner1956: uno de los trabajos en que se formuló el ensamblaje directo de rigideces.
+- @maxwell1864: la regla de conteo de barras en el espacio.
+- @timoshenko1961: estabilidad elástica, incluida la de sistemas de barras.

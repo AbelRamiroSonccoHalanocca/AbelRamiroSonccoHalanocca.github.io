@@ -6,7 +6,8 @@
 - [x] Hito 2. Prefacio, símbolos y capítulo 1 piloto: aprobado
 - [x] Hito 3. Capítulo 2, trabajo y energía: aprobado
 - [x] Hito 4. Capítulo 3, flexibilidad y rigidez: **entregado**
-- [ ] Hitos 5 a 15. Capítulos 4 a 14 (siguiente: 4, armaduras planas y espaciales), uno por hito
+- [x] Hito 5. Capítulo 4, armaduras planas y espaciales: **entregado**
+- [ ] Hitos 6 a 15. Capítulos 5 a 14 (siguiente: 5, vigas), uno por hito
 - [x] Hito 4b. Capítulos 1 y 2 ampliados al nivel de detalle del 3, a petición del usuario: **entregado**
 - [ ] Penúltimo hito. Apéndices, soluciones, formulario e índice alfabético
 - [ ] Hito final. Revisión integral y PDF definitivo
@@ -41,6 +42,13 @@
 - Código: `dual.py` (armadura_plana, rigidez, base_estatica, flexibilidad, redundancia, viga_continua). Pruebas: `test_03_*.py`.
 - Compromisos: rigidez de armaduras sin formar B (cap. 4), momentos de empotramiento (cap. 5), elementos rígidos y mal condicionados (cap. 11), rigidez geométrica de barras tensadas (cap. 13).
 
+## Contenido del capítulo 4
+- 2 lemas, 6 teoremas y 1 corolario. 9 ejemplos (3, 3, 2 y 1), 14 ejercicios, 10 preguntas.
+- Caso conductor: armadura triangular de 8 x 3 m, H = 16 y V = 48 kN; u2 = 2, u3 = 1.3125, v3 = -3 mm; s = 40, -30 y -50 kN.
+- Integrador: quiosco de 12 barras y 12 GDL que es un mecanismo (anillo de n lados: estable solo si n es impar); se corrige con la barra 13.
+- Código: `armadura.py` (rigidez_barra, destinos, ensamblar, mecanismos, resolver), en 2D y 3D. Pruebas: `test_04_*.py`.
+- Compromisos: orientación de la sección en 3D (cap. 7), uniones rígidas (cap. 6), dispersión de K y control económico de singularidad (cap. 11), pandeo y no linealidad geométrica (cap. 13).
+
 ## Extensión y detalle (petición del usuario en el Hito 4)
 Los capítulos 1 y 2 le parecieron cortos o resumidos. Desde el 3: explicación en palabras antes y después de cada resultado, un caso numérico corto junto a cada teorema, cuentas intermedias visibles y soluciones de impares sin saltos. No rellenar.
 
@@ -64,7 +72,7 @@ Los capítulos 1 y 2 le parecieron cortos o resumidos. Desde el 3: explicación 
 ## Notación
 Fuente única: `comun/_notacion.qmd`. Macros en `comun/preambulo.tex` (`\mat`, `\vet`, `\loc`, `\T`, `\dv`, `\dvn`).
 
-Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R. En el Hito 4b: U en negrita (factor de Cholesky; R queda para la rotación), P_v y θ (P-Δ), ε0 y κ0 (deformaciones impuestas). En el Hito 4: C, d0, G0, G, x, F_x, Z y r_e.
+Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R. En el Hito 5: n (vector unitario), g, n_n, λ_i y q_i. En el Hito 4b: U en negrita (factor de Cholesky; R queda para la rotación), P_v y θ (P-Δ), ε0 y κ0 (deformaciones impuestas). En el Hito 4: C, d0, G0, G, x, F_x, Z y r_e.
 
 ## Por decidir
 Autoría de la portada (sin nombre por ahora).

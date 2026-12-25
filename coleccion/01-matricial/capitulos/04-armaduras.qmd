@@ -1,0 +1,658 @@
+# Armaduras planas y espaciales {#sec-armaduras}
+
+```{python}
+#| include: false
+import sys
+sys.path[:0] = ["codigo", "../comun"]
+import estilo_libro as estilo
+estilo.activar()
+import matplotlib.pyplot as plt, numpy as np
+```
+
+## Un problema real: la cubierta que cumplía el conteo {#sec-4-motivo}
+
+Una plaza tendrá un quiosco de $6\times\qty{6}{\m}$. La cubierta es una armadura espacial de tubos (@fig-4-motivo): cuatro apoyos en las esquinas, un anillo superior cuadrado, girado $45^\circ$, y ocho puntales inclinados que unen ambos. El proyectista hizo tres comprobaciones:
+
+- **Conteo.** Hay cuatro nudos libres con tres movimientos cada uno, doce en total, y hay doce barras. La estructura parece isostática.
+- **Cálculo.** Con $\qty{20}{\kN}$ en cada nudo del anillo y las coordenadas medidas en obra, el programa da un desplazamiento máximo de $\qty{4}{\mm}$ y fuerzas moderadas.
+- **Equilibrio.** Las reacciones suman la carga.
+
+Todo parece correcto. Un revisor añade $\qty{12}{\kN}$ en un solo nudo, y el mismo programa responde con un desplazamiento de **cuarenta metros**.
+
+::: {#fig-4-motivo}
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x={(.68cm,-.2cm)},y={(.5cm,.28cm)},z={(0cm,1.15cm)}]
+  \coordinate(1)at(3,3,0);\coordinate(2)at(-3,3,0);\coordinate(3)at(-3,-3,0);\coordinate(4)at(3,-3,0);
+  \coordinate(5)at(1.5,0,1.4);\coordinate(6)at(0,1.5,1.4);\coordinate(7)at(-1.5,0,1.4);\coordinate(8)at(0,-1.5,1.4);
+  \draw[gris,dashed](1)--(2)--(3)--(4)--cycle;
+  \foreach\a in{1,2,3,4}{\draw[gris,line width=3pt](\a)--+(0,0,-1.1);}
+  \draw[barra](1)--(5)(4)--(5)(1)--(6)(2)--(6)(2)--(7)(3)--(7)(3)--(8)(4)--(8);
+  \draw[barra,azul](5)--(6)--(7)--(8)--cycle;
+  \foreach\a in{1,...,8}\node[nudo]at(\a){};
+  \foreach\a/\p in{1/right,2/right,3/left,4/below right,5/above right,6/above,7/above left,8/below}\node[\p,font=\small]at(\a){\a};
+  \end{scope}
+  \begin{scope}[shift={(7.3,.2)},scale=.6]
+  \draw[gris,dashed](3,3)--(-3,3)--(-3,-3)--(3,-3)--cycle;
+  \draw[barra](3,3)--(1.5,0)--(3,-3)--(0,-1.5)--(-3,-3)--(-1.5,0)--(-3,3)--(0,1.5)--(3,3);
+  \draw[barra,azul](1.5,0)--(0,1.5)--(-1.5,0)--(0,-1.5)--cycle;
+  \foreach\x/\y/\n/\p in{3/3/1/above right,-3/3/2/above left,-3/-3/3/below left,3/-3/4/below right,1.5/0/5/left,0/1.5/6/below,-1.5/0/7/right,0/-1.5/8/above}{\node[nudo]at(\x,\y){};\node[\p,font=\small]at(\x,\y){\n};}
+  \draw[eje](3.3,0)--(4.5,0)node[right]{$x$};\draw[eje](0,3.3)--(0,4.4)node[above]{$y$};
+  \draw[cota](-3,-4.3)--node[fill=white,font=\small]{6 m}(3,-4.3);
+  \end{scope}
+\end{tikzpicture}
+```
+Cubierta del quiosco: vista espacial y planta. El anillo está $\qty{1}{\m}$ por encima de los apoyos y sus nudos distan $\qty{1.5}{\m}$ del eje.
+:::
+
+¿Está mal el programa? ¿Está mal la carga? Ninguna de las dos cosas. La cubierta es un mecanismo, y ni el conteo ni la carga simétrica lo revelan. Para entenderlo hay que saber qué hace el programa con cada barra y qué significa que la matriz $\mat{K}$ no pueda invertirse.
+
+Este capítulo construye el [método directo de rigidez]{.indice} para barras orientadas de cualquier forma, en el plano y en el espacio. El @exm-4-integrador vuelve al quiosco, demuestra por qué falla y lo corrige con **una** barra.
+
+\Needspace{12\baselineskip}
+
+## Objetivos y conocimientos previos
+
+Al terminar el capítulo, el lector podrá:
+
+1. Escribir la matriz de rigidez de una barra con cualquier orientación, y justificar cada uno de sus términos.
+2. Ensamblar la matriz de una armadura mediante una tabla de destinos, sin formar $\mat{B}$.
+3. Calcular desplazamientos, reacciones y fuerzas de barra, también con temperatura, errores de fabricación y apoyos inclinados.
+4. Pasar del plano al espacio sin cambiar el método.
+5. Demostrar que una armadura es estable, o encontrar su mecanismo.
+6. Reconocer cuándo el modelo de barras articuladas deja de ser válido.
+
+Se usan la rigidez axial $EA/L$ (@eq-kbarra), el alargamiento de una barra inclinada (@eq-3-alargamiento), la contragradiencia (@thm-3-contra) y la relación entre cargas y mecanismos (@thm-3-admisibles).
+
+## Matemática necesaria {#sec-4-matematica}
+
+### Cosenos directores
+
+Una barra va del nudo $i$, en $\vet{x}_i$, al nudo $j$, en $\vet{x}_j$. Su longitud y su dirección son
+$$
+L=\lVert\vet{x}_j-\vet{x}_i\rVert,\qquad \vet{n}=\frac{\vet{x}_j-\vet{x}_i}{L}.
+$$ {#eq-4-n}
+Las componentes de $\vet{n}$ se llaman [cosenos directores]{.indice}, porque cada una es el coseno del ángulo entre la barra y un eje. En efecto, el producto escalar de dos vectores unitarios es el coseno del ángulo que forman, y $\vet{n}\T\vet{e}_x=n_x$. Como $\vet{n}$ es unitario, $n_x^2+n_y^2+n_z^2=1$. En el plano, $\vet{n}=[\,c\;\;s_\alpha\,]\T$, con la notación del capítulo 3.
+
+**Ejemplo numérico.** De $(0,0,0)$ a $(2,3,6)$ m hay $L=\sqrt{4+9+36}=\qty{7}{\m}$ y $\vet{n}=\frac17[\,2\;\;3\;\;6\,]\T$. Los ángulos con los ejes son $73.4^\circ$, $64.6^\circ$ y $31.0^\circ$. No suman $180^\circ$ ni ninguna otra cantidad fija; la que está fija es la suma de los **cuadrados** de los cosenos.
+
+### Rotaciones y matrices ortogonales
+
+Un mismo desplazamiento tiene componentes distintas en ejes distintos. Si los ejes locales $\loc{x},\loc{y}$ se obtienen girando los globales un ángulo $\alpha$, cada componente local es la proyección del vector sobre el eje correspondiente:
+$$
+\begin{bmatrix}\loc{u}\\\loc{v}\end{bmatrix}=\mat{R}\begin{bmatrix}u\\v\end{bmatrix},\qquad \mat{R}=\begin{bmatrix}c&s_\alpha\\-s_\alpha&c\end{bmatrix}.
+$$ {#eq-4-r}
+Las **filas** de $\mat{R}$ son los ejes locales escritos en componentes globales. En el espacio la regla es la misma, con tres filas.
+
+::: {#def-4-ortogonal}
+## Matriz ortogonal
+
+Una matriz cuadrada $\mat{R}$ es [ortogonal]{.indice entrada="matriz!ortogonal"} si $\mat{R}\mat{R}\T=\mat{I}$, es decir, si sus filas son vectores unitarios y perpendiculares entre sí.
+:::
+
+::: {#lem-4-ortogonal}
+## Propiedades de las matrices ortogonales
+
+Si $\mat{R}$ es ortogonal:
+
+(a) $\mat{R}^{-1}=\mat{R}\T$, y por tanto también $\mat{R}\T\mat{R}=\mat{I}$.
+
+(b) Conserva productos escalares y longitudes: $(\mat{R}\vet{a})\T(\mat{R}\vet{b})=\vet{a}\T\vet{b}$.
+:::
+
+::: {.proof}
+*Parte (a).* De $\mat{R}\mat{R}\T=\mat{I}$ se deduce que las columnas de $\mat{R}$ generan todo el espacio: cualquier $\vet{b}$ es $\mat{R}(\mat{R}\T\vet{b})$. Una matriz cuadrada de rango completo es invertible. Al multiplicar $\mat{R}\mat{R}\T=\mat{I}$ por $\mat{R}^{-1}$ a la izquierda queda $\mat{R}\T=\mat{R}^{-1}$. Entonces $\mat{R}\T\mat{R}=\mat{R}^{-1}\mat{R}=\mat{I}$.
+
+*Parte (b).* $(\mat{R}\vet{a})\T(\mat{R}\vet{b})=\vet{a}\T\mat{R}\T\mat{R}\vet{b}=\vet{a}\T\vet{b}$. Con $\vet{a}=\vet{b}$ se obtiene la conservación de la longitud.
+:::
+
+La parte (b) dice lo esperable: cambiar de ejes no cambia el vector, solo su descripción. La (a) es una comodidad enorme, porque deshacer el giro no exige resolver ningún sistema.
+
+### El proyector sobre una recta {#sec-4-proyector}
+
+El producto $\vet{n}\T\vet{a}$ es un número. En orden inverso, $\vet{n}\vet{n}\T$ es una **matriz**: el elemento $(i,j)$ vale $n_in_j$. Al aplicarla a un vector,
+$$
+(\vet{n}\vet{n}\T)\vet{a}=\vet{n}\,(\vet{n}\T\vet{a}).
+$$
+Primero mide cuánto avanza $\vet{a}$ en la dirección $\vet{n}$; después construye un vector de ese tamaño en esa dirección. Es la **proyección** de $\vet{a}$ sobre la recta.
+
+::: {#lem-4-proyector}
+## Proyector
+
+Si $\vet{n}$ es unitario, $\mat{P}=\vet{n}\vet{n}\T$ es simétrica, cumple $\mat{P}^2=\mat{P}$, tiene rango uno y traza uno. Anula los vectores perpendiculares a $\vet{n}$, y solo esos.
+:::
+
+::: {.proof}
+$\mat{P}\T=(\vet{n}\vet{n}\T)\T=\vet{n}\vet{n}\T$. Además, $\mat{P}^2=\vet{n}(\vet{n}\T\vet{n})\vet{n}\T=\vet{n}\vet{n}\T$, porque $\vet{n}\T\vet{n}=1$. Todo producto $\mat{P}\vet{a}$ es múltiplo de $\vet{n}$, y $\mat{P}\vet{n}=\vet{n}\neq\vet{0}$: el rango es uno. La traza es $\sum n_i^2=1$. Por último, $\vet{n}(\vet{n}\T\vet{a})=\vet{0}$ equivale a $\vet{n}\T\vet{a}=0$, porque $\vet{n}$ no es nulo.
+:::
+
+**Ejemplo numérico.** Con $\vet{n}=[\,0.8\;\;0.6\,]\T$,
+$$
+\mat{P}=\begin{bmatrix}0.64&0.48\\0.48&0.36\end{bmatrix},\qquad
+\mat{P}\begin{bmatrix}1\\0\end{bmatrix}=\begin{bmatrix}0.64\\0.48\end{bmatrix},\qquad
+\mat{P}\begin{bmatrix}-0.6\\0.8\end{bmatrix}=\begin{bmatrix}0\\0\end{bmatrix}.
+$$
+Un vector horizontal unitario proyecta $0.8$ sobre la barra, y $0.8\,\vet{n}=[\,0.64\;\;0.48\,]\T$. El perpendicular desaparece. Con una rigidez delante, esta matriz **será** la de la barra.
+
+## La idea física antes de las ecuaciones {#sec-4-idea}
+
+Una barra inclinada está articulada a un suelo fijo. Su extremo superior se mueve una cantidad $u$ en horizontal (@fig-4-idea). ¿Qué fuerza hay que aplicar?
+
+::: {#fig-4-idea}
+```{=latex}
+\begin{tikzpicture}
+  \foreach\k/\t in{0/{(a) Proyectar},4.9/{(b) Estirar},9.8/{(c) Descomponer}}{\begin{scope}[shift={(\k,0)}]
+    \pic at(0,0){fijo};\draw[barra](0,0)--(2.4,1.8);\node[nudo]at(2.4,1.8){};\node[font=\small]at(1.4,-1){\t};\end{scope}}
+  \draw[despl](2.4,1.8)--(3.6,1.8)node[midway,above]{$u$};
+  \draw[gris,dashed](2.4,1.8)--(3.4,2.55);\draw[gris,densely dotted](3.6,1.8)--(3.168,2.376);
+  \draw[azul,line width=1.4pt](2.4,1.8)--(3.168,2.376);\node[azul,font=\small]at(2.3,2.45){$d=cu$};
+  \draw[gris](.7,0)arc(0:36.87:.7);\node[gris,font=\small]at(.95,.32){$\alpha$};\draw[gris](0,0)--(1.1,0);
+  \begin{scope}[shift={(4.9,0)}]\draw[carga,line width=1.2pt](2.4,1.8)--(3.36,2.52);\node[terra,font=\small]at(2.2,2.45){$s=k\,d$};\end{scope}
+  \begin{scope}[shift={(9.8,0)}]\draw[carga,line width=1.2pt](2.4,1.8)--(3.36,1.8)node[right]{$cs$};\draw[carga,line width=1.2pt](2.4,1.8)--(2.4,2.52)node[above]{$s_\alpha s$};
+  \draw[gris,dashed](2.4,2.52)--(3.36,2.52)--(3.36,1.8);\end{scope}
+\end{tikzpicture}
+```
+De un desplazamiento horizontal a las dos componentes de la fuerza, en tres pasos.
+:::
+
+1. **Proyectar.** De todo el movimiento, solo la parte alineada con la barra la alarga: $d=c\,u$. El resto la hace girar, y girar no cuesta fuerza.
+2. **Estirar.** El alargamiento produce una tracción $s=k\,d=k\,c\,u$, con $k=EA/L$.
+3. **Descomponer.** La barra solo puede empujar o tirar en su dirección. La fuerza exterior tiene entonces componentes $f_x=c\,s=kc^2u$ y $f_y=s_\alpha\,s=kc\,s_\alpha u$.
+
+El primer coseno aparece al **medir** el movimiento y el segundo, al **repartir** la fuerza. Por eso la rigidez de una barra inclinada lleva $c^2$ y no $c$.
+
+También aparece una fuerza vertical, aunque el movimiento es horizontal. No es una rareza: para que el nudo avance en horizontal exacto, alguien debe impedir que la barra lo arrastre hacia abajo. Ese acoplamiento es el término cruzado $c\,s_\alpha$.
+
+::: {.idea-clave titulo="Proyectar, estirar, descomponer"}
+Todo el capítulo repite estos tres pasos. En símbolos, son los tres factores de $\vet{f}=\mat{B}\T\,(\mat{S}\,(\mat{B}\vet{u}))$, leídos de derecha a izquierda.
+:::
+
+## La barra en sus propios ejes {#sec-4-local}
+
+### Hipótesis
+
+Se mantienen las hipótesis del capítulo 1 y se añaden dos, propias de las armaduras:
+
+- **(A1)** Las barras son rectas, de sección constante, y se unen en articulaciones sin rozamiento, con los ejes concurrentes en el nudo.
+- **(A2)** Las cargas actúan solo en los nudos.
+
+De ellas se deduce que cada barra trabaja solo con fuerza axial. Una barra sin carga intermedia y con momento nulo en sus dos extremos cumple $M(0)=M(L)=0$ y $M''=q=0$. Un momento lineal que se anula en dos puntos es nulo en toda la barra, y también lo es $V=M'$.
+
+### Rigidez axial
+
+Sea $\loc{u}(\loc{x})$ el desplazamiento axial. Sin carga axial repartida, el equilibrio de una rebanada es $N'=0$. Con $N=EA\,\loc{u}'$ queda
+$$
+EA\,\dvn{\loc{u}}{\loc{x}}{2}=0\quad\Rightarrow\quad \loc{u}(\loc{x})=\loc{u}_1+\frac{\loc{u}_2-\loc{u}_1}{L}\,\loc{x}.
+$$
+La solución exacta es lineal, y la fuerza es constante: $s=EA(\loc{u}_2-\loc{u}_1)/L$. Las fuerzas en los extremos son $\loc{f}_{x1}=-s$ y $\loc{f}_{x2}=s$. Los movimientos perpendiculares, $\loc{v}_1$ y $\loc{v}_2$, no producen fuerza en primer orden. Con las cuatro componentes,
+$$
+\begin{bmatrix}\loc{f}_{x1}\\\loc{f}_{y1}\\\loc{f}_{x2}\\\loc{f}_{y2}\end{bmatrix}
+=\frac{EA}{L}\begin{bmatrix}1&0&-1&0\\0&0&0&0\\-1&0&1&0\\0&0&0&0\end{bmatrix}
+\begin{bmatrix}\loc{u}_1\\\loc{v}_1\\\loc{u}_2\\\loc{v}_2\end{bmatrix},\qquad \loc{\vet{f}}=\loc{\mat{k}}\,\loc{\vet{u}}.
+$$ {#eq-4-klocal}
+
+Es la matriz de un resorte, con filas y columnas nulas añadidas. Los ceros no son un descuido: dicen que una barra articulada no se opone a que su extremo se mueva de costado. Dentro de una armadura, esa resistencia deberá darla **otra** barra. Si ninguna lo hace, habrá un mecanismo.
+
+## La barra en ejes globales {#sec-4-global}
+
+### La transformación
+
+Cada barra tiene sus ejes, pero los nudos son compartidos. Para sumar fuerzas en un nudo hay que expresarlas todas en los mismos ejes. Se aplica la @eq-4-r a los dos extremos:
+$$
+\loc{\vet{u}}=\mat{T}\vet{u},\qquad \mat{T}=\begin{bmatrix}\mat{R}&\mat{0}\\\mat{0}&\mat{R}\end{bmatrix}.
+$$ {#eq-4-t}
+Como $\mat{R}$ es ortogonal, $\mat{T}$ también lo es: $\mat{T}\mat{T}\T$ es una matriz de bloques $\mat{R}\mat{R}\T=\mat{I}$.
+
+::: {#thm-4-rigidez}
+## Rigidez de una barra con orientación cualquiera
+
+(a) En ejes globales, la rigidez de la barra es
+$$
+\mat{k}=\mat{T}\T\,\loc{\mat{k}}\,\mat{T}.
+$$ {#eq-4-tkt}
+
+(b) En el plano y en el espacio, su forma explícita es
+$$
+\mat{k}=\frac{EA}{L}\begin{bmatrix}\vet{n}\vet{n}\T&-\vet{n}\vet{n}\T\\-\vet{n}\vet{n}\T&\vet{n}\vet{n}\T\end{bmatrix}.
+$$ {#eq-4-kglobal}
+:::
+
+::: {.proof}
+*Parte (a), por equilibrio.* Las fuerzas en los extremos se descomponen en ejes locales igual que los desplazamientos: $\loc{\vet{f}}=\mat{T}\vet{f}$. Se sustituyen ambas en la @eq-4-klocal: $\mat{T}\vet{f}=\loc{\mat{k}}\,\mat{T}\vet{u}$. Se multiplica por $\mat{T}\T=\mat{T}^{-1}$ (@lem-4-ortogonal) y resulta $\vet{f}=\mat{T}\T\loc{\mat{k}}\,\mat{T}\vet{u}$.
+
+*Parte (a), por energía.* La energía de la barra no depende de los ejes con que se describa:
+$$
+U=\tfrac12\loc{\vet{u}}\T\loc{\mat{k}}\,\loc{\vet{u}}=\tfrac12\vet{u}\T(\mat{T}\T\loc{\mat{k}}\,\mat{T})\vet{u}.
+$$
+Por el primer teorema de Castigliano (@thm-2-castigliano), las fuerzas nodales son las derivadas de $U$. La derivada de $\frac12\vet{u}\T\mat{A}\vet{u}$, con $\mat{A}$ simétrica, es $\mat{A}\vet{u}$. Resulta la misma matriz. Este camino no usa que $\mat{T}$ sea ortogonal, y servirá cuando no lo sea.
+
+*Parte (b).* Se escribe el alargamiento con un vector. La primera fila de $\mat{R}$ es $\vet{n}\T$, de modo que el alargamiento es
+$$
+d=\loc{u}_2-\loc{u}_1=\vet{b}\T\vet{u},\qquad \vet{b}=\begin{bmatrix}-\vet{n}\\\vet{n}\end{bmatrix}.
+$$
+La energía es $U=\frac12\frac{EA}{L}d^2=\frac12\vet{u}\T\left(\frac{EA}{L}\vet{b}\vet{b}\T\right)\vet{u}$. La matriz simétrica de una forma cuadrática es única: si $\vet{u}\T(\mat{A}-\mat{A}')\vet{u}=0$ para todo $\vet{u}$, tomar $\vet{u}=\vet{e}_i$ y $\vet{u}=\vet{e}_i+\vet{e}_j$ muestra que todos los elementos de la diferencia son nulos. Luego $\mat{k}=\frac{EA}{L}\vet{b}\vet{b}\T$, que al desarrollarse por bloques es la @eq-4-kglobal.
+:::
+
+En el plano, con $\vet{n}=[\,c\;\;s_\alpha\,]\T$, la forma desarrollada es
+$$
+\mat{k}=\frac{EA}{L}\begin{bmatrix}c^2&cs_\alpha&-c^2&-cs_\alpha\\cs_\alpha&s_\alpha^2&-cs_\alpha&-s_\alpha^2\\-c^2&-cs_\alpha&c^2&cs_\alpha\\-cs_\alpha&-s_\alpha^2&cs_\alpha&s_\alpha^2\end{bmatrix}.
+$$ {#eq-4-kplana}
+
+La primera columna son las fuerzas para mover el extremo 1 una unidad en $x$. Sus términos $c^2$ y $cs_\alpha$ son los de la @fig-4-idea. Para trabajar a mano conviene recordar solo el bloque $\frac{EA}{L}\vet{n}\vet{n}\T$: la matriz completa es ese bloque con signos $+,-,-,+$.
+
+::: {#cor-4-propiedades}
+## Propiedades de la matriz de una barra
+
+La matriz de la @eq-4-kglobal:
+
+(a) es simétrica, semidefinida positiva y de rango uno;
+
+(b) no cambia si se intercambia el orden de los nudos, salvo la permutación de sus bloques;
+
+(c) tiene traza $2EA/L$ con cualquier orientación.
+:::
+
+::: {.proof}
+*Parte (a).* $\mat{k}=\frac{EA}{L}\vet{b}\vet{b}\T$ es simétrica, y $\vet{u}\T\mat{k}\vet{u}=\frac{EA}{L}(\vet{b}\T\vet{u})^2\ge0$. Todo producto $\mat{k}\vet{u}$ es múltiplo de $\vet{b}$: el rango es uno.
+
+*Parte (b).* Recorrer la barra al revés cambia $\vet{n}$ por $-\vet{n}$, y $(-\vet{n})(-\vet{n})\T=\vet{n}\vet{n}\T$. Los cuatro bloques conservan su valor.
+
+*Parte (c).* Cada bloque diagonal aporta $\frac{EA}{L}\operatorname{tr}(\vet{n}\vet{n}\T)=\frac{EA}{L}$ por el @lem-4-proyector.
+:::
+
+El rango uno merece una lectura física. Una barra plana tiene cuatro movimientos, y solo **uno** le cuesta energía: estirarse. Los otros tres son dos traslaciones y un giro. En el espacio son seis movimientos y cinco gratuitos.
+
+### El caso conductor: la armadura triangular {#sec-4-triangulo}
+
+La armadura de la @fig-4-triangulo acompañará toda la teoría. El nudo 1 es fijo y el 2 puede deslizar en horizontal. El cordón 1 tiene $A=\qty{800}{\mm\squared}$ y los pares 2 y 3, $\qty{1000}{\mm\squared}$, con $E=\qty{200}{\GPa}$. Las cargas son $H=\qty{16}{\kN}$ y $V=\qty{48}{\kN}$.
+
+::: {#fig-4-triangulo}
+```{=latex}
+\begin{tikzpicture}[scale=.95]
+  \pic at(0,0){fijo};\pic at(8,0){movil};
+  \draw[barra](0,0)--node[above,font=\small]{barra 1}(8,0);\draw[barra](0,0)--node[above left,font=\small]{barra 2}(4,3)--node[above right,font=\small]{barra 3}(8,0);
+  \foreach\x/\y/\n/\p in{0/0/1/above left,8/0/2/above right,4/3/3/below}{\node[nudo]at(\x,\y){};\node[\p,font=\small,inner sep=5pt]at(\x,\y){\n};}
+  \draw[carga,line width=1.2pt](4,4.2)node[right]{$V=48$ kN}--(4,3.12);\draw[carga,line width=1.2pt](2.8,3)node[left]{$H=16$ kN}--(3.88,3);
+  \draw[cota](0,-1.05)--node[fill=white,font=\small]{4 m}(4,-1.05);\draw[cota](4,-1.05)--node[fill=white,font=\small]{4 m}(8,-1.05);\draw[cota](9.4,0)--node[fill=white,font=\small]{3 m}(9.4,3);
+  \draw[despl](8.1,.02)--(8.9,.02)node[above]{$u_2$};
+\end{tikzpicture}
+```
+Caso conductor. Movimientos libres: $u_2$, $u_3$ y $v_3$.
+:::
+
+| Barra | Nudos | $L$ (m) | $EA/L$ (kN/mm) | $\vet{n}$ | $\frac{EA}{L}\vet{n}\vet{n}\T$ (kN/mm) |
+|:--:|:--:|:--:|:--:|:--:|:------------:|
+| 1 | 1–2 | 8 | 20 | $(1,\;0)$ | $\begin{bmatrix}20&0\\0&0\end{bmatrix}$ |
+| 2 | 1–3 | 5 | 40 | $(0.8,\;0.6)$ | $\begin{bmatrix}25.6&19.2\\19.2&14.4\end{bmatrix}$ |
+| 3 | 2–3 | 5 | 40 | $(-0.8,\;0.6)$ | $\begin{bmatrix}25.6&-19.2\\-19.2&14.4\end{bmatrix}$ |
+
+: Datos y bloques de rigidez del caso conductor {#tbl-4-bloques tbl-colwidths="[9,10,10,18,18,35]"}
+
+En la barra 2, por ejemplo, $40(0.8)^2=25.6$, $40(0.8)(0.6)=19.2$ y $40(0.6)^2=14.4$. *Control:* la traza de cada bloque es su $EA/L$: $25.6+14.4=40$.
+
+## Ensamblaje por numeración de grados de libertad {#sec-4-ensamblaje}
+
+### La tabla de destinos
+
+En el capítulo 1, cada elemento ocupaba dos filas y dos columnas de $\mat{K}$. Ahora ocupa cuatro en el plano y seis en el espacio. La regla es la misma: cada término se suma en el lugar que le corresponde a sus dos movimientos.
+
+Si cada nudo tiene $g$ movimientos ($g=2$ en el plano, $g=3$ en el espacio), los del nudo $a$ reciben los números
+$$
+g(a-1)+1,\;\ldots,\;g\,a .
+$$ {#eq-4-destinos}
+La [tabla de destinos]{.indice} de una barra es la lista de los números de su primer nudo seguida de la de su segundo nudo.
+
+*Caso conductor.* El orden global es $(u_1,v_1,u_2,v_2,u_3,v_3)$, del 1 al 6.
+
+| Barra | Nudos | Fila local 1 | 2 | 3 | 4 |
+|:--:|:--:|:--:|:--:|:--:|:--:|
+| 1 | 1–2 | 1 | 2 | 3 | 4 |
+| 2 | 1–3 | 1 | 2 | 5 | 6 |
+| 3 | 2–3 | 3 | 4 | 5 | 6 |
+
+: Destinos de las filas y columnas de cada barra {#tbl-4-destinos}
+
+El término $(1,3)$ de la barra 2, que vale $-25.6$, va a la fila 1 y la columna 5. El término $(3,3)$ de la barra 3, $+25.6$, va a la posición $(5,5)$, donde se encuentra con el $(3,3)$ de la barra 2: $25.6+25.6=51.2$. El resultado, en kN/mm, es
+$$
+\mat{K}=\begin{bmatrix}
+45.6&19.2&-20&0&-25.6&-19.2\\
+19.2&14.4&0&0&-19.2&-14.4\\
+-20&0&45.6&-19.2&-25.6&19.2\\
+0&0&-19.2&14.4&19.2&-14.4\\
+-25.6&-19.2&-25.6&19.2&51.2&0\\
+-19.2&-14.4&19.2&-14.4&0&28.8
+\end{bmatrix}.
+$$ {#eq-4-ktriangulo}
+*Controles.* Es simétrica. La traza vale $200=2(20+40+40)$, como exige el @cor-4-propiedades. En cada fila, los términos de las columnas $u$ suman cero, y los de las columnas $v$, también: una traslación de toda la armadura no produce fuerzas.
+
+El cero de la posición $(5,6)$ tiene una explicación: las barras 2 y 3 son simétricas respecto de la vertical, y sus acoplamientos $\pm19.2$ se cancelan.
+
+### Por qué el procedimiento es correcto
+
+La tabla de destinos es una forma práctica de escribir una matriz $\mat{L}^e$ de ceros y unos que extrae de $\vet{u}$ los movimientos de la barra $e$: $\vet{u}^e=\mat{L}^e\vet{u}$.
+
+::: {#thm-4-ensamblaje}
+## Ensamblaje directo
+
+La rigidez de la armadura es
+$$
+\mat{K}=\sum_e{\mat{L}^e}\T\,\mat{k}^e\,\mat{L}^e=\mat{B}\T\mat{S}\,\mat{B},
+$$ {#eq-4-ensamblaje}
+y el producto ${\mat{L}^e}\T\mat{k}^e\mat{L}^e$ coloca cada término $(p,q)$ de $\mat{k}^e$ en la fila y la columna que indica la tabla de destinos.
+:::
+
+::: {.proof}
+*Primera igualdad.* La energía de la armadura es la suma de las de sus barras:
+$$
+U=\sum_e\tfrac12{\vet{u}^e}\T\mat{k}^e\vet{u}^e=\tfrac12\vet{u}\T\Big(\sum_e{\mat{L}^e}\T\mat{k}^e\mat{L}^e\Big)\vet{u}.
+$$
+Las cargas nodales son sus derivadas (@thm-2-castigliano), luego $\vet{f}=\mat{K}\vet{u}$ con la matriz del paréntesis.
+
+*Segunda igualdad.* La fila $e$ de $\mat{B}$ da el alargamiento de la barra en función de todos los movimientos: es ${\vet{b}^e}\T\mat{L}^e$. Entonces $\mat{B}\T\mat{S}\mat{B}=\sum_ek_e(\,{\mat{L}^e}\T\vet{b}^e)({\vet{b}^e}\T\mat{L}^e)=\sum_e{\mat{L}^e}\T(k_e\vet{b}^e{\vet{b}^e}\T)\mat{L}^e$, y el paréntesis es $\mat{k}^e$ por el @thm-4-rigidez.
+
+*Colocación.* La fila $p$ de $\mat{L}^e$ tiene un solo uno, en la columna $t_p$, el destino de la fila local $p$. El elemento $(r,c)$ del triple producto es $\sum_{p,q}L^e_{pr}\,k^e_{pq}\,L^e_{qc}$. Cada sumando es nulo salvo si $r=t_p$ y $c=t_q$. Así, $k^e_{pq}$ llega a la posición $(t_p,t_q)$ y a ninguna otra.
+:::
+
+En la práctica nunca se forman $\mat{B}$ ni $\mat{L}^e$: serían tablas enormes llenas de ceros. Se recorre la lista de barras y se suma cada bloque en su sitio. El trabajo crece en proporción al número de barras.
+
+**La forma de $\mat{K}$ refleja el dibujo.** El bloque que une los nudos $a$ y $b$ es distinto de cero solo si una barra los conecta. En una armadura grande, cada nudo tiene pocas vecinas y casi todos los bloques son nulos. El capítulo 11 aprovechará esos ceros. También permite revisar una matriz de un vistazo: un cero donde hay una barra, o al revés, delata un nudo mal numerado.
+
+## Apoyos, desplazamientos, reacciones y fuerzas {#sec-4-solucion}
+
+### Separar y resolver
+
+La partición es la del capítulo 1 (@eq-particion). Con apoyos fijos, se conservan las filas y columnas de los movimientos libres.
+
+*Caso conductor.* Son libres $u_2$, $u_3$ y $v_3$: los números 3, 5 y 6. De la @eq-4-ktriangulo,
+$$
+\begin{bmatrix}45.6&-25.6&19.2\\-25.6&51.2&0\\19.2&0&28.8\end{bmatrix}\begin{bmatrix}u_2\\u_3\\v_3\end{bmatrix}=\begin{bmatrix}0\\16\\-48\end{bmatrix}.
+$$ {#eq-4-triangulo}
+La segunda fila da $u_3=0.3125+0.5\,u_2$ y la tercera, $v_3=-1.6667-0.6667\,u_2$. Al llevarlas a la primera,
+$$
+(45.6-12.8-12.8)\,u_2-8-32=0\quad\Rightarrow\quad u_2=\qty{2.000}{\mm},
+$$
+y después $u_3=\qty{1.3125}{\mm}$ y $v_3=\qty{-3.000}{\mm}$.
+
+### Fuerzas de las barras
+
+No hace falta volver a los ejes locales. La fuerza de una barra es la proyección del desplazamiento relativo, por su rigidez:
+$$
+s=\frac{EA}{L}\left[\vet{n}\T(\vet{u}_j-\vet{u}_i)-d_0\right],
+$$ {#eq-4-fuerza}
+donde $d_0$ es el alargamiento impuesto, si lo hay. Un valor positivo indica tracción.
+
+*Caso conductor.*
+$$
+\begin{aligned}
+s_1&=20(2.000)=\qty{40}{\kN},\\
+s_2&=40\,[0.8(1.3125)+0.6(-3.000)]=40(-0.750)=\qty{-30}{\kN},\\
+s_3&=40\,[-0.8(1.3125-2.000)+0.6(-3.000)]=40(-1.250)=\qty{-50}{\kN}.
+\end{aligned}
+$$
+
+### Reacciones
+
+Salen de las filas que se apartaron, $\vet{r}=\mat{K}_{rl}\vet{u}_l+\mat{K}_{rr}\vet{u}_r-\vet{f}_r$. Las filas 1, 2 y 4 dan
+$$
+\begin{aligned}
+r_{x1}&=-20(2)-25.6(1.3125)-19.2(-3)=\qty{-16.0}{\kN},\\
+r_{y1}&=-19.2(1.3125)-14.4(-3)=\qty{18.0}{\kN},\\
+r_{y2}&=-19.2(2)+19.2(1.3125)-14.4(-3)=\qty{30.0}{\kN}.
+\end{aligned}
+$$
+*Verificación con la estática,* que no usa rigideces: $18+30=48$, $-16+16=0$ y, con momentos respecto del nudo 1, $30(8)=\qty{240}{\kN\m}=48(4)+16(3)$.
+
+La armadura es isostática, así que las fuerzas podían hallarse sin matrices. Los desplazamientos, no.
+
+### Temperatura y errores de fabricación {#sec-4-termica}
+
+La @eq-3-krigidez añade a las cargas el vector $\mat{B}\T\mat{S}\vet{d}_0$. Por barras, cada una aporta en sus extremos
+$$
+\vet{f}^e_{\mathrm{eq}}=\frac{EA}{L}\,d_0\begin{bmatrix}-\vet{n}\\\vet{n}\end{bmatrix},\qquad d_0=\alpha\,\Delta T\,L\ \text{ o }\ d_0=\text{error de longitud}.
+$$ {#eq-4-termica}
+La barra que quiere alargarse **empuja** sus nudos hacia fuera. Estas fuerzas se ensamblan con la misma tabla de destinos. Al final, la @eq-4-fuerza resta $d_0$: olvidar esa resta es el error más común, como advirtió el capítulo 3.
+
+### Apoyos inclinados {#sec-4-inclinado}
+
+Un rodillo sobre un plano inclinado no fija $u$ ni $v$, sino una combinación de ambos. Las filas de $\mat{K}$ no pueden separarse. La solución es describir **ese** nudo con otros ejes: uno a lo largo del plano, $\vet{t}$, y otro normal, $\vet{m}$. Si $q$ es el avance sobre el plano y el movimiento normal es nulo, $\vet{u}_a=\vet{t}\,q$.
+
+Al reunir los movimientos libres en un vector $\vet{q}$, existe una matriz con $\vet{u}=\mat{A}\vet{q}$. Por contragradiencia (@thm-3-contra),
+$$
+\mat{A}\T\mat{K}\,\mat{A}\,\vet{q}=\mat{A}\T\vet{f}.
+$$ {#eq-4-inclinado}
+
+*Por qué funciona.* La reacción es normal al plano, y su componente en la dirección $\vet{t}$ es cero. Al multiplicar por $\mat{A}\T$ se proyectan las ecuaciones sobre los movimientos posibles, y en ellos las reacciones no trabajan: desaparecen del sistema. La matriz $\mat{A}$ no es cuadrada, y no hace falta que lo sea. El @exm-4-inclinado lo aplica al caso conductor.
+
+::: {.nota-diseno titulo="No simule un rodillo inclinado con una barra muy rígida"}
+Es un truco frecuente: colocar una barra corta y casi infinitamente rígida en la dirección normal. Funciona con rigideces moderadas, pero números de tamaños muy distintos en $\mat{K}$ elevan el número de condición (@lem-3-condicion) y se pierden cifras. La transformación es exacta y no tiene ese riesgo.
+:::
+
+## Los ejes no importan {#sec-4-invariancia}
+
+La elección de los ejes globales es arbitraria. Un resultado físico no puede depender de ella. Conviene comprobar que el método lo respeta.
+
+::: {#thm-4-invariancia}
+## Invariancia ante una rotación de los ejes
+
+Se giran los ejes globales con una matriz ortogonal $\mat{Q}$: las componentes de todo vector pasan de $\vet{a}$ a $\vet{a}'=\mat{Q}\vet{a}$. Sea $\mathcal{Q}$ la matriz con un bloque $\mat{Q}$ por nudo. Entonces
+
+(a) $\mat{K}'=\mathcal{Q}\,\mat{K}\,\mathcal{Q}\T$ y $\vet{u}'=\mathcal{Q}\,\vet{u}$;
+
+(b) las fuerzas de las barras y la energía no cambian;
+
+(c) los valores propios de $\mat{K}$ no cambian.
+:::
+
+::: {.proof}
+*Parte (a).* Las direcciones giran con los ejes: $\vet{n}'=\mat{Q}\vet{n}$. La longitud no cambia (@lem-4-ortogonal). Cada bloque pasa a ser $\frac{EA}{L}\mat{Q}\vet{n}\vet{n}\T\mat{Q}\T$. Como todos los bloques $(a,b)$ de $\mat{K}$ se transforman igual, $\mat{K}'=\mathcal{Q}\mat{K}\mathcal{Q}\T$. Las cargas son $\vet{f}'=\mathcal{Q}\vet{f}=\mathcal{Q}\mat{K}\vet{u}=(\mathcal{Q}\mat{K}\mathcal{Q}\T)(\mathcal{Q}\vet{u})=\mat{K}'(\mathcal{Q}\vet{u})$. Los apoyos restringen los mismos movimientos físicos, descritos en los nuevos ejes, y la solución es única: $\vet{u}'=\mathcal{Q}\vet{u}$.
+
+*Parte (b).* $\vet{n}'\,\T(\vet{u}_j'-\vet{u}_i')=\vet{n}\T\mat{Q}\T\mat{Q}(\vet{u}_j-\vet{u}_i)=\vet{n}\T(\vet{u}_j-\vet{u}_i)$. Los alargamientos son iguales, y con ellos las fuerzas y la energía.
+
+*Parte (c).* Si $\mat{K}\vet{q}=\lambda\vet{q}$, entonces $\mat{K}'(\mathcal{Q}\vet{q})=\mathcal{Q}\mat{K}\vet{q}=\lambda(\mathcal{Q}\vet{q})$. El recíproco es igual con $\mathcal{Q}\T$.
+:::
+
+*Caso conductor.* Si se eligiera el eje $x$ a lo largo de la barra 2, los elementos de $\mat{K}$ serían otros. La traza seguiría siendo 200, y las barras seguirían teniendo 40, $-30$ y $\qty{-50}{\kN}$. La @sec-4-python lo comprueba con un giro cualquiera. Es una prueba excelente para un programa propio: **girar el modelo y comparar las fuerzas**. Detecta errores de signo en los cosenos que un modelo con barras horizontales y verticales no revela.
+
+## Armaduras espaciales {#sec-4-espacial}
+
+El @thm-4-rigidez se demostró sin decir cuántas componentes tiene $\vet{n}$. Al pasar al espacio cambia el tamaño, no el método:
+
+| | Plano | Espacio |
+|:-------------------------------|:----------:|:----------:|
+| Movimientos por nudo, $g$ | 2 | 3 |
+| Tamaño de $\mat{k}^e$ | $4\times4$ | $6\times6$ |
+| Movimientos de sólido rígido | 3 | 6 |
+| Barras mínimas para fijar un nudo nuevo | 2 | 3 |
+| Condición de conteo con $c$ restricciones | $n_e+c\ge2n_n$ | $n_e+c\ge3n_n$ |
+
+: Del plano al espacio, con $n_n$ nudos y $c$ movimientos restringidos {#tbl-4-planoespacio tbl-colwidths="[50,25,25]"}
+
+En el espacio, con $\vet{n}=[\,n_x\;\;n_y\;\;n_z\,]\T$, el bloque de la barra es
+$$
+\frac{EA}{L}\,\vet{n}\vet{n}\T=\frac{EA}{L}\begin{bmatrix}n_x^2&n_xn_y&n_xn_z\\n_xn_y&n_y^2&n_yn_z\\n_xn_z&n_yn_z&n_z^2\end{bmatrix}.
+$$ {#eq-4-bloque3d}
+
+**¿Y los ejes locales $\loc{y}$ y $\loc{z}$?** Para escribir $\mat{R}$ de $3\times3$ hay que elegir dos direcciones perpendiculares a la barra, y hay infinitas. No importa cuál se tome: sus filas multiplican a los ceros de $\loc{\mat{k}}$, y la @eq-4-bloque3d no las contiene. Una barra articulada no distingue si gira sobre su eje. Con las vigas del capítulo 7 será distinto, porque la sección tiene un lado fuerte y otro débil.
+
+**Un nudo sostenido por tres barras.** Si un único nudo libre se une al suelo con varias barras, la rigidez es la suma de los bloques, $\mat{K}=\sum_ek_e\vet{n}_e\vet{n}_e\T$. Es invertible si y solo si las direcciones $\vet{n}_e$ generan el espacio. En efecto, $\vet{u}\T\mat{K}\vet{u}=\sum k_e(\vet{n}_e\T\vet{u})^2$ se anula solo si $\vet{u}$ es perpendicular a todas. Con tres barras coplanarias existe un vector así, el normal al plano, y el nudo queda suelto en esa dirección. El @exm-4-tripode trabaja un trípode bien formado.
+
+::: {.error-frecuente titulo="Error frecuente: la armadura plana dentro de un modelo espacial"}
+Una armadura plana correcta es un mecanismo si se analiza en el espacio sin sujetar sus nudos fuera del plano: ninguna barra se opone a ese movimiento. No es un problema del programa. En la obra ocurre lo mismo, y por eso las cerchas necesitan arriostramiento lateral. Si se restringen esos movimientos en el modelo, hay que asegurarse de que en la realidad exista algo que los restrinja.
+:::
+
+## Estabilidad geométrica {#sec-4-estabilidad}
+
+### Los movimientos sin deformación
+
+Una armadura sin apoyos siempre puede moverse como un sólido. El siguiente teorema cuenta esos movimientos y da una cota para el número de barras.
+
+::: {#thm-4-rigidos}
+## Movimientos rígidos
+
+Los desplazamientos $\vet{u}_a=\vet{t}+\vet{\omega}\times\vet{x}_a$, con $\vet{t}$ y $\vet{\omega}$ constantes, no alargan ninguna barra en primer orden. Si los nudos no están todos en una recta, forman un espacio de dimensión 6; en el plano, con dos nudos distintos basta y la dimensión es 3. En consecuencia, para que una armadura libre no tenga otros mecanismos hacen falta al menos $3n_n-6$ barras en el espacio y $2n_n-3$ en el plano.
+:::
+
+::: {.proof}
+*No alargan.* El desplazamiento relativo es $\vet{u}_j-\vet{u}_i=\vet{\omega}\times(\vet{x}_j-\vet{x}_i)=L\,\vet{\omega}\times\vet{n}$. El producto vectorial es perpendicular a sus factores, luego $d=L\,\vet{n}\T(\vet{\omega}\times\vet{n})=0$.
+
+*Dimensión.* Hay que probar que parámetros distintos dan movimientos distintos o, por linealidad, que solo $\vet{t}=\vet{\omega}=\vet{0}$ deja quietos todos los nudos. Si $\vet{t}+\vet{\omega}\times\vet{x}_a=\vet{0}$ en todos, al restar la ecuación del nudo 1 queda $\vet{\omega}\times(\vet{x}_a-\vet{x}_1)=\vet{0}$. Entonces $\vet{\omega}$ es paralelo a todas las diferencias $\vet{x}_a-\vet{x}_1$. Si los nudos no están alineados, hay dos de ellas con direcciones distintas, y solo $\vet{\omega}=\vet{0}$ es paralelo a ambas. Después, $\vet{t}=\vet{0}$. En el plano, $\vet{\omega}$ es perpendicular al dibujo y nunca es paralelo a una diferencia no nula, así que bastan dos nudos. Los parámetros son 3 y 3 en el espacio; en el plano, 2 y 1.
+
+*Conteo.* Por la @eq-rango, $\dim\nucleo\mat{B}=g\,n_n-\rango\mat{B}\ge g\,n_n-n_e$. Si el núcleo contiene solo los movimientos rígidos, su dimensión es 6 o 3, y se despeja $n_e$.
+:::
+
+*Caso conductor.* Con tres nudos, $2(3)-3=3$ barras: las que hay. Los tres movimientos rígidos los impiden las tres restricciones de los apoyos.
+
+El conteo es **necesario, pero no suficiente**. Lo mostró el @exm-3-colineal con dos barras alineadas, y lo repite el quiosco. Hacen falta criterios que miren la geometría.
+
+### Armaduras simples: una garantía por construcción
+
+::: {#thm-4-simple}
+## Añadir un nudo
+
+A una armadura estable se le añade un nudo unido a ella por $g$ barras nuevas, cuyas direcciones son linealmente independientes: dos no alineadas en el plano, tres no coplanarias en el espacio. La nueva armadura es estable, y su grado de hiperestaticidad no cambia.
+:::
+
+::: {.proof}
+Se ordenan al final los $g$ movimientos del nudo nuevo y las $g$ barras nuevas. Las barras antiguas no tocan ese nudo, luego
+$$
+\mat{B}'=\begin{bmatrix}\mat{B}&\mat{0}\\\mat{D}&\mat{N}\end{bmatrix},
+$$
+donde las filas de $\mat{N}$, de $g\times g$, son las direcciones de las barras nuevas. Es invertible, porque son independientes. Si $\mat{B}'$ anula un movimiento $(\vet{u},\vet{u}_a)$, la primera fila da $\mat{B}\vet{u}=\vet{0}$. La armadura inicial es estable, luego $\vet{u}=\vet{0}$. La segunda se reduce a $\mat{N}\vet{u}_a=\vet{0}$, luego $\vet{u}_a=\vet{0}$. No hay mecanismos. Se han añadido $g$ barras y $g$ movimientos, así que $n_e-n_l$ no cambia, y con $g_m=0$ la @eq-conteo da el mismo $g_h$.
+:::
+
+Las que se obtienen repitiendo este paso a partir de un triángulo, o de un tetraedro en el espacio, se llaman [armaduras simples]{.indice entrada="armadura simple"}. Son estables sin necesidad de calcular ningún rango. El teorema sirve también al revés, para **desmontar** una armadura dudosa: se quita un nudo que tenga exactamente $g$ barras independientes, y se repite. Si se llega a algo evidentemente estable, la original lo es.
+
+En el quiosco el desmontaje no arranca: cada nudo del anillo tiene **cuatro** barras. No es una armadura simple. Hay que estudiarlo de otra manera.
+
+### El anillo poligonal: cuando la paridad decide {#sec-4-anillo}
+
+Se generaliza el quiosco. Un anillo horizontal con $n$ nudos iguales, de radio $a$, está a una altura $h$ sobre $n$ apoyos fijos repartidos en una circunferencia de radio $R$. Los apoyos están girados medio paso, y cada nudo del anillo se une a los dos más próximos. Hay $n$ barras de anillo y $2n$ puntales: $3n$ barras para $3n$ movimientos.
+
+::: {#thm-4-anillo}
+## Estabilidad del anillo poligonal
+
+Si $h\neq0$, la armadura es estable e isostática cuando $n$ es **impar**. Cuando $n$ es **par** tiene exactamente un mecanismo y una autotensión. En el mecanismo, los nudos del anillo se mueven alternadamente hacia fuera y hacia dentro.
+:::
+
+::: {.proof}
+Se describe el movimiento del nudo $k$ con sus componentes radial $\rho_k$, tangencial $\tau_k$ y vertical $w_k$. Sea $\varphi=\pi/n$ el medio paso.
+
+*Puntales.* En los ejes del nudo $k$, los dos apoyos vecinos están en $(R\cos\varphi,\;\pm R\sin\varphi,\;-h)$, y el nudo, en $(a,0,0)$. Los vectores de los apoyos al nudo son $(a-R\cos\varphi,\;\mp R\sin\varphi,\;h)$. Que ninguno se alargue exige
+$$
+(a-R\cos\varphi)\,\rho_k\mp R\sin\varphi\,\tau_k+h\,w_k=0 .
+$$
+Al restar las dos ecuaciones, $\tau_k=0$. Al sumarlas,
+$$
+w_k=-\frac{a-R\cos\varphi}{h}\,\rho_k .
+$$ {#eq-4-wk}
+Cada nudo conserva un solo movimiento posible, medido por $\rho_k$.
+
+*Anillo.* La barra entre los nudos $k$ y $k+1$ es horizontal y forma un ángulo $\varphi$ con la tangente en cada extremo. Un movimiento radial hacia fuera de cualquiera de los dos la alarga $\rho\sin\varphi$. Con $\tau=0$, su alargamiento es $(\rho_k+\rho_{k+1})\sin\varphi$. Debe ser nulo:
+$$
+\rho_{k+1}=-\rho_k .
+$$
+Los signos se alternan al recorrer el anillo. Tras $n$ pasos se vuelve al primer nudo, y $\rho_1=(-1)^n\rho_1$. Si $n$ es impar, $\rho_1=0$ y todo está quieto. Si $n$ es par, $\rho_1$ es arbitrario: hay exactamente un mecanismo.
+
+*Autotensiones.* Hay tantas barras como movimientos, luego $g_h=g_m$ por la @eq-conteo: ninguna si $n$ es impar y una si es par.
+:::
+
+::: {#fig-4-anillo}
+```{=latex}
+\begin{tikzpicture}[scale=.72]
+  \begin{scope}
+  \draw[gris!60,line width=1pt](3,3)--(1.5,0)--(3,-3)--(0,-1.5)--(-3,-3)--(-1.5,0)--(-3,3)--(0,1.5)--cycle;
+  \draw[gris!60,line width=1pt](1.5,0)--(0,1.5)--(-1.5,0)--(0,-1.5)--cycle;
+  \draw[deformada](2.1,0)--(0,.9)--(-2.1,0)--(0,-.9)--cycle;
+  \foreach\x/\y/\a/\b in{1.5/0/2.2/0,-1.5/0/-2.2/0,0/1.5/0/.8,0/-1.5/0/-.8}\draw[despl,line width=1.3pt](\x,\y)--(\a,\b);
+  \foreach\x/\y in{3/3,-3/3,-3/-3,3/-3}\node[nudo]at(\x,\y){};
+  \node[azul,font=\small]at(2.75,0){sube};\node[azul,font=\small]at(-2.75,0){sube};\node[azul,font=\small]at(0,2.0){baja};\node[azul,font=\small]at(0,-2.0){baja};
+  \node[font=\small]at(0,-3.9){(a) $n=4$: los signos cierran};
+  \end{scope}
+  \begin{scope}[shift={(9.6,0)}]
+  \foreach\k in{0,...,4}{\coordinate(a\k)at({90+72*\k}:1.6);\coordinate(b\k)at({126+72*\k}:3.3);}
+  \draw[gris!60,line width=1pt](a0)--(b0)--(a1)--(b1)--(a2)--(b2)--(a3)--(b3)--(a4)--(b4)--cycle;
+  \draw[barra](a0)--(a1)--(a2)--(a3)--(a4)--cycle;
+  \foreach\k in{0,...,4}{\node[nudo]at(b\k){};\node[nudo]at(a\k){};}
+  \foreach\k/\s in{0/+,1/-,2/+,3/-,4/+}\node[azul,font=\bfseries]at({90+72*\k}:2.15){$\s$};
+  \node[terra,font=\small]at(3.3,2.3){$+$ junto a $+$};\draw[terra,-{Latex[length=2mm]}](2.9,2.05)to[bend left=15](1.0,1.25);
+  \node[font=\small]at(0,-3.9){(b) $n=5$: los signos no cierran};
+  \end{scope}
+\end{tikzpicture}
+```
+Planta de dos anillos poligonales. Con un número par de lados, la alternancia es posible y hay un mecanismo. Con un número impar, dos vecinos tendrían el mismo signo, su barra se alargaría y el movimiento queda impedido.
+:::
+
+El resultado es sorprendente. Un quiosco pentagonal es estable, y uno cuadrado o hexagonal con el mismo detalle, no. Ningún conteo puede verlo, porque el conteo es $3n=3n$ en todos los casos.
+
+### Cargas que ocultan un mecanismo {#sec-4-ocultan}
+
+Con $n$ par, $\mat{K}$ no es invertible. ¿Por qué entonces el programa del primer apartado dio $\qty{4}{\mm}$?
+
+Se escribe la solución en la base de vectores propios de $\mat{K}$, ortonormales. Si $\mat{K}\vet{q}_i=\lambda_i\vet{q}_i$ y $\vet{u}=\sum c_i\vet{q}_i$, la ecuación $\mat{K}\vet{u}=\vet{f}$ multiplicada por $\vet{q}_i\T$ da $\lambda_ic_i=\vet{q}_i\T\vet{f}$. Por tanto,
+$$
+\vet{u}=\sum_i\frac{\vet{q}_i\T\vet{f}}{\lambda_i}\,\vet{q}_i .
+$$ {#eq-4-modos}
+
+Cada término es un modo de moverse. Su tamaño es el **trabajo** de la carga en ese modo dividido entre la rigidez que encuentra. Con un mecanismo, algún $\lambda_i$ es cero, y hay dos situaciones:
+
+- **La carga trabaja en el mecanismo.** El cociente es infinito. No hay equilibrio posible.
+- **La carga no trabaja en él.** El cociente es $0/0$. Hay equilibrio, y el @thm-3-admisibles lo confirma, pero la posición queda indeterminada. Cualquier perturbación mueve la estructura.
+
+La carga simétrica del quiosco es del segundo tipo: dos nudos suben y dos bajan lo mismo, y el trabajo total es nulo.
+
+Falta una pieza. Con $\lambda=0$ exacto, el programa habría avisado. En un modelo real, las coordenadas llevan pequeños errores, y $\lambda$ no es cero, sino **muy pequeño**. Si el nudo 5 está $\qty{10}{\mm}$ desplazado hacia un lado, el sistema tiene solución única, y el programa la entrega sin protestar. Bajo la carga simétrica es inofensiva. Bajo $\qty{12}{\kN}$ más en el nudo 5, el cociente se dispara hasta los cuarenta metros.
+
+::: {.idea-clave titulo="Que el programa responda no demuestra que la estructura sea estable"}
+Un mecanismo se busca, no se espera a que aparezca. Los tres controles son: el menor valor propio de $\mat{K}_{ll}$ comparado con el mayor; la forma de su vector propio, que **dibuja** el mecanismo; y una carga asimétrica de prueba, aunque el proyecto no la tenga.
+:::
+
+## Interpretación física y límites de validez {#sec-4-limites}
+
+La armadura ideal no existe: las uniones reales son placas soldadas o atornilladas, y las barras pesan. Aun así, el modelo funciona muy bien. Conviene saber por qué y hasta dónde.
+
+**Nudos rígidos y momentos secundarios.** Si las uniones impiden el giro relativo, las barras se flexionan al deformarse la armadura. Se estima en el caso conductor. La barra 2 gira porque su extremo se mueve de costado
+$$
+\Delta=-0.6(1.3125)+0.8(-3.000)=\qty{-3.19}{\mm},
+$$
+un ángulo $\psi=3.19/5000=6.4\times10^{-4}$. En el caso extremo de que los nudos no giren, la barra se deforma como la columna de la @eq-kcolumna: el momento en sus extremos es la mitad de la fuerza lateral por la longitud, $M=\frac12\left(\frac{12EI}{L^3}\right)\Delta L=6EI\psi/L$. En una sección simétrica de peralte $h_s$, el esfuerzo es
+$$
+\sigma_{\text{sec}}=\frac{M(h_s/2)}{I}=3E\psi\,\frac{h_s}{L}.
+$$ {#eq-4-secundario}
+Con $h_s=\qty{100}{\mm}$ resulta $3(200\,000)(6.4\times10^{-4})/50=\qty{7.7}{\MPa}$, frente a $30\,000/1000=\qty{30}{\MPa}$ de esfuerzo axial. No es despreciable, pero disminuye con la esbeltez $L/h_s$ y no se necesita para el equilibrio: si el material puede fluir localmente, se redistribuye. Con barras cortas y robustas, o con fatiga, hay que modelar un pórtico (capítulo 6).
+
+**Cargas entre nudos.** El peso propio, o una correa apoyada a mitad del cordón, flexiona la barra. En una barra articulada de longitud $L$ con carga transversal $w$, el momento central es $wL^2/8$. La práctica habitual es repartir la carga entre los dos nudos para el análisis global y sumar después esa flexión local al diseñar la barra. Omitir el segundo paso es un error inseguro.
+
+**Excentricidades.** Si los ejes de las barras no concurren, el nudo recibe un momento $N\,e$. Un descuido de $\qty{20}{\mm}$ con $\qty{100}{\kN}$ produce $\qty{2}{\kN\m}$.
+
+**Pandeo.** El modelo es lineal y trata igual tracción y compresión. Una barra comprimida puede pandear mucho antes de agotar su material. La carga crítica de Euler de una barra biarticulada, $\pi^2EI/L^2$ [@timoshenko1961], se deducirá en el capítulo 13. Aquí se comprueba **después** del análisis, barra por barra.
+
+**Desplazamientos grandes.** Las ecuaciones se plantean en la geometría inicial. En una armadura muy rebajada, el cambio de forma altera el equilibrio y la estructura puede invertirse de golpe. El @exm-4-rebajada mide cuándo hay que preocuparse.
+
+| Hipótesis | Si falla | Cómo se advierte | Qué hacer |
+|:--------------|:-----------------|:-----------------|:--------------|
+| Articulaciones | momentos secundarios | $L/h_s$ pequeño | pórtico (cap. 6) |
+| Carga en nudos | flexión local | correas entre nudos, peso propio | sumar $wL^2/8$ |
+| Ejes concurrentes | momento $Ne$ | detalle de la unión | corregir el detalle o incluirlo |
+| Sin pandeo | colapso de una barra comprimida | $N$ cercana a $\pi^2EI/L^2$ | comprobar cada barra |
+| Desplazamientos pequeños | reacción más blanda, inversión | flecha mayor que un 3 % de la altura | análisis no lineal |
+| Barras bilaterales | un cable no comprime | signo de $s$ | retirar la barra y repetir |
+
+: Límites del modelo de armadura {#tbl-4-limites tbl-colwidths="[21,26,28,25]"}
+
+\Needspace{14\baselineskip}
+
+## Procedimiento de cálculo {#sec-4-procedimiento}
+
+1. **Numerar** nudos y barras, fijar los ejes y anotar coordenadas, $E$ y $A$.
+2. **Comprobar la estabilidad**: conteo, armadura simple o rango. *Control:* imaginar una carga asimétrica.
+3. **Calcular** $L$, $\vet{n}$ y el bloque $\frac{EA}{L}\vet{n}\vet{n}\T$ de cada barra. *Control:* la traza del bloque es $EA/L$.
+4. **Ensamblar** con la tabla de destinos. *Control:* simetría, traza $2\sum EA/L$ y sumas nulas por dirección.
+5. **Formar las cargas**: nodales y equivalentes de temperatura o montaje (@eq-4-termica).
+6. **Aplicar los apoyos**; si alguno es inclinado, transformar (@eq-4-inclinado).
+7. **Resolver** $\mat{K}_{ll}\vet{u}_l=\vet{f}_l-\mat{K}_{lr}\vet{u}_r$. *Control:* menor valor propio y magnitud de los desplazamientos.
+8. **Obtener** fuerzas (@eq-4-fuerza) y reacciones. *Control:* equilibrio global y un corte.
+9. **Revisar las hipótesis**: pandeo, flexión local y tamaño de la flecha.
+
+{{< include _04-ejemplos.qmd >}}
+
+{{< include _04-cierre.qmd >}}

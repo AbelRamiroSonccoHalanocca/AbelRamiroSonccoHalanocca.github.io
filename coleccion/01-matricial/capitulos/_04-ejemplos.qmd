@@ -1,0 +1,556 @@
+## Ejemplos resueltos {#sec-4-ejemplos}
+
+### Nivel 1. Básico {.unnumbered}
+
+::: {#exm-4-barra}
+## Una barra en el espacio
+
+Una barra de acero, con $E=\qty{200}{\GPa}$ y $A=\qty{1715}{\mm\squared}$, une los nudos $i\,(0,0,0)$ y $j\,(2,3,6)$ m (@fig-4-ej1). Los desplazamientos son $\vet{u}_i=[\,0.3\;\;-0.2\;\;0\,]\T$ y $\vet{u}_j=[\,1.0\;\;0.5\;\;-1.4\,]\T$ mm. **Se piden** el bloque de rigidez, la fuerza de la barra y las fuerzas en sus extremos.
+:::
+
+::: {#fig-4-ej1 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[x={(-.42cm,-.3cm)},y={(.85cm,-.1cm)},z={(0cm,.62cm)}]
+  \draw[eje](0,0,0)--(3.4,0,0)node[left]{$x$};\draw[eje](0,0,0)--(0,4.4,0)node[right]{$y$};\draw[eje](0,0,0)--(0,0,6.6)node[above]{$z$};
+  \draw[gris,dashed](2,0,0)--(2,3,0)--(0,3,0)(2,3,0)--(2,3,6)(0,0,0)--(2,3,0);
+  \draw[barra](0,0,0)--(2,3,6);\node[nudo]at(0,0,0){};\node[nudo]at(2,3,6){};
+  \node[above left,font=\small]at(0,0,0){$i$};\node[above right,font=\small]at(2,3,6){$j$};
+  \draw[carga,line width=1.2pt](0,0,0)--(.7,1.05,2.1)node[left=3pt]{$\vet{n}$};
+  \node[gris,font=\small]at(1.15,-.35,0){2 m};\node[gris,font=\small]at(2.4,1.7,0){3 m};\node[gris,right,font=\small]at(2,3.05,3){6 m};
+\end{tikzpicture}
+```
+Barra del @exm-4-barra. La flecha es el vector unitario $\vet{n}$, ampliado.
+:::
+
+**Estrategia.** Con $\vet{n}$ y $EA/L$ basta para todo. Se calcula la fuerza por proyección y se comprueba con la matriz.
+
+**Solución.** $L=\sqrt{2^2+3^2+6^2}=\qty{7}{\m}$ y $\vet{n}=\frac17[\,2\;\;3\;\;6\,]\T$. La rigidez axial es $EA/L=200(1715)/7000=\qty{49}{\kN\per\mm}$. Como $49/7^2=1$, el bloque es
+$$
+\frac{EA}{L}\vet{n}\vet{n}\T=\begin{bmatrix}2\\3\\6\end{bmatrix}\begin{bmatrix}2&3&6\end{bmatrix}=\begin{bmatrix}4&6&12\\6&9&18\\12&18&36\end{bmatrix}\text{ kN/mm}.
+$$
+*Control:* la traza es $4+9+36=49$.
+
+El desplazamiento relativo es $\vet{u}_j-\vet{u}_i=[\,0.7\;\;0.7\;\;-1.4\,]\T$ mm. Su proyección da el alargamiento:
+$$
+d=\frac{2(0.7)+3(0.7)+6(-1.4)}{7}=\qty{-0.700}{\mm},\qquad s=49(-0.700)=\qty{-34.3}{\kN}.
+$$
+La barra está comprimida. La fuerza que los nudos aplican en $j$ es $s\,\vet{n}=[\,-9.8\;\;-14.7\;\;-29.4\,]\T$ kN, y en $i$, la opuesta.
+
+**Verificación.** Con la matriz, la primera componente en $j$ es $4(0.7)+6(0.7)+12(-1.4)=\qty{-9.8}{\kN}$. *Sin aproximar:* la longitud deformada es $\sqrt{2000.7^2+3000.7^2+5998.6^2}=\qty{6999.3002}{\mm}$, un acortamiento de $\qty{0.6998}{\mm}$. La teoría lineal se equivoca en dos diezmilésimas de milímetro.
+
+**Interpretación.** El nudo $j$ se movió $\qty{1.71}{\mm}$ respecto de $i$, pero solo $\qty{0.70}{\mm}$ comprimieron la barra. El resto la giró. Con el mismo desplazamiento hacia $x$, hacia $y$ o hacia $z$, la fuerza sería distinta: la vertical cuenta seis partes de siete, y la $x$, solo dos.
+
+\finej
+
+::: {#exm-4-mensula}
+## Ménsula de cuatro barras, ensamblada paso a paso
+
+La ménsula de la @fig-4-ej2 está articulada en 1 y 2 a un muro. Las rigideces $EA/L$ son $50$ en las barras horizontales y en la diagonal, y $\qty{40}{\kN\per\mm}$ en la vertical. Cuelgan $\qty{30}{\kN}$ del nudo 3. **Se piden** los desplazamientos, las fuerzas y las reacciones por rigidez directa.
+:::
+
+::: {#fig-4-ej2 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.95]
+  \pic at(0,0){muroizq};\pic at(0,3){muroizq};
+  \draw[barra](0,0)--node[below,font=\small]{barra 1}(4,0);\draw[barra](0,3)--node[above,font=\small]{barra 2}(4,3);\draw[barra](4,0)--node[right,font=\small]{barra 3}(4,3);\draw[barra](0,0)--node[above left,font=\small]{barra 4}(4,3);
+  \foreach\x/\y/\n/\p in{0/0/1/below right,0/3/2/below right,4/0/3/right,4/3/4/above right}{\node[nudo]at(\x,\y){};\node[\p,font=\small,inner sep=5pt]at(\x,\y){\n};}
+  \draw[carga,line width=1.2pt](4,-.1)--(4,-1.1)node[right]{30 kN};
+  \draw[cota](0,-1.5)--node[fill=white,font=\small]{4 m}(4,-1.5);\draw[cota](5.9,0)--node[fill=white,font=\small]{3 m}(5.9,3);
+\end{tikzpicture}
+```
+Ménsula del @exm-4-mensula.
+:::
+
+**Estrategia.** Los movimientos libres son los números 5 a 8: $u_3,v_3,u_4,v_4$. Las barras 1, 2 y 4 llegan a un apoyo y solo aportan el bloque de su nudo libre. La barra 3 une dos nudos libres y aporta sus cuatro bloques.
+
+**Solución. Bloques.** Las barras 1 y 2 tienen $\vet{n}=(1,0)$; la 3, $(0,1)$; la 4, $(0.8,0.6)$. En la diagonal,
+$$
+50\begin{bmatrix}0.64&0.48\\0.48&0.36\end{bmatrix}=\begin{bmatrix}32&24\\24&18\end{bmatrix}.
+$$
+
+**Ensamblaje.** Cada término indica de qué barra procede:
+$$
+\mat{K}_{ll}=\begin{bmatrix}50_{(1)}&0&0&0\\0&40_{(3)}&0&-40_{(3)}\\0&0&50_{(2)}+32_{(4)}&24_{(4)}\\0&-40_{(3)}&24_{(4)}&40_{(3)}+18_{(4)}\end{bmatrix}
+=\begin{bmatrix}50&0&0&0\\0&40&0&-40\\0&0&82&24\\0&-40&24&58\end{bmatrix}.
+$$
+
+**Resolución.** El vector de cargas es $[\,0\;\;-30\;\;0\;\;0\,]\T$ kN.
+
+- La fila 1 da $u_3=0$.
+- La fila 2 da $v_3=v_4-0.750$.
+- La fila 3 da $u_4=-24v_4/82=-0.29268\,v_4$.
+- La fila 4 queda $-40(v_4-0.750)+24(-0.29268\,v_4)+58v_4=0$, es decir, $10.9756\,v_4=-30$.
+
+Resulta $v_4=\qty{-2.733}{\mm}$, $u_4=\qty{0.800}{\mm}$ y $v_3=\qty{-3.483}{\mm}$.
+
+**Fuerzas.** Con la @eq-4-fuerza:
+$$
+\begin{aligned}
+s_1&=50(0)=0, & s_2&=50(0.800)=\qty{40}{\kN},\\
+s_3&=40(-2.733+3.483)=\qty{30}{\kN}, & s_4&=50[0.8(0.800)+0.6(-2.733)]=\qty{-50}{\kN}.
+\end{aligned}
+$$
+
+**Reacciones.** La barra traccionada 2 tira del muro hacia la derecha, y el muro responde con $r_{x2}=\qty{-40}{\kN}$. La diagonal comprimida lo empuja hacia abajo y a la izquierda; el muro responde con $r_{x1}=\qty{40}{\kN}$ y $r_{y1}=\qty{30}{\kN}$.
+
+**Verificación.** *Estática.* En el nudo 3, la barra 3 lleva la carga: $30$. En el nudo 4, $0.6s_4+30=0$ da $s_4=-50$, y $s_2=-0.8s_4=40$. *Energía.* $\frac12(30)(3.483)=\qty{52.25}{\kN\mm}$, y por barras, $\frac{40^2}{2(50)}+\frac{30^2}{2(40)}+\frac{50^2}{2(50)}=16+11.25+25=52.25$.
+
+**Interpretación.** La barra 1 no trabaja, pero no sobra. Sin ella, $u_3$ quedaría libre: el nudo 3 colgaría de la barra 3 como un péndulo. Una barra de fuerza nula con esta carga es la que da estabilidad, y se cargará con cualquier fuerza horizontal en el nudo 3.
+
+\finej
+
+::: {#exm-4-calor}
+## El mismo calor, con y sin libertad para dilatarse
+
+En el caso conductor (@fig-4-triangulo), sin cargas, el cordón 1 se calienta $\qty{30}{\degreeCelsius}$, con $\alpha=\qty{12e-6}{\per\degreeCelsius}$. **Se piden** los desplazamientos y las fuerzas (a) con el rodillo en 2 y (b) si el nudo 2 está fijo.
+:::
+
+**Estrategia.** Se bloquean los nudos, se calculan las fuerzas de la barra caliente y se sueltan.
+
+**Solución.** El alargamiento libre es $d_0=12\times10^{-6}(30)(8000)=\qty{2.88}{\mm}$. La @eq-4-termica da en el nudo 2 una carga equivalente de $20(2.88)=\qty{57.6}{\kN}$ hacia la derecha.
+
+*(a) Con rodillo.* Se resuelve la @eq-4-triangulo con el segundo miembro $[\,57.6\;\;0\;\;0\,]\T$. Las filas 2 y 3 dan $u_3=0.5u_2$ y $v_3=-0.6667u_2$, y la primera, $20u_2=57.6$. Resulta
+$$
+u_2=\qty{2.88}{\mm},\qquad u_3=\qty{1.44}{\mm},\qquad v_3=\qty{-1.92}{\mm}.
+$$
+Las fuerzas son $s_1=20(2.88-2.88)=0$, $s_2=40[0.8(1.44)+0.6(-1.92)]=0$ y $s_3=0$.
+
+*(b) Nudo 2 fijo.* La carga equivalente cae sobre un apoyo. No quedan cargas en los movimientos libres, que son $u_3$ y $v_3$, y ambos son nulos. Entonces
+$$
+s_1=20(0-2.88)=\qty{-57.6}{\kN},\qquad s_2=s_3=0.
+$$
+El esfuerzo es $57\,600/800=\qty{72}{\MPa}$ de compresión, y cada apoyo recibe un empuje de $\qty{57.6}{\kN}$.
+
+**Verificación.** En (a) la armadura es isostática, y el @cor-3-isostatica prohíbe fuerzas. Geometría: el nudo 3 está siempre a $\qty{5}{\m}$ de ambos apoyos; con la base en $\qty{8002.88}{\mm}$, su altura es $\sqrt{5000^2-4001.44^2}=\qty{2998.08}{\mm}$, $\qty{1.92}{\mm}$ menos. En (b), $E\alpha\Delta T=200\,000(12\times10^{-6})(30)=\qty{72}{\MPa}$.
+
+**Interpretación.** El rodillo no es un detalle menor del plano: decide entre un movimiento de $\qty{3}{\mm}$ sin esfuerzo y $\qty{72}{\MPa}$ sin movimiento. Un rodillo oxidado convierte (a) en (b).
+
+\finej
+
+### Nivel 2. Intermedio {.unnumbered}
+
+::: {#exm-4-inclinado}
+## Un rodillo sobre un plano inclinado
+
+En el caso conductor, con sus cargas, el rodillo del nudo 2 se apoya en un plano que sube hacia la derecha con pendiente $3{:}4$ (@fig-4-ej4). **Se piden** el movimiento del rodillo, las fuerzas y las reacciones.
+:::
+
+::: {#fig-4-ej4 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.8]
+  \pic at(0,0){fijo};\draw[barra](0,0)--(8,0)--(4,3)--cycle;
+  \foreach\x/\y/\n/\p in{0/0/1/above left,8/0/2/above,4/3/3/below}{\node[nudo]at(\x,\y){};\node[\p,font=\small,inner sep=6pt]at(\x,\y){\n};}
+  \begin{scope}[shift={(8,0)},rotate=36.87]\draw[azulosc,line width=.8pt,fill=white](0,0)--(-.24,-.32)--(.24,-.32)--cycle;\draw[azulosc](-.12,-.385)circle(.055)(.12,-.385)circle(.055);\fill[suelo](-1.2,-.45)rectangle(1.2,-.61);\draw[azulosc,line width=.8pt](-1.2,-.45)--(1.2,-.45);
+    \draw[despl,line width=1.2pt](.15,0)--(1.5,0)node[right]{$q$};\draw[carga,line width=1.2pt](0,-1.9)node[right]{$R$}--(0,-.75);\end{scope}
+  \draw[carga,line width=1.2pt](4,4.2)node[right]{48 kN}--(4,3.12);\draw[carga,line width=1.2pt](2.8,3)node[left]{16 kN}--(3.88,3);
+  \draw[gris](10.2,-.6)--(11,-.6)node[midway,below,font=\small]{4}--(11,0)node[midway,right,font=\small]{3}--cycle;
+\end{tikzpicture}
+```
+Caso conductor con un apoyo inclinado. La reacción $R$ es normal al plano.
+:::
+
+**Estrategia.** El nudo 2 solo puede avanzar sobre el plano: $u_2=0.8q$ y $v_2=0.6q$. Se escribe la matriz $\mat{A}$ de la @eq-4-inclinado y se proyecta.
+
+**Solución.** Con los movimientos 3 a 6 de la @eq-4-ktriangulo, que ahora incluyen $v_2$,
+$$
+\begin{bmatrix}u_2\\v_2\\u_3\\v_3\end{bmatrix}=\begin{bmatrix}0.8&0&0\\0.6&0&0\\0&1&0\\0&0&1\end{bmatrix}\begin{bmatrix}q\\u_3\\v_3\end{bmatrix}.
+$$
+Los términos nuevos son los de la primera fila de $\mat{A}\T\mat{K}\mat{A}$:
+$$
+\begin{aligned}
+K_{qq}&=0.64(45.6)+2(0.48)(-19.2)+0.36(14.4)=15.936,\\
+K_{q,u_3}&=0.8(-25.6)+0.6(19.2)=-8.96,\\
+K_{q,v_3}&=0.8(19.2)+0.6(-14.4)=6.72 .
+\end{aligned}
+$$
+El sistema es
+$$
+\begin{bmatrix}15.936&-8.96&6.72\\-8.96&51.2&0\\6.72&0&28.8\end{bmatrix}\begin{bmatrix}q\\u_3\\v_3\end{bmatrix}=\begin{bmatrix}0\\16\\-48\end{bmatrix}.
+$$
+De las filas 2 y 3, $u_3=0.3125+0.175q$ y $v_3=-1.6667-0.23333q$. La primera se reduce a $12.8\,q=14$. Entonces $q=\qty{1.0938}{\mm}$, $u_3=\qty{0.5039}{\mm}$ y $v_3=\qty{-1.9219}{\mm}$. El rodillo sube $0.6q=\qty{0.656}{\mm}$ y avanza $0.8q=\qty{0.875}{\mm}$.
+
+*Fuerzas.* $s_1=20(0.875)=\qty{17.5}{\kN}$. Las otras dos resultan $\qty{-30}{\kN}$ y $\qty{-50}{\kN}$, como antes: el nudo 3 no ha cambiado, y su equilibrio las determina.
+
+*Reacción.* La fila de $v_2$ da la componente vertical:
+$$
+r_{y2}=-19.2(0.875)+14.4(0.65625)+19.2(0.5039)-14.4(-1.9219)=\qty{30.0}{\kN}.
+$$
+La normal al plano es $(-0.6,\,0.8)$, luego $R=30/0.8=\qty{37.5}{\kN}$ y $r_{x2}=\qty{-22.5}{\kN}$.
+
+**Verificación.** Momento respecto del nudo 1: la recta de acción de $R$ da $0.8R(8)=\qty{240}{\kN\m}$, igual que las cargas. Horizontal en el nudo 2: $-17.5+0.8(50)-22.5=0$. Horizontal global: $16-22.5+r_{x1}=0$ da $r_{x1}=\qty{6.5}{\kN}$, y en el nudo 1, $17.5+0.8(-30)=\qty{-6.5}{\kN}$, que lo compensa.
+
+**Interpretación.** La inclinación ha reducido la tracción del cordón de $40$ a $\qty{17.5}{\kN}$, porque el plano empuja el nudo hacia dentro. A cambio, el apoyo recibe una fuerza horizontal de $\qty{22.5}{\kN}$ que antes no existía. El efecto no es gratuito: se ha trasladado de la armadura a la cimentación.
+
+\finej
+
+::: {#exm-4-tripode}
+## Trípode con carga vertical y viento
+
+Tres tubos sostienen un equipo en el punto O, a $\qty{6}{\m}$ de altura (@fig-4-ej5). Los apoyos son A $(2,3,0)$, B $(-2,3,0)$ y C $(0,-2.5,0)$ m. Las rigideces $EA/L$ son $49$, $49$ y $\qty{42.25}{\kN\per\mm}$. Actúan $\qty{90}{\kN}$ hacia abajo y $\qty{8}{\kN}$ de viento según $+x$. **Se piden** el desplazamiento de O, las fuerzas y el viento que levantaría un apoyo.
+:::
+
+::: {#fig-4-ej5 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}
+  \begin{scope}[x={(.72cm,-.16cm)},y={(.4cm,.3cm)},z={(0cm,.6cm)}]
+  \draw[gris,dashed](2,3,0)--(-2,3,0)--(0,-2.5,0)--cycle;\draw[gris,dotted,line width=.8pt](0,0,0)--(0,0,6);
+  \draw[barra](2,3,0)--(0,0,6)(-2,3,0)--(0,0,6)(0,-2.5,0)--(0,0,6);
+  \foreach\p in{(2,3,0),(-2,3,0),(0,-2.5,0),(0,0,6)}\node[nudo]at\p{};
+  \node[right,font=\small]at(2.1,3,0){A};\node[right=2pt,font=\small]at(-2,3,0){B};\node[below,font=\small]at(0,-2.6,0){C};\node[above left,font=\small]at(0,0,6){O};
+  \draw[carga,line width=1.2pt](0,0,8.1)node[right]{90 kN}--(0,0,6.2);\draw[carga,line width=1.2pt](.15,0,6)--(1.7,0,6)node[right]{8 kN};
+  \end{scope}
+  \begin{scope}[shift={(7.4,1.2)},scale=.6]
+  \draw[barra](2,3)--(0,0)--(-2,3)(0,0)--(0,-2.5);\foreach\p in{(2,3),(-2,3),(0,-2.5),(0,0)}\node[nudo]at\p{};
+  \node[right,font=\small]at(2.1,3){A};\node[left,font=\small]at(-2.1,3){B};\node[right,font=\small]at(.1,-2.5){C};\node[right,font=\small]at(.15,-.1){O};
+  \draw[cota](-2,3.7)--node[fill=white,font=\small]{4 m}(2,3.7);\draw[cota](3.6,0)--node[fill=white,font=\small]{3 m}(3.6,3);\draw[cota](3.6,-2.5)--node[fill=white,font=\small]{2.5 m}(3.6,0);
+  \draw[eje](-3.6,-2.4)--(-2.4,-2.4)node[right]{$x$};\draw[eje](-3.6,-2.4)--(-3.6,-1.2)node[above]{$y$};
+  \end{scope}
+\end{tikzpicture}
+```
+Trípode del @exm-4-tripode: vista espacial y planta.
+:::
+
+**Estrategia.** Hay un solo nudo libre: se suman tres bloques de $3\times3$. Las direcciones van del apoyo a O.
+
+**Solución.** Las longitudes son $\sqrt{4+9+36}=\qty{7}{\m}$ y $\sqrt{6.25+36}=\qty{6.5}{\m}$:
+$$
+\vet{n}_A=\tfrac17\begin{bmatrix}-2\\-3\\6\end{bmatrix},\qquad \vet{n}_B=\tfrac17\begin{bmatrix}2\\-3\\6\end{bmatrix},\qquad \vet{n}_C=\tfrac1{6.5}\begin{bmatrix}0\\2.5\\6\end{bmatrix}.
+$$
+Como $49/7^2=1$ y $42.25/6.5^2=1$, cada bloque es el producto de los vectores sin normalizar:
+$$
+\mat{K}=\begin{bmatrix}4&6&-12\\6&9&-18\\-12&-18&36\end{bmatrix}+\begin{bmatrix}4&-6&12\\-6&9&-18\\12&-18&36\end{bmatrix}+\begin{bmatrix}0&0&0\\0&6.25&15\\0&15&36\end{bmatrix}
+=\begin{bmatrix}8&0&0\\0&24.25&-21\\0&-21&108\end{bmatrix}.
+$$
+*Control:* la traza es $140.25=49+49+42.25$.
+
+La simetría respecto del plano $yz$ separa $u$. De la primera ecuación, $u=8/8=\qty{1.000}{\mm}$. Las otras dos tienen determinante $24.25(108)-21^2=2178$:
+$$
+v=\frac{21(-90)}{2178}=\qty{-0.8678}{\mm},\qquad w=\frac{24.25(-90)}{2178}=\qty{-1.0021}{\mm}.
+$$
+
+Las fuerzas son $s=\frac{EA}{L}\vet{n}\T\vet{u}$. Por ejemplo, $s_A=\frac{49}{7}(-2u-3v+6w)$:
+$$
+\begin{aligned}
+s_A&=7(-2.000+2.603-6.012)=\qty{-37.9}{\kN},\\
+s_B&=7(+2.000+2.603-6.012)=\qty{-9.9}{\kN},\\
+s_C&=6.5(-2.169-6.012)=\qty{-53.2}{\kN}.
+\end{aligned}
+$$
+
+**Verificación.** *Vertical:* $\frac67(37.9+9.9)+\frac{6}{6.5}(53.2)=40.9+49.1=\qty{90.0}{\kN}$. *Horizontal en $x$:* $\frac27(37.9-9.9)=\qty{8.0}{\kN}$. *Por estática:* el momento de la carga respecto de la recta AB, situada en $y=\qty{3}{\m}$, es $90(3)=\qty{270}{\kN\m}$. Lo equilibra la reacción vertical de C, con brazo de $\qty{5.5}{\m}$: $270/5.5=\qty{49.1}{\kN}$, igual que el segundo sumando.
+
+**Interpretación.** El viento no cambia la fuerza de C: solo traslada carga de B a A. Con un viento $H$ cualquiera, $u=H/8$ y $s_B=1.75H-23.86$. La barra B deja de comprimirse con $H=\qty{13.6}{\kN}$. A partir de ahí el apoyo B necesita anclaje. El desplazamiento horizontal por $\qty{1}{\kN}$ es $\qty{0.125}{\mm}$, once veces el vertical, de $24.25/2178=\qty{0.011}{\mm}$: un trípode esbelto es rígido hacia abajo y flexible de lado.
+
+\finej
+
+::: {#exm-4-cruz}
+## Arriostramiento en cruz: ¿trabajan las dos diagonales?
+
+El vano de la @fig-4-ej6 resiste $\qty{60}{\kN}$ horizontales. Las columnas tienen $EA/L=\qty{200}{\kN\per\mm}$; la viga, $100$, y cada diagonal, $20$, con $A=\qty{500}{\mm\squared}$. Todas las uniones son articuladas. **Se piden** la deriva y las fuerzas (a) si las dos diagonales resisten tracción y compresión, y (b) si son tan esbeltas que la comprimida pandea y se descarta.
+:::
+
+::: {#fig-4-ej6 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.85]
+  \foreach\k in{0,8}{\begin{scope}[shift={(\k,0)}]\pic at(0,0){fijo};\pic at(4,0){fijo};\draw[barra](0,0)--(0,3)--(4,3)--(4,0);
+    \draw[carga,line width=1.2pt](-1.3,3)node[above,font=\small]{60 kN}--(-.12,3);
+    \foreach\x/\y/\n/\p in{0/0/1/left,4/0/2/right,0/3/3/above,4/3/4/above right}{\node[nudo]at(\x,\y){};\node[\p,font=\small,inner sep=5pt]at(\x,\y){\n};}\end{scope}}
+  \draw[barra,azul](0,0)--node[pos=.72,above left,font=\small,inner sep=1pt]{4}(4,3)(4,0)--node[pos=.72,above right,font=\small,inner sep=1pt]{5}(0,3);
+  \draw[barra,azul](8,0)--(12,3);\draw[gris,dashed](12,0)to[bend left=12](8,3);
+  \node[left,font=\small]at(0,1.5){1};\node[right,font=\small]at(4,1.5){2};\node[above,font=\small]at(2,3){3};
+  \node[font=\small]at(2,-1.1){(a) dos diagonales};\node[font=\small]at(10,-1.1){(b) solo la traccionada};
+  \draw[cota](0,-1.8)--node[fill=white,font=\small]{4 m}(4,-1.8);\draw[cota](5.2,0)--node[fill=white,font=\small]{3 m}(5.2,3);
+\end{tikzpicture}
+```
+Vano arriostrado del @exm-4-cruz. Las diagonales se cruzan sin conectarse.
+:::
+
+**Estrategia.** Ensamblar la matriz de $4\times4$ de los nudos 3 y 4 en el caso (a). En (b) la estructura es isostática y basta la estática, pero se usará la carga unitaria para la deriva.
+
+**Solución (a).** El bloque de una diagonal es $20\begin{bmatrix}0.64&\pm0.48\\\pm0.48&0.36\end{bmatrix}=\begin{bmatrix}12.8&\pm9.6\\\pm9.6&7.2\end{bmatrix}$. La 4 llega al nudo 4 con signo $+$, y la 5, al nudo 3 con signo $-$. Con el orden $u_3,v_3,u_4,v_4$,
+$$
+\begin{bmatrix}112.8&-9.6&-100&0\\-9.6&207.2&0&0\\-100&0&112.8&9.6\\0&0&9.6&207.2\end{bmatrix}\begin{bmatrix}u_3\\v_3\\u_4\\v_4\end{bmatrix}=\begin{bmatrix}60\\0\\0\\0\end{bmatrix}.
+$$
+Las filas 2 y 4 dan $v_3=0.04633u_3$ y $v_4=-0.04633u_4$. Al sustituir, $112.8-9.6(0.04633)=112.355$, y quedan dos ecuaciones:
+$$
+\begin{bmatrix}112.355&-100\\-100&112.355\end{bmatrix}\begin{bmatrix}u_3\\u_4\end{bmatrix}=\begin{bmatrix}60\\0\end{bmatrix},\qquad \det=2623.7 .
+$$
+Entonces $u_3=60(112.355)/2623.7=\qty{2.569}{\mm}$ y $u_4=6000/2623.7=\qty{2.287}{\mm}$. Los verticales son $v_3=0.119$ y $v_4=\qty{-0.106}{\mm}$. Las fuerzas:
+$$
+\begin{aligned}
+s_4&=20[0.8(2.287)+0.6(-0.106)]=\qty{35.3}{\kN},\\
+s_5&=20[-0.8(2.569)+0.6(0.119)]=\qty{-39.7}{\kN},\\
+s_1&=200(0.119)=\qty{23.8}{\kN},\quad s_2=\qty{-21.2}{\kN},\quad s_3=100(2.287-2.569)=\qty{-28.3}{\kN}.
+\end{aligned}
+$$
+
+**Solución (b).** Sin la barra 5, el nudo 3 exige $s_3=\qty{-60}{\kN}$ y $s_1=0$. En el nudo 4, $0.8s_4=60$ da $s_4=\qty{75}{\kN}$ y $s_2=-0.6(75)=\qty{-45}{\kN}$. La deriva, con $\bar s=s/60$, es
+$$
+u_3=\frac1{60}\left(\frac{60^2}{100}+\frac{75^2}{20}+\frac{45^2}{200}\right)=\frac{36+281.25+10.125}{60}=\qty{5.456}{\mm}.
+$$
+
+**Verificación.** *Corte horizontal en (a):* $0.8(35.3+39.7)=\qty{60}{\kN}$. *Volteo:* las reacciones verticales son $\mp\qty{45}{\kN}$ en ambos casos, y $45(4)=180=60(3)$. En (a), $23.8+0.6(35.3)=45.0$.
+
+**Interpretación.** Las diagonales no se reparten la carga por mitades, sino 47 % y 53 %: la viga se acorta y la 5, unida al nudo cargado, se mueve más. En (b), la deriva se duplica con creces y la diagonal pasa de $35$ a $\qty{75}{\kN}$, $\qty{150}{\MPa}$.
+
+La regla del capítulo 1, $k_d=EA\cos^2\alpha/L$, daría en (b) $u=60/12.8=\qty{4.69}{\mm}$, un 14 % menos que el valor correcto. Supone vigas y columnas indeformables. En edificios altos, lo que se acumula por el alargamiento de las columnas puede dominar.
+
+::: {.nota-diseno titulo="Elegir el modelo es parte del diseño"}
+Si las diagonales son planchuelas o cables, el modelo (a) promete una rigidez y un reparto que no existen, y subestima a la mitad la fuerza de la diagonal traccionada. Con viento o sismo alternados, cada diagonal trabaja en un sentido: se analizan los dos, retirando en cada uno la que se comprime.
+:::
+
+\finej
+
+### Nivel 3. Avanzado {.unnumbered}
+
+::: {#exm-4-pratt}
+## Una armadura de cubierta: de qué está hecha la flecha
+
+La armadura de la @fig-4-ej7 tiene seis paneles de $\qty{3}{\m}$ y $\qty{4}{\m}$ de altura, con $\qty{40}{\kN}$ en cada nudo inferior intermedio. $E=\qty{200}{\GPa}$; los cordones y las diagonales extremas tienen $A=\qty{3000}{\mm\squared}$; las demás barras, $\qty{1500}{\mm\squared}$. **Se piden**: (a) las fuerzas; (b) la flecha central, separando cordones y alma; (c) la comparación con una viga equivalente; (d) la contraflecha de fabricación que anula la flecha.
+:::
+
+::: {#fig-4-ej7 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.68]
+  \pic at(0,0){fijo};\pic at(18,0){movil};
+  \draw[barra](0,0)--(18,0)(3,4)--(15,4)(0,0)--(3,4)(18,0)--(15,4)(3,4)--(6,0)(6,4)--(9,0)(12,4)--(9,0)(15,4)--(12,0);
+  \foreach\x in{3,6,9,12,15}{\draw[barra](\x,0)--(\x,4);\draw[carga,line width=1.1pt](\x,-.15)--(\x,-1.3);}
+  \foreach\x/\n/\p in{0/1/above left,3/2/below left,6/3/below left,9/4/below left,12/5/below left,15/6/below left,18/7/above right}{\node[nudo]at(\x,0){};\node[\p,font=\small,inner sep=4pt]at(\x,0){\n};}
+  \foreach\x/\n in{3/8,6/9,9/10,12/11,15/12}{\node[nudo]at(\x,4){};\node[above,font=\small,inner sep=5pt]at(\x,4){\n};}
+  \foreach\x in{3,6,9,12,15}\node[terra,right,font=\small]at(\x+.05,-1.05){40 kN};
+  \draw[cota](0,-2)--node[fill=white,font=\small]{3 m}(3,-2);\draw[cota](3,-2)--node[fill=white,font=\small]{15 m}(18,-2);\draw[cota](19.2,0)--node[fill=white,font=\small]{4 m}(19.2,4);
+  \draw[terra,dashed,line width=.9pt](7.8,-.5)--(7.8,4.8)node[right,font=\small]{corte};
+\end{tikzpicture}
+```
+Armadura del @exm-4-pratt.
+:::
+
+**Estrategia.** Es una armadura simple y simétrica, isostática: $n_e=21$ y $n_l=24-3=21$. Las fuerzas se hallan con cortes, y la flecha, con la carga unitaria. El programa verifica ambos resultados con una matriz de $21\times21$.
+
+**Solución (a).** Cada reacción es $\qty{100}{\kN}$. Los momentos de la viga de $\qty{18}{\m}$ en los nudos 2, 3 y 4 son $300$, $480$ y $\qty{540}{\kN\m}$. Un corte vertical por un panel da el cordón que no pasa por el centro de momentos. En el corte dibujado, el momento respecto del nudo 4 da el cordón superior y el momento respecto del nudo 9, el inferior:
+$$
+s_{9\text{–}10}=-\frac{540}4=\qty{-135}{\kN},\qquad s_{3\text{–}4}=\frac{480}4=\qty{120}{\kN}.
+$$
+Las diagonales llevan el cortante del panel, $100$, $60$ y $\qty{20}{\kN}$, dividido entre $\operatorname{sen}\alpha=0.8$. La @tbl-4-pratt reúne media armadura.
+
+**Solución (b).** Con una fuerza unitaria en el nudo 4, los momentos en los nudos 2, 3 y 4 son $1.5$, $3$ y $4.5$, y el cortante, $\frac12$. Se aplica $\Delta=\sum\bar s\,s\,C$, con $C=L/(EA)$: $0.005$ en cordones, $0.01667$ en las diagonales interiores, $0.00833$ en la extrema y $0.01333$ en los montantes, en mm/kN.
+
+\Needspace{16\baselineskip}
+
+| Barra | $s$ (kN) | $\bar s$ | $C$ (mm/kN) | $\bar s\,s\,C$ (mm) |
+|:-----------|:-----:|:-----:|:-----:|:-----:|
+| 1–2 y 2–3 | 75 | 0.375 | 0.00500 | 2 × 0.1406 |
+| 3–4 | 120 | 0.750 | 0.00500 | 0.4500 |
+| 8–9 | −120 | −0.750 | 0.00500 | 0.4500 |
+| 9–10 | −135 | −1.125 | 0.00500 | 0.7594 |
+| 1–8 | −125 | −0.625 | 0.00833 | 0.6510 |
+| 8–3 | 75 | 0.625 | 0.01667 | 0.7813 |
+| 9–4 | 25 | 0.625 | 0.01667 | 0.2604 |
+| 2–8 | 40 | 0 | 0.01333 | 0 |
+| 3–9 | −20 | −0.500 | 0.01333 | 0.1333 |
+
+: Media armadura del @exm-4-pratt. El montante central 4–10 no trabaja {#tbl-4-pratt tbl-colwidths="[24,17,17,20,22]"}
+
+La media armadura suma $1.9406$ en cordones y $1.8260$ en el alma. Al duplicar,
+$$
+\Delta=3.881+3.652=\qty{7.53}{\mm}\approx L/2390 .
+$$
+
+**Solución (c).** Los dos cordones, separados $h_a=\qty{4}{\m}$, forman una sección de inercia $I=2A(h_a/2)^2=2(3000)(2000)^2=\qty{2.4e10}{\mm^4}$. La carga equivale a $w=40/3=\qty{13.33}{\kN\per\m}$, y
+$$
+\frac{5wL^4}{384EI}=\frac{5(0.01333)(18\,000)^4}{384(200)(2.4\times10^{10})}=\qty{3.80}{\mm}.
+$$
+Coincide con la parte de los cordones, $\qty{3.88}{\mm}$, con un 2 % de diferencia por la discretización. Falta la mitad de la flecha: el alargamiento de las diagonales y montantes, que en una viga equivale a la **deformación por corte**.
+
+**Solución (d).** Se fabrican las cuatro barras del cordón superior $\delta$ más largas. Es una deformación impuesta en una estructura isostática: la forma cambia y no aparecen fuerzas. El movimiento del nudo 4 hacia abajo es $\sum\bar s\,d_0=2(-0.75-1.125)\delta=-3.75\,\delta$. Para levantar $\qty{7.53}{\mm}$ se necesita $\delta=\qty{2.01}{\mm}$. Con $\delta=\qty{2}{\mm}$, los nudos 2, 3 y 4 suben $3.0$, $6.0$ y $\qty{7.5}{\mm}$, frente a los descensos $3.80$, $6.24$ y $\qty{7.53}{\mm}$.
+
+**Verificación.** El programa ensambla la armadura completa y da $\qty{7.533}{\mm}$ en el nudo 4, las mismas fuerzas y, en el caso (d), fuerzas nulas.
+
+**Interpretación.**
+
+- El alma aporta aquí el 48 % de la flecha. Usar solo la inercia de los cordones, un atajo habitual, la subestima a la mitad. La razón es la relación entre luz y altura, $18/4=4.5$: con armaduras más esbeltas dominan los cordones, porque su aporte crece con $L^4$ y el del alma, con $L^2$.
+- Para reducir la flecha hay que actuar donde está. Duplicar el área de las cuatro diagonales interiores quita $\qty{1.04}{\mm}$ con $\qty{20}{\m}$ de barra. Duplicar todo el cordón quita $\qty{1.94}{\mm}$ con $\qty{30}{\m}$ de barras el doble de pesadas.
+- La contraflecha corrige la **apariencia**, no la rigidez. Bajo una sobrecarga, la armadura se moverá lo mismo.
+
+\finej
+
+::: {#exm-4-rebajada}
+## Armadura rebajada: cuándo falla la teoría lineal
+
+Dos barras iguales, con $EA=\qty{2e5}{\kN}$, forman un arco de tres articulaciones muy rebajado: $b=\qty{4}{\m}$ a cada lado y altura $h=\qty{0.40}{\m}$ (@fig-4-ej8). **Se piden** el descenso lineal del vértice, la carga a la que la armadura se invierte de golpe y un criterio para saber cuándo basta la teoría lineal.
+:::
+
+::: {#fig-4-ej8 fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[scale=.95]
+  \pic at(0,0){fijo};\pic at(8,0){fijo};\draw[gris,dashed](0,0)--(8,0);
+  \draw[barra](0,0)--(4,1.2)--(8,0);\draw[deformada](0,0)--(4,.7)--(8,0);\node[nudo]at(4,1.2){};
+  \draw[carga,line width=1.2pt](4,2.3)node[right]{$P$}--(4,1.32);
+  \draw[cota](4,0)--node[right,font=\small]{$z$}(4,.66);\draw[cota](9,0)--node[fill=white,font=\small]{$h$}(9,1.2);\draw[gris,densely dotted](4,1.2)--(9.1,1.2);
+  \draw[cota](0,-.9)--node[fill=white,font=\small]{$b$}(4,-.9);\draw[cota](4,-.9)--node[fill=white,font=\small]{$b$}(8,-.9);
+\end{tikzpicture}
+```
+Armadura rebajada del @exm-4-rebajada. La altura está exagerada; $z=h-w$ es la altura después de cargar.
+:::
+
+**Estrategia.** Primero, el método del capítulo. Después se plantea el equilibrio en la posición deformada, sin suponer $w$ pequeño frente a $h$.
+
+**Solución lineal.** La rigidez vertical es $K=2\frac{EA}{L}\operatorname{sen}^2\alpha$. Con $L=\sqrt{4^2+0.4^2}=\qty{4.020}{\m}$ y $\operatorname{sen}\alpha=0.4/4.020=0.0995$,
+$$
+K=2\,\frac{2\times10^5}{4020}(0.0995)^2=\qty{0.985}{\kN\per\mm}.
+$$
+Es muy baja, porque el seno está al cuadrado. Con $P=\qty{30}{\kN}$, $w=\qty{30.5}{\mm}$.
+
+**Solución no lineal.** Cuando la altura es $z=h-w$, la barra mide $\sqrt{b^2+z^2}$. Como $h$ y $z$ son pequeños frente a $b$, se usa $\sqrt{b^2+z^2}\approx b+z^2/(2b)$. El acortamiento es
+$$
+L-L'\approx\frac{h^2-z^2}{2b},
+$$
+la compresión, $N=EA(h^2-z^2)/(2b^2)$, y su componente vertical, $N\,z/b$. El equilibrio del vértice en la posición deformada es
+$$
+P=2N\frac zb=\frac{EA}{b^3}\,z\,(h^2-z^2).
+$$ {#eq-4-rebajada}
+
+*Carga máxima.* La derivada respecto de $z$, $h^2-3z^2$, se anula en $z=h/\sqrt3$. Entonces
+$$
+P_{\max}=\frac{2}{3\sqrt3}\,EA\left(\frac hb\right)^3=0.385\,(2\times10^5)(0.1)^3=\qty{77.0}{\kN},
+$$ {#eq-4-pmax}
+con $w=(1-1/\sqrt3)h=0.423\,h=\qty{169}{\mm}$. Pasado ese punto la armadura no puede sostener la carga y salta hasta una posición invertida.
+
+*Criterio.* Sea $\omega=w/h$. Con $z=h(1-\omega)$, la @eq-4-rebajada queda
+$$
+P=\frac{2EAh^2}{b^3}\,w\,(1-\omega)\left(1-\frac{\omega}{2}\right).
+$$
+El factor inicial es la rigidez lineal, y el resto, la corrección. Al desarrollarla, $(1-\omega)(1-\omega/2)\approx1-1.5\,\omega$. Para un error menor del 5 % hace falta $\omega<0.034$: **un descenso menor que $h/30$**.
+
+```{python}
+#| label: fig-4-salto
+#| fig-cap: "Carga y descenso de la armadura rebajada. La solución exacta y la aproximada casi se confunden; la recta es la teoría lineal."
+b, h, EA = 4000., 400., 2e5
+w = np.linspace(0, 860, 400); z = h - w
+L0 = np.hypot(b, h); l = np.hypot(b, z)
+fig, ax = plt.subplots(figsize=(5.5, 2.6))
+ax.plot(w, 2*EA*(L0 - l)/L0*z/l, color=estilo.AZUL, ls="-", label="exacta")
+ax.plot(w, EA/b**3*z*(h*h - z*z), color=estilo.AZULOSC, ls=":", label="aproximada")
+wl = np.array([0, 100]); ax.plot(wl, 2*EA*h*h/L0**3*wl, color=estilo.TERRA, ls="--", label="lineal")
+ax.plot(169, 77, "o", color=estilo.AZULOSC, ms=5)
+ax.annotate("carga máxima", (169, 77), (205, 88), color=estilo.AZULOSC)
+ax.axhline(0, color=estilo.GRIS, lw=.7)
+ax.set(xlabel="descenso $w$ (mm)", ylabel="$P$ (kN)", ylim=(-90, 105))
+ax.legend(loc="lower left"); plt.show()
+```
+
+**Verificación.** Con $P=\qty{30}{\kN}$, la ecuación exacta se resuelve por tanteos y da $w=\qty{34.8}{\mm}$, un 14 % más que el valor lineal. El criterio lo anticipa: $\omega=34.8/400=0.087$ y $1.5\,\omega=0.13$. La carga máxima exacta es $\qty{76.2}{\kN}$; la aproximación se aparta un 1 %.
+
+**Interpretación.** A $\qty{77}{\kN}$, la compresión de cada barra es $EA\,(h^2-z^2)/(2b^2)=\qty{667}{\kN}$, que quizá el material resista. El fallo es de **forma**, no de resistencia. Como $P_{\max}$ depende de $h^3$, reducir la altura a la mitad divide la capacidad entre ocho. La teoría lineal no avisa: su recta sube sin límite. El aviso está en la comparación de $w$ con $h$, no con la luz. Aquí $w$ es apenas $1/230$ de la luz total, un valor que pasaría inadvertido.
+
+\finej
+
+### Nivel 4. Integrador {.unnumbered}
+
+::: {#exm-4-integrador}
+## El quiosco: encontrar el mecanismo y corregirlo
+
+La cubierta de la @fig-4-motivo es de acero, con $E=\qty{200}{\GPa}$. Los apoyos están en $(\pm3,\pm3,0)$ m y los nudos del anillo, en $(\pm1.5,0,1)$ y $(0,\pm1.5,1)$. Los puntales tienen $A=\qty{1200}{\mm\squared}$ y las barras del anillo, $\qty{800}{\mm\squared}$. **Se piden**: (a) demostrar que es un mecanismo y describirlo; (b) explicar los dos resultados del programa; (c) proponer una corrección; (d) calcular la cubierta corregida con $\qty{20}{\kN}$ en cada nudo del anillo y $\qty{12}{\kN}$ adicionales en el nudo 5; (e) dar recomendaciones.
+:::
+
+Las barras se numeran así: puntales 1 (1–5), 2 (4–5), 3 (1–6), 4 (2–6), 5 (2–7), 6 (3–7), 7 (3–8) y 8 (4–8); anillo 9 (5–6), 10 (6–7), 11 (7–8) y 12 (8–5).
+
+**Paso 1. Geometría.** El puntal 1 va de $(3,3,0)$ a $(1.5,0,1)$: $L=\sqrt{1.5^2+3^2+1^2}=\qty{3.5}{\m}$. Los ocho son iguales. Las barras del anillo miden $1.5\sqrt2=\qty{2.121}{\m}$. Las rigideces son
+$$
+k_p=\frac{200(1200)}{3500}=\qty{68.57}{\kN\per\mm},\qquad k_a=\frac{200(800)}{2121}=\qty{75.42}{\kN\per\mm}.
+$$
+
+**Paso 2. El mecanismo.** Es el anillo del @thm-4-anillo con $n=4$, que es par. No hace falta calcular ningún determinante. Con $a=1.5$, $R\cos\varphi=\qty{3}{\m}$ (la distancia del centro al lado) y $h=\qty{1}{\m}$, la @eq-4-wk da $w=1.5\,\rho$. El mecanismo es
+$$
+\begin{array}{lll}
+\text{nudos 5 y 7:}&\rho=+1\ \text{(hacia fuera)},&w=+1.5\ \text{(suben)};\\
+\text{nudos 6 y 8:}&\rho=-1\ \text{(hacia dentro)},&w=-1.5\ \text{(bajan)}.
+\end{array}
+$$
+*Comprobación directa.* El puntal 1 tiene $\vet{n}=(-1.5,-3,1)/3.5$. El nudo 5 se mueve $(1,0,1.5)$: $d=(-1.5+1.5)/3.5=0$. La barra 9 va de $(1.5,0)$ a $(0,1.5)$, con $\vet{n}=(-1,1)/\sqrt2$. El nudo 5 avanza $(1,0)$ y el 6, $(0,-1)$. El desplazamiento relativo $(-1,-1)$ es perpendicular a ella, y no se alarga.
+
+**Paso 3. Por qué el programa respondió.** El trabajo de las cargas verticales $P_a$, hacia abajo, en el mecanismo es
+$$
+W=-1.5\,(P_5-P_6+P_7-P_8).
+$$ {#eq-4-trabajo}
+
+- *Carga simétrica.* $W=0$. Por el @thm-3-admisibles hay equilibrio, y las fuerzas son las del paso 5. Con las coordenadas ligeramente alteradas, el sistema tiene solución, y es de apariencia normal.
+- *Con $\qty{12}{\kN}$ más en el nudo 5.* $W=-18$ por unidad de $\rho$: la estructura ideal no puede equilibrar esa carga. En la alterada, el nudo 5 desplazado $\qty{10}{\mm}$ en $y$, el menor valor propio de $\mat{K}_{ll}$ es casi cinco millones de veces menor que el mayor. Según la @eq-4-modos, el desplazamiento es enorme: $\qty{40}{\m}$ en $z$, con fuerzas de más de $\qty{1900}{\kN}$.
+
+Esos números no describen nada real, puesto que la teoría lineal dejó de valer mucho antes. Son el síntoma de un mecanismo.
+
+**Paso 4. La corrección.** Hay que añadir una barra que el mecanismo quiera alargar. En él, los nudos 5 y 7 se alejan uno del otro. Una barra 13 entre ellos, que cruza el anillo por el centro, se alargaría $1+1=2$. Lo impide. Con $A=\qty{800}{\mm\squared}$ y $L=\qty{3}{\m}$, $k_{13}=\qty{53.33}{\kN\per\mm}$.
+
+El sistema tiene ahora 13 barras, 12 movimientos y ningún mecanismo: $g_h=1$. La autotensión es la que ya existía. No incluye la barra nueva: por el @thm-3-admisibles (b), una autotensión $\vet{g}$ no trabaja en ningún movimiento compatible. En el mecanismo solo se alarga la barra 13, luego $2\,g_{13}=0$.
+
+Que la barra 13 no participe en la autotensión tiene una consecuencia útil. Su fuerza se obtiene **solo con estática**.
+
+**Paso 5. Carga simétrica, a mano.** Todos los puntales llevan la misma fuerza $N_p$, y las barras del anillo, $N_a$. En el nudo 5, el equilibrio vertical con sus dos puntales es
+$$
+-2N_p\frac{1}{3.5}-20=0\quad\Rightarrow\quad N_p=\qty{-35.0}{\kN}.
+$$
+En dirección radial, cada puntal tira hacia su apoyo con $N_p(1.5/3.5)$ y cada barra del anillo, hacia dentro con $N_a/\sqrt2$:
+$$
+2(-35.0)\frac{1.5}{3.5}-\frac{2N_a}{\sqrt2}=0\quad\Rightarrow\quad N_a=\qty{-21.2}{\kN}.
+$$
+Ambas son de compresión. La barra 13 no trabaja, porque $W=0$.
+
+**Paso 6. Carga adicional en el nudo 5.** La fuerza de la barra 13 sale de los trabajos virtuales, con el mecanismo como movimiento virtual. En él solo se deforma la barra 13:
+$$
+N_{13}(2)=W=-18\quad\Rightarrow\quad N_{13}=\qty{-9.0}{\kN}.
+$$
+
+En el nudo 5, el vertical da $N_1=N_2=-12(3.5)/2=\qty{-21.0}{\kN}$. En los demás nudos no hay carga, y sus dos puntales tienen fuerzas opuestas. El resto depende de la redundante, y lo resuelve el programa. La @tbl-4-quiosco reúne los resultados.
+
+| Barras | Simétrica | Adicional | Total | $\sigma$ (MPa) |
+|:---------------------|:------:|:------:|:------:|:------:|
+| Puntales 1 y 2 | −35.0 | −21.0 | −56.0 | −46.7 |
+| Puntales 3 y 8 | −35.0 | +5.25 | −29.8 | −24.8 |
+| Puntales 4 y 7 | −35.0 | −5.25 | −40.3 | −33.5 |
+| Puntales 5 y 6 | −35.0 | 0 | −35.0 | −29.2 |
+| Anillo 9 y 12 | −21.2 | −6.4 | −27.6 | −34.5 |
+| Anillo 10 y 11 | −21.2 | +6.4 | −14.8 | −18.6 |
+| Diametral 13 | 0 | −9.0 | −9.0 | −11.3 |
+
+: Fuerzas en la cubierta corregida, en kN {#tbl-4-quiosco tbl-colwidths="[30,18,18,16,18]"}
+
+**Paso 7. Desplazamientos.** El mayor descenso es el del nudo 5, $\qty{3.30}{\mm}$. Es el nudo que antes subía o bajaba sin control.
+
+::: {#fig-4-modo fig-pos="H"}
+```{=latex}
+\begin{tikzpicture}[x={(.64cm,-.19cm)},y={(.47cm,.26cm)},z={(0cm,1.15cm)},line join=round]
+  \foreach\k/\t in{0/{(a) Mecanismo con 12 barras},1/{(b) Corregida con la barra 13}}{\begin{scope}[shift={(7.1*\k cm,0cm)}]
+  \coordinate(1)at(3,3,0);\coordinate(2)at(-3,3,0);\coordinate(3)at(-3,-3,0);\coordinate(4)at(3,-3,0);
+  \coordinate(5)at(1.5,0,1.4);\coordinate(6)at(0,1.5,1.4);\coordinate(7)at(-1.5,0,1.4);\coordinate(8)at(0,-1.5,1.4);
+  \ifnum\k=0
+   \draw[gris!55,line width=1pt](1)--(5)--(4)--(8)--(3)--(7)--(2)--(6)--(1)(5)--(6)--(7)--(8)--cycle;
+   \coordinate(e)at(1.9,0,2.0);\coordinate(f)at(0,1.1,.8);\coordinate(g)at(-1.9,0,2.0);\coordinate(i)at(0,-1.1,.8);
+   \draw[azul,line width=1pt,dashed](1)--(e)--(4)--(i)--(3)--(g)--(2)--(f)--(1)(e)--(f)--(g)--(i)--cycle;
+   \foreach\a/\b in{5/e,6/f,7/g,8/i}\draw[carga,line width=1.1pt](\a)--(\b);
+  \else
+   \draw[barra](1)--(5)--(4)--(8)--(3)--(7)--(2)--(6)--(1);\draw[barra,azul](5)--(6)--(7)--(8)--cycle;\draw[barra,terra](5)--node[fill=white,inner sep=1pt,font=\small]{13}(7);
+  \fi
+  \foreach\a in{1,...,8}\node[nudo]at(\a){};\node[font=\small]at(0,0,-2.5){\t};\end{scope}}
+\end{tikzpicture}
+```
+El mecanismo del quiosco y la barra que lo elimina.
+:::
+
+\Needspace{8\baselineskip}
+
+**Paso 8. Verificación.**
+
+- *Equilibrio global.* Las reacciones verticales son $24.5$, $21.5$, $21.5$ y $\qty{24.5}{\kN}$: suman $92=4(20)+12$. El momento de la carga adicional respecto del eje $y$ es $12(1.5)=\qty{18}{\kN\m}$, y el de las reacciones, $2(3)(24.5-21.5)=18$.
+- *Nudo 5, radial.* Los puntales comprimidos empujan el nudo hacia el centro; el anillo y la barra 13, también comprimidos, lo empujan hacia fuera: $2N_1\frac{1.5}{3.5}-\frac{N_9+N_{12}}{\sqrt2}-N_{13}=-48.0+39.0+9.0=0$.
+- *Estabilidad.* El menor valor propio de $\mat{K}_{ll}$ es $\qty{6.1}{\kN\per\mm}$, y el mayor, $\qty{252}{\kN\per\mm}$. El cociente, 41, es el de una estructura sana.
+
+**Paso 9. Recomendaciones.**
+
+1. *Pandeo.* El puntal más cargado lleva $\qty{56}{\kN}$ en $\qty{3.5}{\m}$. Con un tubo de $\qty{85}{\mm}$ de diámetro medio, $I\approx Ad_m^2/8=\qty{1.08e6}{\mm^4}$ y $\pi^2EI/L^2=\qty{175}{\kN}$, tres veces la fuerza. El diseño definitivo debe seguir la norma aplicable, con sus factores.
+2. *Empuje horizontal.* Con la carga simétrica, cada apoyo recibe $\qty{45}{\kN}$ en $x$ y en $y$, más del doble de los $\qty{20}{\kN}$ verticales. Las columnas no deben resistirlo solas: cuatro tirantes en el perímetro, con $\qty{45}{\kN}$ cada uno, lo cierran.
+3. *Alternativas.* Un anillo de cinco lados es estable sin barras adicionales. También lo sería un anillo con uniones rígidas, que resistiría el mecanismo por flexión, pero entonces ya no es una armadura y se calcula como pórtico.
+4. *Montaje.* Hasta que la barra 13 esté colocada, la cubierta es inestable. Debe permanecer apuntalada, y el plano tiene que decirlo.
+
+::: {.idea-clave titulo="Una barra que casi no trabaja"}
+Con la carga prevista, la barra 13 tiene fuerza cero. Quien optimice por esfuerzos la eliminaría. Su función no es resistir esa carga, sino dar a la estructura una respuesta para las demás.
+:::

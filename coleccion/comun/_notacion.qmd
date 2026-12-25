@@ -16,6 +16,9 @@
 | $\mat{K},\,\mat{k}^e$ | matriz de rigidez de la estructura y del elemento | N/m y afines |
 | $\mat{F}$ | matriz de flexibilidad | m/N y afines |
 | $\mat{R},\,\mat{T}$ | rotación de ejes globales a locales en un nudo; transformación del elemento, formada por bloques $\mat{R}$ | -- |
+| $\vet{n}$ | vector unitario de una barra (cosenos directores) | -- |
+| $g,\,n_n$ | movimientos por nudo; número de nudos | -- |
+| $\lambda_i,\,\vet{q}_i$ | valores y vectores propios de una matriz | según la matriz |
 | $\mat{L}^e$ | matriz booleana de ensamblaje: $\vet{u}^e=\mat{L}^e\vet{u}$ | -- |
 | $\mat{B}$ | matriz de compatibilidad, $\vet{d}=\mat{B}\vet{u}$ | -- |
 | $\mat{S},\,\vet{s}$ | matriz diagonal de rigideces $k_e$ de los elementos; fuerzas internas de los elementos | N/m; N |

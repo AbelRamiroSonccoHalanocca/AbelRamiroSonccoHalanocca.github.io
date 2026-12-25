@@ -241,3 +241,84 @@ def paneles(N):
 : Resultados del @exr-3-torres {#tbl-3-torres}
 
 La suma de redundancias es siempre $N$, una por panel. La mayor redundancia de una diagonal casi no cambia: depende de su propio panel y muy poco de los demás, porque las autotensiones son locales. El descenso, en cambio, crece mucho más rápido que la luz, porque la carga total, los brazos y el número de barras aumentan a la vez.
+
+## Capítulo 4 {.unnumbered}
+
+**@exr-4-barra.** $L=\sqrt{4+16+16}=\qty{6}{\m}$ y $\vet{n}=\frac13[\,1\;\;2\;\;2\,]\T$. Como $45/9=5$,
+$$
+\frac{EA}{L}\vet{n}\vet{n}\T=5\begin{bmatrix}1&2&2\\2&4&4\\2&4&4\end{bmatrix}=\begin{bmatrix}5&10&10\\10&20&20\\10&20&20\end{bmatrix}\text{ kN/mm},\qquad\text{traza}=45 .
+$$
+El alargamiento es $d=\frac13[0.6+2(0.3)+2(-0.9)]=\qty{-0.200}{\mm}$, y $s=45(-0.200)=\qty{-9.0}{\kN}$, de compresión. En el segundo nudo, $s\,\vet{n}=[\,-3\;\;-6\;\;-6\,]\T$ kN; en el primero, la opuesta. *Comprobación:* la primera fila da $5(0.6)+10(0.3)+10(-0.9)=\qty{-3}{\kN}$.
+
+**@exr-4-horizontal.** $u_2=0.400$, $u_3=0.5125$ y $v_3=\qty{-0.2667}{\mm}$; $s_1=8$, $s_2=10$ y $s_3=\qty{-10}{\kN}$; $r_{x1}=-16$, $r_{y1}=-6$ y $r_{y2}=\qty{6}{\kN}$.
+
+**@exr-4-pendiente.** La normal al plano es $(-\operatorname{sen}\beta,\cos\beta)$. El momento respecto del nudo 1 solo incluye la componente vertical de $R$, porque el nudo 2 está a la misma altura: $8R\cos\beta=48(4)+16(3)=240$. Luego
+$$
+R=\frac{30}{\cos\beta}\ \text{kN}.
+$$
+En el nudo 2, $-s_1-0.8s_3-R\operatorname{sen}\beta=0$ con $s_3=\qty{-50}{\kN}$, que no depende del apoyo:
+$$
+s_1=40-30\tan\beta\ \text{kN}.
+$$
+Con $\tan\beta=3/4$ se recuperan $R=37.5$ y $s_1=\qty{17.5}{\kN}$. El cordón queda sin fuerza si $\tan\beta=4/3$, es decir, $\beta=53.1^\circ$; con más pendiente se comprime.
+
+Cuando $\beta\to90^\circ$, $R$ crece sin límite. El rodillo solo podría moverse en vertical y su reacción sería horizontal, dirigida al nudo 1: las tres líneas de reacción pasarían por él y nada equilibraría el momento. La armadura entera giraría alrededor del nudo 1. Es un mecanismo, aunque el número de apoyos no ha cambiado.
+
+**@exr-4-vientoy.** Hacia $+y$, C se descarga con $\qty{45}{\kN}$. Hacia $-y$, A y B se descargan a la vez con $\qty{37.5}{\kN}$. Por momentos: $6H=90(3)$ respecto de la recta AB y $6H=90(2.5)$ respecto de C.
+
+**@exr-4-regla.** Con viga y columnas indeformables, los nudos 3 y 4 se mueven lo mismo, $u$, sin subir ni bajar. Cada diagonal se alarga o acorta $0.8u$ y aporta $20(0.8)^2=\qty{12.8}{\kN\per\mm}$. Entonces $u=60/25.6=\qty{2.344}{\mm}$, un 9 % menos que los $\qty{2.569}{\mm}$ del ejemplo. Suponer barras indeformables equivale a aumentar su rigidez, y el @thm-monotonia asegura que la flexibilidad global no puede aumentar. Con una sola carga, esa flexibilidad es proporcional al desplazamiento del nudo cargado: la simplificación siempre lo subestima.
+
+**@exr-4-dilatacion.** El nudo 5 avanza $\rho=\qty{0.54}{\mm}$ hacia fuera y sube $\qty{5.22}{\mm}$; los otros tres, igual. Con esos movimientos, cada barra se alarga exactamente $\alpha\,\Delta T\,L$: $1.26$ los puntales, $0.764$ el anillo y $\qty{1.08}{\mm}$ la barra 13. El conjunto encaja sin fuerzas.
+
+**@exr-4-ejeslocales.** Se llama $\vet{n}\T$, $\vet{p}\T$ y $\vet{q}\T$ a las filas de $\mat{R}$. El producto $\diag(1,0,0)\mat{R}$ conserva la primera fila y anula las otras dos. Entonces
+$$
+\mat{R}\T\diag(1,0,0)\mat{R}=\begin{bmatrix}\vet{n}&\vet{p}&\vet{q}\end{bmatrix}\begin{bmatrix}\vet{n}\T\\\vet{0}\\\vet{0}\end{bmatrix}=\vet{n}\vet{n}\T .
+$$
+Los vectores $\vet{p}$ y $\vet{q}$ no aparecen. Al girar la barra sobre su eje cambian esas dos filas y no la rigidez: una barra articulada en ambos extremos no tiene lado fuerte ni débil.
+
+**@exr-4-traza.** La suma de los valores propios es la traza, que es $\sum_e2EA_e/L_e$ por el @cor-4-propiedades y porque ensamblar suma los términos diagonales en la diagonal. Detecta un área, un módulo o una longitud equivocados. No detecta una barra conectada a nudos erróneos si conserva su $EA/L$, ni un signo en los términos cruzados.
+
+**@exr-4-coplanaria.** Sea el plano $z=0$. Todas las barras tienen $n_z=0$. Un movimiento con solo componentes $w_a$ produce en cada barra $d=n_z(w_j-w_i)=0$. Los $n_n$ valores $w_a$ son arbitrarios e independientes: hay al menos $n_n$ movimientos sin deformación.
+
+Son rígidos los de la forma $w=t+\theta_xy-\theta_yx$: una traslación y dos giros fuera del plano. Si los nudos no están alineados, son tres movimientos independientes (@thm-4-rigidos). Quedan $n_n-3$ mecanismos verdaderos. Un triángulo no tiene ninguno; una cercha plana de doce nudos tiene nueve. Es la medida exacta del arriostramiento lateral que necesita.
+
+**@exr-4-diametral.** El alargamiento es proporcional a $\rho_j+\rho_k$, que se anula si los signos son opuestos. Con $n=6$, los nudos opuestos distan tres pasos y tienen signos contrarios: la barra diametral **no** sirve. Sí sirve una entre nudos separados dos pasos.
+
+**@exr-4-asiento.** *Autotensión.* En cada nudo del anillo, los dos puntales tienen fuerzas opuestas, $\pm1$, y se anulan en vertical y en radial. En el equilibrio radial solo quedan las dos barras del anillo, que también deben ser opuestas: $\pm t$. En la dirección tangencial, los puntales aportan $2(3/3.5)$ y el anillo, $2t/\sqrt2$. Entonces $t=\frac{3}{3.5}\sqrt2=1.2122$. La barra 13 no participa.
+
+*Flexibilidad del corte.* Con $C_p=1/68.57=0.014583$ y $C_a=1/75.42=\qty{0.013258}{\mm\per\kN}$,
+$$
+F_x=8(0.014583)+4(0.013258)(1.2122)^2=0.11667+0.07793=\qty{0.1946}{\mm\per\kN}.
+$$
+*Deformación impuesta.* Si el apoyo 1 baja $\qty{10}{\mm}$ y el anillo no se mueve, los puntales 1 y 3 se alargan $10(1/3.5)=\qty{2.857}{\mm}$. Una deformación $\mat{B}_r\vet{u}_r$ equivale a $\vet{d}_0=-\mat{B}_r\vet{u}_r$, luego $d_0=-2.857$ en ambos. Al recorrer el anillo, las fuerzas de los puntales 1 y 3 tienen el mismo signo en la autotensión: si en el nudo 5 son $(+1,-1)$ para los puntales 1 y 2, el equilibrio tangencial de los nudos vecinos obliga a $(+1,-1)$ para los puntales 3 y 4. Entonces
+$$
+x=\frac{2(2.857)}{0.1946}=\qty{29.4}{\kN}.
+$$
+Los puntales quedan con $\pm\qty{29.4}{\kN}$, los del apoyo que baja en tracción, y el anillo, con $\pm1.2122(29.4)=\qty{35.6}{\kN}$.
+
+*Interpretación.* Un asentamiento de un centímetro produce fuerzas comparables a las de la carga. La estructura es hiperestática para los asentamientos, aunque sea casi isostática para las cargas simétricas.
+
+**@exr-4-howe.** Diagonales interiores: $-75$ y $\qty{-25}{\kN}$, ahora comprimidas. Montantes: $100$, $60$ y $\qty{40}{\kN}$, todos traccionados. Flecha: $\qty{9.93}{\mm}$, frente a $\qty{7.53}{\mm}$. En acero suele preferirse la disposición del ejemplo, porque las barras largas del alma trabajan en tracción y no pandean.
+
+**@exr-4-altura.** La @eq-4-pmax exige $0.3849(2\times10^5)(h/b)^3=90$, de donde $(h/b)^3=0.001169$, $h/b=0.1053$ y $h=\qty{421}{\mm}$.
+
+*Descenso lineal.* Con $L\approx b$, $K=2EAh^2/b^3=2(2\times10^5)(421)^2/(4000)^3=\qty{1.11}{\kN\per\mm}$, y $w=30/1.11=\qty{27.0}{\mm}$.
+
+*Corrección.* La relación entre $P$ y $w$ incluye el factor $1-1.5\,w/h$. Con $w=27.0$ vale $0.904$, y la primera estimación es $27.0/0.904=\qty{29.9}{\mm}$. Se repite con ese valor: $1-1.5(29.9/421)=0.893$ y $w=\qty{30.2}{\mm}$. La ecuación completa da $\qty{30.2}{\mm}$. Aunque la carga es solo un tercio de la máxima, la teoría lineal ya se equivoca un 11 %.
+
+\Needspace{12\baselineskip}
+
+**@exr-4-imperfeccion.** El mayor desplazamiento es vertical, en el nudo 5:
+
+| $e$ (mm) | Desplazamiento (m) | $\lambda_{\min}$ (kN/mm) |
+|:--:|:--:|:--:|
+| 5 | 161 | $1.3\times10^{-5}$ |
+| 10 | 40.4 | $5.2\times10^{-5}$ |
+| 20 | 10.1 | $2.1\times10^{-4}$ |
+| 50 | 1.63 | $1.3\times10^{-3}$ |
+
+: Resultados del @exr-4-imperfeccion {#tbl-4-imperfeccion}
+
+Al duplicar $e$, el valor propio se multiplica por cuatro y el desplazamiento se divide entre cuatro: siguen $e^2$ y $1/e^2$. La razón es que el alargamiento de las barras en el mecanismo perturbado es proporcional a $e$, y la energía, a su cuadrado. Cuanto **mejor** construido está el quiosco, más cerca está del mecanismo.
+
+La prueba simétrica no lo revelaría: con ella, el desplazamiento es de unos $\qty{4}{\mm}$ para todos los valores de $e$. Haría falta cargar un solo nudo, y con la estructura apuntalada.
