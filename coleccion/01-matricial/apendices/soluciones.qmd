@@ -125,3 +125,107 @@ $$
 Se anula con $\delta=wL^4/(24EI)$. *Comprobación:* en ese caso $R=wL$ y cada tramo trabaja como simplemente apoyado, con giro $wL^3/(24EI)$ en su extremo. Ese giro multiplicado por $L$ es justo $\delta$: los dos tramos, inclinados $\delta/L$, forman una elástica sin quiebre sobre el apoyo.
 
 **@exr-2-programa.** Exacto: $\qty{11.85}{\mm}$. Ritz: $11.28$, $11.83$ y $\qty{11.83}{\mm}$. Con más decimales, la tercera función hace bajar la punta de $11.833$ a $\qty{11.827}{\mm}$. No contradice el @thm-2-ritz: al haber carga distribuida, lo que no puede disminuir es el trabajo total de las cargas.
+
+## Capítulo 3 {.unnumbered}
+
+**@exr-3-holgura.** *Flexibilidad.* La redundante es la compresión $x$ entre la barra y el muro derecho. Sin contacto, el tramo 1 lleva $P$ y el extremo avanza $50/100=\qty{0.50}{\mm}$, más que la holgura: hay contacto. El extremo solo puede avanzar $\qty{0.10}{\mm}$:
+$$
+0.50-x\left(\frac1{100}+\frac1{150}\right)=0.10\quad\Rightarrow\quad x=\frac{0.40}{0.016667}=\qty{24}{\kN}.
+$$
+El tramo 1 queda traccionado con $50-24=\qty{26}{\kN}$ y el 2, comprimido con $\qty{24}{\kN}$.
+
+*Rigidez.* La incógnita es el avance $u$ de la unión. El extremo derecho se mueve $\qty{0.10}{\mm}$, luego $100u+150(u-0.10)=50$ y $u=65/250=\qty{0.26}{\mm}$. Las fuerzas son $s_1=100(0.26)=\qty{26}{\kN}$ y $s_2=150(0.10-0.26)=\qty{-24}{\kN}$. Sin holgura serían $20$ y $\qty{-30}{\kN}$: la holgura descarga el tramo 2.
+
+**@exr-3-equivalentes.** $N=\qty{80}{\kN}$ hacia arriba y $M=\qty{40}{\kN\m}$ antihorario.
+
+**@exr-3-primaria.** *Estructura primaria sin la barra 5.* En el nudo 3, $s_3=\qty{60}{\kN}$ y $s_2=0$. En el nudo 4, el equilibrio horizontal, $-s_3-rs_6=0$, da $s_6=\qty{-84.85}{\kN}$, y el vertical, $s_4+rs_6=0$, da $s_4=\qty{60}{\kN}$. En el nudo 2, $s_1=-rs_6=\qty{60}{\kN}$.
+
+*Autotensión y flexibilidad.* La @eq-3-gpanel tiene también un uno en la barra 5, luego $\vet{g}$ y $F_x=\qty{0.07243}{\mm\per\kN}$ no cambian. El término independiente es
+$$
+\sum_eC_eg_es_{0e}=0.0150(-0.7071)(60+60+60)+0.02121(-84.85)=-1.9092-1.8000=\qty{-3.7092}{\mm}.
+$$
+*Redundante.* $x=s_5=3.7092/0.07243=\qty{51.21}{\kN}$. Las demás fuerzas son $s_1=s_3=s_4=60-0.7071(51.21)=\qty{23.79}{\kN}$, $s_2=\qty{-36.21}{\kN}$ y $s_6=-84.85+51.21=\qty{-33.64}{\kN}$. Son las mismas que con la otra estructura primaria, aunque las fuerzas de partida eran muy distintas.
+
+**@exr-3-lado.** Lados: $\qty{-4.97}{\kN}$; diagonales: $\qty{+7.03}{\kN}$.
+
+**@exr-3-dostramos.** Se corta la continuidad sobre el apoyo central. Con un momento unitario, cada tramo gira $L/(3EI)$, y $F_x=2L/(3EI)$. La carga produce el quiebre $2wL^3/(24EI)$ y el asentamiento $\delta$, uno de signo contrario, $-2\delta/L$ (@exm-3-continua). Entonces
+$$
+M=-\frac{3EI}{2L}\left(\frac{wL^3}{12EI}-\frac{2\delta}L\right)=-\frac{wL^2}8+\frac{3EI\,\delta}{L^2}.
+$$
+Con los datos, $M=-62.5+38.4=\qty{-24.1}{\kN\m}$. Al duplicar $EI$, el término de la carga no cambia y el del asentamiento se duplica: $M=-62.5+76.8=\qty{+14.3}{\kN\m}$. El momento cambia de signo y tracciona la cara inferior sobre el apoyo. Es un caso en que reforzar la viga empeora el efecto del asentamiento (@sec-3-escala).
+
+*Comprobación:* la expresión coincide con la del @exr-2-continua, obtenida por otro camino.
+
+**@exr-3-verticales.** $g_h=2$ y $g_m=1$. Autotensiones: $[\,1\;-1\;-1\;\;1\,]\T$ y $[\,1\;-3\;\;3\;-1\,]\T$. Mecanismo: la traslación horizontal $u$. Soporta cualquier $N$ y $M$, pero ninguna fuerza horizontal; el conteo $4-3=1$ no lo revela.
+
+**@exr-3-proyector.** Con $\mat{Z}=\mat{G}\mat{F}_x^{-1}\mat{G}\T$ y $\mat{F}_x=\mat{G}\T\mat{C}\mat{G}$,
+$$
+\mat{P}^2=\mat{G}\mat{F}_x^{-1}(\mat{G}\T\mat{C}\mat{G})\mat{F}_x^{-1}\mat{G}\T\mat{C}=\mat{G}\mat{F}_x^{-1}\mat{G}\T\mat{C}=\mat{P}.
+$$
+Toda autotensión es $\vet{g}=\mat{G}\vet{y}$, y $\mat{P}\mat{G}\vet{y}=\mat{G}\mat{F}_x^{-1}\mat{F}_x\vet{y}=\vet{g}$. Para la traza, $\operatorname{tr}(\mat{X}\mat{Y})=\operatorname{tr}(\mat{Y}\mat{X})$ da
+$$
+\operatorname{tr}\mat{P}=\operatorname{tr}(\mat{F}_x^{-1}\mat{G}\T\mat{C}\mat{G})=\operatorname{tr}\mat{I}=g_h .
+$$
+*Interpretación.* $\mat{P}$ es una proyección: toma una distribución cualquiera de fuerzas y extrae la parte que es autotensión. Si $\vet{s}_0$ equilibra las cargas, la solución real es $\vet{s}=\vet{s}_0-\mat{P}\vet{s}_0$, porque $\mat{P}\vet{s}_0=-\mat{G}\vet{x}$ según la @eq-3-fx. Al volver a aplicar $\mat{P}$ a la solución se obtiene cero: ya no queda nada que corregir.
+
+**@exr-3-panelabierto.** El mecanismo es $u_3=u_4$ (@sec-3-autotensiones). El trabajo de las cargas en él es $f_{x3}+f_{x4}$, que debe ser nulo. Con $f_{x3}=H$ y $f_{x4}=-H$, $s_3=H$ y las demás son nulas.
+
+**@exr-3-falla.** Sin la barra 8 desaparece la autotensión del primer panel y queda una sola redundante, la barra 10. La estructura primaria es la misma del @exm-3-integrador, así que las columnas $s_0$ y $g_2$ de la @tbl-3-flex siguen siendo válidas:
+$$
+x_2=\frac{3.680}{0.0736}=\qty{50.0}{\kN}.
+$$
+Las fuerzas son $\vet{s}_0+50\,\vet{g}_2$: $s_1=-80$, $s_2=-40$, $s_3=240$, $s_4=80-40=40$, $s_5=60-30=30$, $s_6=-30$, $s_7=-200$, $s_9=-50$ y $s_{10}=\qty{50}{\kN}$. La diagonal 7 pasa de $-103.4$ a $\qty{-200}{\kN}$, un 93 % más, y a un esfuerzo de $\qty{200}{\MPa}$ en compresión. El primer panel ha quedado isostático: si la 7 pandea, la armadura colapsa.
+
+*Comprobación:* momento respecto del nudo 1 en el corte del primer panel, $3s_3=3(240)=\qty{720}{\kN\m}=60(4+8)$.
+
+**@exr-3-duplicar.** Estimación lineal: $60.98(1+0.390)=\qty{84.8}{\kN}$. Exacta: $\qty{75.8}{\kN}$. La redundancia es una derivada y disminuye de $0.390$ a $0.242$ al crecer la rigidez, por lo que la extrapolación exagera.
+
+**@exr-3-betti.** Por el @thm-3-equivalencia (c), $\vet{s}=-\mat{Z}\vet{d}_0$. Una deformación unitaria en $b$ produce en $a$ la fuerza $-Z_{ab}$; una unitaria en $a$ produce en $b$ la fuerza $-Z_{ba}$. Como $\mat{F}_x$ es simétrica, su inversa también lo es, y $\mat{Z}\T=\mat{G}\mat{F}_x^{-\mathsf{T}}\mat{G}\T=\mat{Z}$. Las dos fuerzas son iguales.
+
+*Verificación.* Las barras 7 y 8 tienen la misma autotensión, así que un acortamiento de $\qty{3}{\mm}$ en la 7 causa las mismas fuerzas que en la 8. En la barra 5 son $\qty{-24.60}{\kN}$. En sentido inverso, se acorta $\qty{3}{\mm}$ la barra 5: $\mat{G}\T\vet{d}_0=[\,1.8\;\;1.8\,]\T$, y
+$$
+x_1=\frac{-1.8(0.0736)+1.8(0.0054)}{0.00499036}=\qty{-24.60}{\kN},
+$$
+que es la fuerza en la barra 7. Los dos valores coinciden.
+
+**@exr-3-tensor.** $\delta=\qty{0.23}{\mm}$, con $s_8=-s_7=\qty{100}{\kN}$. Es menor que las tolerancias habituales de una unión: en obra conviene controlar la fuerza y no la longitud.
+
+**@exr-3-cotas.** *Cota inferior.* La rigidez vertical es $\qty{65.6}{\kN\per\mm}$ (@exm-3-tres). Con $w=\qty{1.5}{\mm}$,
+$$
+Pw-\tfrac12(65.6)w^2=150-73.8=\qty{76.20}{\kN\mm}.
+$$
+*Cota superior.* Las fuerzas de prueba equilibran la carga, $60+1.6(25)=100$, y su energía es
+$$
+\tfrac12\left[2(0.050)(25)^2+0.025(60)^2\right]=\tfrac12(62.5+90)=\qty{76.25}{\kN\mm}.
+$$
+Como $U=\frac12Pv$, el descenso cumple $1.5240\le v\le\qty{1.5250}{\mm}$. El valor exacto, $\qty{1.5244}{\mm}$, está dentro. Al tomar el punto medio, el error garantizado es menor que $\qty{0.0005}{\mm}$, un 0.03 %, aunque los datos de prueba tenían errores del 1.6 % y del 2.5 %. El error en energía es de segundo orden.
+
+**@exr-3-rigidas.** $\operatorname{cond}\mat{K}\approx4a=4\times10^6$. En orden inverso, $\approx a=10^6$. En ambos casos, el movimiento pequeño entre los extremos del resorte rígido se obtiene como diferencia de dos números casi iguales.
+
+**@exr-3-torres.** El programa recorre los paneles, crea los nudos $(4i,0)$ y $(4i,3)$ y llama a `rigidez` y `redundancia`:
+
+```python
+def paneles(N):
+    xy = [(4*i, y) for i in range(N + 1) for y in (0, 3)]
+    R = range(N)
+    b = ([(2*i+1, 2*i+3) for i in R] + [(2*i+2, 2*i+4) for i in R]
+         + [(2*i+3, 2*i+4) for i in R]
+         + [d for i in R for d in ((2*i+1, 2*i+4), (2*i+2, 2*i+3))])
+    B, L = armadura_plana(xy, b, [(n, d) for n in range(3, 2*N+3) for d in (0, 1)])
+    C = np.diag(1e3*L/(200*np.array([2000]*(2*N) + [1000]*(3*N))))
+    f = np.zeros(4*N); f[3::4] = -60
+    u, s = rigidez(B, C, f)
+    r = np.diag(redundancia(B, C))
+    return -u[-1], r.sum(), r[3*N:].max()
+```
+
+| $N$ | Descenso (mm) | Suma de $r_e$ | Mayor $r_e$ en diagonales |
+|:--:|:--:|:--:|:--:|
+| 1 | 2.82 | 1.000 | 0.367 |
+| 2 | 13.38 | 2.000 | 0.369 |
+| 3 | 43.63 | 3.000 | 0.369 |
+| 4 | 111.69 | 4.000 | 0.369 |
+
+: Resultados del @exr-3-torres {#tbl-3-torres}
+
+La suma de redundancias es siempre $N$, una por panel. La mayor redundancia de una diagonal casi no cambia: depende de su propio panel y muy poco de los demás, porque las autotensiones son locales. El descenso, en cambio, crece mucho más rápido que la luz, porque la carga total, los brazos y el número de barras aumentan a la vez.

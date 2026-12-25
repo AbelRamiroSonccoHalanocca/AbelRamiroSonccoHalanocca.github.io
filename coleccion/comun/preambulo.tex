@@ -3,7 +3,7 @@
 \usepackage{mathtools}
 \usepackage{siunitx}
 \sisetup{output-decimal-marker={.},group-separator={\,},group-minimum-digits=5,
-  per-mode=symbol,inter-unit-product=\ensuremath{{}\cdot{}}}
+  per-mode=symbol,inter-unit-product={\mathord{\cdot}}}
 \usepackage{booktabs,longtable,array}
 \usepackage{fvextra}
 \usepackage{csquotes}
@@ -125,3 +125,6 @@
 % Cuadro de fórmulas
 \newcommand{\formula}[2]{\noindent\begin{minipage}[t]{.38\linewidth}\raggedright\small #1\end{minipage}\hfill
   \begin{minipage}[t]{.57\linewidth}\small$\displaystyle #2$\end{minipage}\par\vspace{5pt}}
+
+% índice general: sitio para números de página de tres cifras
+\DeclareTOCStyleEntries[pagenumberwidth=2.1em]{tocline}{part,chapter,section}

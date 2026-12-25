@@ -1,0 +1,212 @@
+## Implementación en Python {#sec-3-python}
+
+El módulo `dual.py` resuelve cualquier estructura lineal por los dos métodos a partir de los mismos datos: $\mat{B}$, $\mat{C}$, $\vet{f}$ y $\vet{d}_0$.
+
+```python
+{{< include ../codigo/dual.py >}}
+```
+
+Conviene leer `base_estatica` junto al @lem-3-particion: es su transcripción literal. Si las redundantes elegidas dejan un mecanismo, la matriz de la estructura primaria es singular y `numpy` lo avisa. El producto de inversas se usa por claridad; en problemas grandes se factoriza, como se verá en el capítulo 7.
+
+**Comparación con el cálculo a mano.** Armadura del @exm-3-integrador:
+
+```{python}
+#| echo: true
+import numpy as np
+from dual import armadura_plana, rigidez, flexibilidad, redundancia
+
+xy = [(0, 0), (0, 3), (4, 0), (4, 3), (8, 0), (8, 3)]
+barras = [(1, 3), (3, 5), (2, 4), (4, 6), (3, 4),
+          (5, 6), (1, 4), (2, 3), (3, 6), (4, 5)]
+libres = [(n, d) for n in (3, 4, 5, 6) for d in (0, 1)]
+B, L = armadura_plana(xy, barras, libres)
+C = np.diag(1e3*L/(200*np.array([2000]*4 + [1000]*6)))      # mm/kN
+f = np.zeros(8); f[[3, 7]] = -60                            # kN
+d0 = np.zeros(10); d0[7] = -3                               # mm
+
+for caso, F, D in (("carga", f, 0*d0), ("montaje", 0*f, d0), ("total", f, d0)):
+    x, s, u = flexibilidad(B, C, F, [7, 9], D)
+    u2, s2 = rigidez(B, C, F, D)
+    print(f"{caso:8s} x = {np.round(x, 2)}  punta = {u[7]:.2f} mm  "
+          f"diferencia < 1e-9: {max(abs(s - s2).max(), abs(u - u2).max()) < 1e-9}")
+r = np.diag(redundancia(B, C))
+print("redundancias:", np.round(r, 3), " suma =", round(r.sum(), 6))
+```
+
+Los valores coinciden con las tablas [-@tbl-3-flex] y [-@tbl-3-resultados].
+
+**Comprobar el @thm-3-eleccion.** Se resuelve la misma armadura con todas las parejas posibles de redundantes:
+
+```{python}
+#| echo: true
+from itertools import combinations
+ref, validas, peor = rigidez(B, C, f, d0)[1], 0, 0
+for par in combinations(range(10), 2):
+    primaria = [e for e in range(10) if e not in par]
+    if np.linalg.matrix_rank(B[primaria]) < 8:
+        continue                                # mecanismo: elección no válida
+    validas += 1
+    peor = max(peor, abs(flexibilidad(B, C, f, list(par), d0)[1] - ref).max())
+print(f"{validas} elecciones válidas de 45; diferencia máxima < 1e-9 kN: {peor < 1e-9}")
+```
+
+Las 16 elecciones restantes cortan dos barras del mismo panel, sin contar el montante común. A ese panel le falta entonces una barra y al otro le sobra una: el conteo es correcto, pero la estructura es inestable. Es el mismo aviso del @exm-3-colineal.
+
+**Deducción simbólica.** La equivalencia de la @eq-3-inversa puede confirmarse con símbolos en la estructura de tres barras, para rigideces cualesquiera:
+
+```{python}
+#| echo: true
+import sympy as sp
+c1, c2, c3 = sp.symbols("c1:4", positive=True)
+Bs = sp.Matrix([[3, -4], [0, -5], [-3, -4]])/5
+Cs = sp.diag(c1, c2, c3)
+G0 = sp.zeros(3, 2)
+inv = sp.Matrix([Bs.row(0), Bs.row(2)]).T.inv()       # se corta la barra 2
+G0[0, :], G0[2, :] = inv[0, :], inv[1, :]
+g = -inv*Bs.row(1).T
+G = sp.Matrix([g[0], 1, g[1]])
+Fx = G.T*Cs*G
+F = G0.T*(Cs - Cs*G*Fx.inv()*G.T*Cs)*G0
+print(sp.simplify(F*(Bs.T*Cs.inv()*Bs)))              # debe ser la identidad
+```
+
+\Needspace{16\baselineskip}
+
+## Errores frecuentes y cómo detectarlos {#sec-3-errores}
+
+| Error | Síntoma | Control |
+|:-------------------------|:-------------------------|:-------------------------|
+| Signo cambiado en una fila de $\mat{B}$ | un nudo no cierra el equilibrio | leer cada columna como una ecuación de equilibrio |
+| Cortar una barra imprescindible | $\mat{A}_p$ singular | comprobar $r_e>0$ o el rango de la estructura primaria |
+| Contar solo $n_e-n_l$ | un mecanismo pasa inadvertido | calcular el rango de $\mat{B}$ |
+| Omitir la barra cortada en $\mat{F}_x$ | redundante demasiado grande | incluir $g_e=1$ en la propia barra |
+| Signo de $d_0$ invertido | la barra corta sale comprimida | corta: tracción; caliente: compresión |
+| Usar $\vet{s}=\mat{S}\mat{B}\vet{u}$ con temperatura | nudos sin equilibrio | restar $\mat{S}\vet{d}_0$ |
+| Sumar $\bar{\vet{s}}\T\mat{C}\vet{s}$ y olvidar $\bar{\vet{s}}\T\vet{d}_0$ | desplazamientos incompletos | usar la @eq-3-despl completa |
+| Redundantes de efecto global | resultados sensibles al redondeo | calcular $\operatorname{cond}\mat{F}_x$ |
+| Mezclar m y mm en $\mat{C}$ y $\vet{d}_0$ | fuerzas mil veces mayores o menores | estimar $x\approx k\,d_0\,r_e$ |
+
+: Errores, síntomas y controles {#tbl-3-errores tbl-colwidths="[36,30,34]"}
+
+::: {.error-frecuente titulo="El equilibrio no basta para validar"}
+En una estructura hiperestática, infinitas distribuciones cumplen el equilibrio. Que los nudos cierren solo prueba que las sumas están bien hechas. La segunda comprobación, $\mat{G}\T(\mat{C}\vet{s}+\vet{d}_0)=\vet{0}$, es la que distingue la solución elástica de las demás.
+:::
+
+\clearpage
+
+## Resumen y formulario {#sec-3-resumen}
+
+**En seis ideas.** (1) La matriz de equilibrio es la transpuesta de la de compatibilidad. (2) Las autotensiones deciden qué deformaciones encajan; los mecanismos, qué cargas se soportan. (3) El método de rigidez parte de la compatibilidad y busca el equilibrio; el de flexibilidad, al revés. (4) Ambos dan la misma solución, que es única. (5) Una estructura isostática no se esfuerza por deformaciones impuestas; en una hiperestática, esos esfuerzos crecen con la rigidez. (6) La redundancia de cada barra es la parte que le toca del grado de hiperestaticidad.
+
+```{=latex}
+\begin{tcolorbox}[cajabase,colback=white,colframe=azulosc,boxrule=.8pt,title={\sffamily\bfseries\small Formulario del capítulo},colbacktitle=azulosc,coltitle=white]
+\formula{Alargamiento de una barra}{d=c\,(u_j-u_i)+s_\alpha\,(v_j-v_i)}
+\formula{Contragradiencia}{\vet{q}=\mat{A}\vet{p}\;\Rightarrow\;\vet{P}=\mat{A}\T\vet{Q}}
+\formula{Ecuaciones completas}{\mat{B}\T\vet{s}=\vet{f},\quad\mat{B}\vet{u}=\mat{C}\vet{s}+\vet{d}_0}
+\formula{Deformaciones impuestas}{\alpha\,\Delta T\,L,\quad-\delta\ \text{(barra corta)},\quad-\mat{B}_r\vet{u}_r}
+\formula{Fuerzas en equilibrio}{\vet{s}=\mat{G}_0\vet{f}+\mat{G}\vet{x},\quad\mat{B}\T\mat{G}_0=\mat{I},\quad\mat{B}\T\mat{G}=\mat{0}}
+\formula{Método de flexibilidad}{\mat{G}\T\mat{C}\mat{G}\,\vet{x}=-\mat{G}\T(\mat{C}\mat{G}_0\vet{f}+\vet{d}_0)}
+\formula{Desplazamientos}{\vet{u}=\mat{G}_0\T(\mat{C}\vet{s}+\vet{d}_0)}
+\formula{Método de rigidez}{\mat{B}\T\mat{S}\mat{B}\,\vet{u}=\vet{f}+\mat{B}\T\mat{S}\vet{d}_0,\quad\vet{s}=\mat{S}(\mat{B}\vet{u}-\vet{d}_0)}
+\formula{Equivalencia}{\mat{K}^{-1}=\mat{G}_0\T(\mat{C}-\mat{C}\mat{Z}\mat{C})\mat{G}_0,\quad\mat{Z}=\mat{G}\mat{F}_x^{-1}\mat{G}\T}
+\formula{Redundancia}{r_e=1-k_e\vet{b}_e\T\mat{K}^{-1}\vet{b}_e,\quad\textstyle\sum r_e=g_h}
+\formula{Cotas de energía}{\vet{f}\T\vet{w}-\tfrac12\vet{w}\T\mat{K}\vet{w}\le U\le\tfrac12\vet{\sigma}\T\mat{C}\vet{\sigma}}
+\formula{Pérdida de precisión}{\operatorname{cond}\mat{A}=\lambda_{\max}/\lambda_{\min}}
+\end{tcolorbox}
+```
+
+**Conexión con lo que sigue.** El capítulo 4 toma la @eq-3-alargamiento y la contragradiencia para construir la rigidez de armaduras planas y espaciales, ensamblándola barra por barra sin formar $\mat{B}$.
+
+\clearpage
+
+## Ejercicios propuestos {#sec-3-ejercicios}
+
+Las respuestas, y la solución completa de los impares, están en el @sec-soluciones.
+
+### Conceptuales y de cálculo directo {.unnumbered}
+
+::: {#exr-3-holgura}
+Una barra tiene dos tramos con $k_1=100$ y $k_2=\qty{150}{\kN\per\mm}$. Está fija al muro izquierdo y separada $\qty{0.10}{\mm}$ del derecho. Se aplica $P=\qty{50}{\kN}$ hacia la derecha en la unión de los tramos. Halle la fuerza de cada tramo por flexibilidad y por rigidez.
+:::
+
+::: {#exr-3-equivalentes}
+Dos fuerzas verticales de $30$ y $\qty{50}{\kN}$ actúan hacia arriba en los extremos izquierdo y derecho de una barra rígida de $\qty{4}{\m}$. Use la contragradiencia para obtener la fuerza y el momento equivalentes en el centro.
+:::
+
+::: {#exr-3-primaria}
+En el panel de la @sec-3-flexibilidad, con la carga de $\qty{60}{\kN}$, tome como redundante la diagonal 5 en lugar de la 6. Obtenga todas las fuerzas y compruebe el @thm-3-eleccion.
+:::
+
+::: {#exr-3-lado}
+En el mismo panel sin cargas, la barra 1 se calienta $\qty{20}{\degreeCelsius}$ más que las demás, con $\alpha=\qty{12e-6}{\per\degreeCelsius}$. Halle las fuerzas.
+:::
+
+::: {#exr-3-dostramos}
+Una viga continua de dos tramos de $\qty{5}{\m}$ tiene $EI=\qty{40000}{\kN\m\squared}$ y $w=\qty{20}{\kN\per\m}$. El apoyo central desciende $\qty{8}{\mm}$. Calcule el momento sobre él. Repita con $EI$ duplicado y explique la diferencia.
+:::
+
+::: {#exr-3-verticales}
+En el grupo del @exm-3-pilotes, los cuatro pilotes se construyen verticales. Halle $g_h$, $g_m$, una base de autotensiones y el mecanismo. ¿Qué cargas puede soportar?
+:::
+
+### De demostración {.unnumbered}
+
+::: {#exr-3-proyector}
+Sea $\mat{P}=\mat{Z}\mat{C}$. Demuestre que $\mat{P}^2=\mat{P}$, que $\mat{P}\vet{g}=\vet{g}$ para toda autotensión y que $\operatorname{tr}\mat{P}=g_h$. Interprete $\mat{P}$.
+:::
+
+::: {#exr-3-panelabierto}
+En el panel sin diagonales de la @fig-3-panel (c), demuestre que las cargas soportables son las que cumplen $f_{x3}+f_{x4}=0$, y halle las fuerzas de las barras para una de ellas.
+:::
+
+::: {#exr-3-falla}
+En la armadura del @exm-3-integrador, con las cargas y sin error de montaje, se pierde la diagonal 8. Obtenga a mano todas las fuerzas, aprovechando la @tbl-3-flex. Compare la diagonal 7 con su valor inicial.
+:::
+
+::: {#exr-3-duplicar}
+En el @exm-3-tres se duplica la rigidez de la barra central. Estime su nueva fuerza con el @thm-3-redundancia (c), calcúlela con exactitud y explique la diferencia.
+:::
+
+::: {#exr-3-betti}
+Demuestre que la fuerza que produce en la barra $a$ una deformación impuesta unitaria en la barra $b$ es igual a la que produce en $b$ una deformación impuesta unitaria en $a$. Verifíquelo con las barras 5 y 7 de la @tbl-3-resultados y un segundo cálculo.
+:::
+
+### De aplicación profesional {.unnumbered}
+
+::: {#exr-3-tensor}
+La diagonal 8 del @exm-3-integrador lleva un tensor. ¿Qué acortamiento hace que, con las cargas aplicadas, las diagonales 7 y 8 tengan la misma fuerza en valor absoluto? Comente la precisión que exige en obra.
+:::
+
+::: {#exr-3-cotas}
+En la estructura de tres barras, acote el descenso bajo $P=\qty{100}{\kN}$ con el @cor-3-cotas. Use como desplazamiento de prueba un descenso de $\qty{1.5}{\mm}$ y como fuerzas de prueba $25$, $60$ y $\qty{25}{\kN}$. ¿Qué error máximo garantiza?
+:::
+
+::: {#exr-3-rigidas}
+Dos resortes en serie parten de un muro; el sistema tiene dos desplazamientos libres. El primero tiene $k=1$ y el segundo, $k=a$, con $a\gg1$. Estime $\operatorname{cond}\mat{K}$ y evalúelo para $a=10^6$. ¿Qué ocurre si se invierte el orden?
+:::
+
+::: {#exr-3-torres}
+Con `dual.py`, prolongue la armadura del @exm-3-integrador a $N$ paneles iguales con $\qty{60}{\kN}$ en cada nudo superior. Para $N=1$ a $4$, obtenga el descenso de la punta, la suma de redundancias y la mayor redundancia de una diagonal. Comente los resultados.
+:::
+
+## Preguntas para sustentación oral {#sec-3-preguntas}
+
+1. ¿Por qué la matriz de equilibrio es la transpuesta de la de compatibilidad? Dé una razón energética y una geométrica.
+2. ¿Qué significa físicamente que un sistema de barras no encaje?
+3. Una estructura cumple $n_e=n_l$. ¿Puede tener autotensiones? Dé un ejemplo.
+4. ¿Por qué un asentamiento no esfuerza una viga isostática?
+5. Al aumentar las secciones, ¿disminuyen siempre los esfuerzos? Distinga entre cargas y deformaciones impuestas.
+6. ¿Qué se cumple desde el inicio en cada método y qué se impone al final?
+7. ¿Por qué los programas usan el método de rigidez si a menudo tiene más incógnitas?
+8. Una barra tiene redundancia nula. ¿Qué consecuencias tiene para su diseño, su fabricación y su inspección?
+9. ¿Qué estructura primaria elegiría para una viga de diez tramos y por qué?
+10. Un error de montaje aumenta un 46 % la fuerza de una barra. ¿Reduce la carga última de la estructura? ¿De qué depende?
+
+## Lecturas recomendadas {#sec-3-lecturas}
+
+- @argyris1960: formulación matricial de ambos métodos a partir de la energía.
+- @przemieniecki1985: métodos de fuerzas y de desplazamientos en paralelo.
+- @ghali2017: aplicación a vigas, pórticos y armaduras, con temperatura y asentamientos.
+- @strang2023: los cuatro subespacios de una matriz.
+- @golub2013: número de condición y estabilidad de los algoritmos.
+- @maxwell1864: conteo de barras y nudos y cálculo de armaduras hiperestáticas.

@@ -4,8 +4,10 @@
 - [x] Hito 0. Entorno, estructura y PDF de prueba
 - [x] Hito 1. Plan del libro aprobado (`hitos/01-plan.qmd`; ya no se incluye en el PDF)
 - [x] Hito 2. Prefacio, símbolos y capítulo 1 piloto: aprobado
-- [x] Hito 3. Capítulo 2, trabajo y energía: **entregado**
-- [ ] Hitos 4 a 15. Capítulos 3 a 14 (siguiente: 3, flexibilidad y rigidez), uno por hito
+- [x] Hito 3. Capítulo 2, trabajo y energía: aprobado
+- [x] Hito 4. Capítulo 3, flexibilidad y rigidez: **entregado**
+- [ ] Hitos 5 a 15. Capítulos 4 a 14 (siguiente: 4, armaduras planas y espaciales), uno por hito
+- [ ] Propuesta pendiente de respuesta: ampliar los capítulos 1 y 2 con el nivel de detalle del 3
 - [ ] Penúltimo hito. Apéndices, soluciones, formulario e índice alfabético
 - [ ] Hito final. Revisión integral y PDF definitivo
 
@@ -28,7 +30,18 @@
 - En los ejemplos con descensos, v es positivo hacia abajo y se avisa; la teoría usa el convenio general.
 - Compromisos: elemento viga desde Ritz (cap. 5), líneas de influencia por Betti (cap. 12).
 
+## Contenido del capítulo 3
+- 3 lemas, 7 teoremas y 2 corolarios. 9 ejemplos (3, 3, 2 y 1), 15 ejercicios, 10 preguntas.
+- Se omite el subíndice l: B, K, u y f se refieren a los grados de libertad libres. d0 es la deformación impuesta (barra corta: negativa).
+- Caso conductor: panel cuadrado de seis barras, resuelto paso a paso junto a cada teorema.
+- Código: `dual.py` (armadura_plana, rigidez, base_estatica, flexibilidad, redundancia, viga_continua). Pruebas: `test_03_*.py`.
+- Compromisos: rigidez de armaduras sin formar B (cap. 4), momentos de empotramiento (cap. 5), elementos rígidos y mal condicionados (cap. 11), rigidez geométrica de barras tensadas (cap. 13).
+
+## Extensión y detalle (petición del usuario en el Hito 4)
+Los capítulos 1 y 2 le parecieron cortos o resumidos. Desde el 3: explicación en palabras antes y después de cada resultado, un caso numérico corto junto a cada teorema, cuentas intermedias visibles y soluciones de impares sin saltos. No rellenar.
+
 ## Pautas de redacción
+- `%` va fuera de las fórmulas; `\,\%` en modo matemático detiene LaTeX. Con prima y transpuesta: `{\mat{G}'}\T`.
 - `\Needspace{n\baselineskip}` antes de un título o tabla evita que quede partido.
 - Si `construir.sh` avisa de una página que rebasa el margen inferior, fijar la figura con `fig-pos="H"`.
 - En tablas y texto corrido, fracciones con barra (abL/3): las apiladas chocan entre líneas.
@@ -47,7 +60,7 @@
 ## Notación
 Fuente única: `comun/_notacion.qmd`. Macros en `comun/preambulo.tex` (`\mat`, `\vet`, `\loc`, `\T`, `\dv`, `\dvn`).
 
-Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R.
+Añadidos en el Hito 2: S, s, r, n_e, n_l, g_h y g_m. En el Hito 3: δu, δv, κ, φ_i, a_i, M_1, N_1, V_1 y R. En el Hito 4: C, d0, G0, G, x, F_x, Z y r_e.
 
 ## Por decidir
 Autoría de la portada (sin nombre por ahora).

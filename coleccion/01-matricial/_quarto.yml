@@ -16,6 +16,7 @@ book:
     - simbolos.qmd
     - capitulos/01-sistema-discreto.qmd
     - capitulos/02-trabajo-energia.qmd
+    - capitulos/03-flexibilidad-rigidez.qmd
     - referencias.qmd
   appendices:
     - apendices/soluciones.qmd

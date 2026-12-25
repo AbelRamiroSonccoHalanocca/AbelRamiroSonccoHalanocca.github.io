@@ -16,7 +16,7 @@ if [ -f $log ]; then
   echo "Páginas que rebasan el margen inferior:"
   grep -E '^Overfull \\vbox \(([2-9]|[1-9][0-9]+)\..*output' $log || echo "  ninguna"
   echo "Referencias, citas o caracteres sin resolver:"
-  grep -E 'undefined|Missing character|multiply defined' $log | sort -u || echo "  ninguno"
+  [ $eq -ne 0 ] || grep -E 'undefined|Missing character|multiply defined' $log | sort -u || echo "  ninguno"
 fi
 [ $ep -eq 0 ] && [ $eq -eq 0 ] || { echo "FALLO: pruebas=$ep compilación=$eq"; exit 1; }
 cp _salida/*.pdf "$raiz/entregas/$curso.pdf"
